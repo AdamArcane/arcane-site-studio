@@ -1,16 +1,21 @@
-# AI engine design
+# AI page generation
 
-The first AI milestone will turn a business brief into a proposal that users can open in Puck. Use a Laravel queue job and a provider interface with an OpenAI adapter. Keep provider keys and requests on the server. The current app has no provider dependency or runtime AI configuration.
+A website owner submits a business brief from the site's proposal screen. Arcane Sites records the brief, a request ID, and the current page titles, slugs, IDs, and draft versions. A Laravel queue worker sends the brief and website name to OpenAI's Responses API and requests strict structured output. The request sets `store: false`. Existing page content and owner information stay in the app.
 
-## Generation
+## Runtime
 
-1. Authorize the request for the site, validate the brief, and record an idempotency key, source draft versions, and job status.
-2. Ask the provider for a structured list of proposed pages and sections, using the same allowed fields as the editor.
-3. Validate page titles, slugs, component props, and document size before the proposal is available to the user. Map failures and timeouts to a retryable job status where appropriate.
-4. Show the proposal before applying it. When the user applies it, verify current versions and save the pages together in a transaction.
+Configure `OPENAI_API_KEY` and run a supervised queue worker. The default model is `gpt-6.1-terra`. `OPENAI_SITE_MODEL` can select a Responses API model supporting strict structured output and low reasoning effort. This release uses the application's database queue by default. Run `php artisan queue:work --timeout=75` and keep the queue connection's retry-after interval greater than 75 seconds. Restart workers after deployment or configuration changes.
 
-## Conversational edits
+Proposal statuses are queued, generating, ready for review, failed, and applied. Duplicate submissions with the same request ID use the original proposal. A single worker claims each proposal. The HTTP call times out at 65 seconds and the worker makes one attempt per request. A failed proposal preserves the website's drafts and lets the owner submit a new proposal. Logs identify failed proposals and exception types without recording the provider output.
 
-Send the relevant page state and permitted operations with the user’s request. Return a proposed set of changes tied to its source version. Show what will change. A user-approved write must pass the same authorization and validation as visual edits and preserve history so it can be reversed.
+## Proposal and apply
 
-Test provider behavior with a fake adapter. Cover invalid structured output, duplicate jobs, stale proposals, and cross-tenant access before enabling the live adapter. Record request IDs and operational status with minimal customer content in logs.
+The model proposes two to five pages, including Home, with one to six initial sections per page. The server assigns section IDs and validates slug uniqueness, section limits, and page data using the same Puck validator as normal draft saves. A successful response becomes a private proposal. Owners can reopen it, review each page in Puck, and save changes to the proposal.
+
+The review screen identifies new pages and existing drafts matched by slug. Applying the proposal uses the reviewed proposal version and verifies each affected page against the version, title, and identity recorded when generation started. The entire apply succeeds in one transaction or leaves the site unchanged. Existing pages outside the proposal stay editable throughout the review. Applying saves website drafts. It requires a separate publishing workflow to put pages online.
+
+The provider contract is `App\SiteGeneration\SiteGenerator`. Tests exercise the application workflow with a fake provider and verify the OpenAI request and response shape with Laravel HTTP fakes.
+
+## Conversational editing
+
+The next AI workflow should propose changes to the current draft with explicit permission, review, and version checks. Preserve an earlier revision before applying the proposed edit so the owner can reverse it.

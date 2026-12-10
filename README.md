@@ -1,6 +1,6 @@
 # Arcane Sites
 
-Arcane Sites is Arcane Tech’s website builder for small businesses. The first release increment provides a verified-account dashboard, website and page management, a section-based Puck editor, saved drafts, and private previews. AI-assisted creation and editing are upcoming milestones.
+Arcane Sites is Arcane Tech’s website builder for small businesses. Create and manage websites, generate pages from a business brief, review the proposal in Puck, and save and preview private drafts. The app uses Laravel, React/Inertia, and Puck.
 
 ## Local setup
 
@@ -22,6 +22,16 @@ php artisan serve
 Open [the app](http://localhost:8000). Register and verify your email. The default local mailer writes verification and password-reset links to `storage/logs/laravel.log`. When using Vite hot reload, run `npm run dev` in a second terminal.
 
 From **Your websites**, create a site. It starts with a Home page. Open **Edit design**, add or rearrange sections, and select **Save draft**. **Preview saved draft** opens the persisted draft in a separate tab. The signed-in owner can access it.
+
+## Generate a website proposal
+
+Set `OPENAI_API_KEY` in `.env`. Keep `QUEUE_CONNECTION=database` and start the worker in a second terminal.
+
+```sh
+php artisan queue:work --timeout=75
+```
+
+Open a website and select **Generate pages with AI**. Write a business brief, submit it, then use **Review in Puck** to edit and save each proposed page. The review lists which drafts will be replaced and which pages will be added. **Apply proposed pages** saves the changes to the website's drafts. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
 
 ## Checks
 
