@@ -1,0 +1,16 @@
+# Roadmap
+
+| Milestone                 | Outcome                                     | Acceptance                                                                                                            |
+| ------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 1. Foundation             | Verified account and branded dashboard      | A new user can register, verify, sign in, and request a password reset.                                               |
+| 2. Website management     | Owned websites and pages                    | The owner can create, list, update, and delete both. Cross-account routes reject access.                              |
+| 3. Visual editing         | Puck, initial sections, and private preview | The owner can save and reopen a draft, preview the saved version, and receive a conflict on stale saves.              |
+| 4. AI generation          | Business brief to multi-page draft          | A queued request creates an editable, validated proposal. Failed or repeated requests preserve existing drafts.       |
+| 5. Conversational editing | Proposed section and page changes           | The owner can review a change, apply it conditionally against the current version, and revisit the previous revision. |
+| 6. Themes and media       | Shared site styles and managed images       | The same theme and assets render in the editor and preview at phone and desktop sizes.                                |
+| 7. Publishing             | Hosted subdomains                           | The public route serves an approved snapshot, and the owner can unpublish or roll back.                               |
+| 8. Site features          | SEO, forms, and revision browsing           | Owners can update discovery metadata, receive submissions, and restore earlier content.                               |
+| 9. Private pilot to alpha | Operations and support                      | Exercise restore, monitoring, mail delivery, account recovery, and abuse handling in staging.                         |
+| 10. Commercial features   | Domains, billing, and usage limits          | Verify domain ownership, manage subscriptions, and enforce entitlements server-side.                                  |
+
+See [Progress](PROGRESS.md) for the latest implementation status.

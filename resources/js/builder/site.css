@@ -1,0 +1,61 @@
+.site-section {
+    background: #fff;
+    color: #292325;
+    font-family: system-ui, sans-serif;
+    padding: clamp(2.5rem, 8vw, 7rem) clamp(1.5rem, 6vw, 5rem);
+    overflow-wrap: anywhere;
+}
+
+.site-section-inner {
+    max-width: 65rem;
+    margin-inline: auto;
+}
+
+.site-hero {
+    background: #702323;
+    color: #fff;
+}
+
+.site-cta {
+    background: #f5efed;
+}
+
+.site-section h1,
+.site-section h2 {
+    font-family: Georgia, serif;
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    margin: 0;
+}
+
+.site-section h1 {
+    font-size: clamp(2.75rem, 9vw, 6rem);
+}
+
+.site-section h2 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.site-section p {
+    font-size: clamp(1rem, 2.5vw, 1.25rem);
+    line-height: 1.65;
+    margin: 1.25rem 0 0;
+    max-width: 42rem;
+    white-space: pre-wrap;
+}
+
+.site-button {
+    display: inline-block;
+    margin-top: 1.75rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.375rem;
+    background: #702323;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+a.site-button:hover {
+    text-decoration: underline;
+}
