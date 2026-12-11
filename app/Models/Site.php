@@ -14,4 +14,10 @@ class Site extends Model
     {
         return $this->hasMany(Page::class);
     }
+
+    /** @return HasMany<SiteProposal, $this> */
+    public function proposals(): HasMany
+    {
+        return $this->hasMany(SiteProposal::class);
+    }
 }

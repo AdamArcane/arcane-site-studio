@@ -2,7 +2,7 @@
 
 Arcane Sites helps small businesses create and maintain a responsive website without writing code. The workflow starts with business details and design preferences, produces a multi-page draft, and lets the owner make changes visually or through a conversational assistant before going live.
 
-The current builder increment starts with an editable Home page. A verified account can manage multiple websites and pages, assemble a page from reusable sections, save the draft, and preview it privately. The site and editor use Arcane Sites’ burgundy, charcoal, and neutral palette. Individual site themes will make these choices configurable in a later milestone.
+A verified account can manage multiple websites and pages, generate a proposal from a business brief, and review and edit every proposed page in Puck before applying. Draft previews are private. The site and editor use Arcane Sites’ burgundy, charcoal, and neutral palette. Individual site themes will make these choices configurable in a later milestone.
 
 ## First public alpha
 

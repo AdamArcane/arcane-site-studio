@@ -25,8 +25,8 @@ export const config: Config<Sections> = {
     components: {
         Hero: {
             fields: {
-                heading: { type: 'text' },
-                body: { type: 'textarea' },
+                heading: { type: 'text', label: 'Heading' },
+                body: { type: 'textarea', label: 'Body' },
             },
             defaultProps: {
                 heading: 'Tell your story',
@@ -44,8 +44,8 @@ export const config: Config<Sections> = {
         Text: {
             label: 'Text section',
             fields: {
-                heading: { type: 'text' },
-                body: { type: 'textarea' },
+                heading: { type: 'text', label: 'Heading' },
+                body: { type: 'textarea', label: 'Body' },
             },
             defaultProps: {
                 heading: 'About us',
@@ -63,8 +63,8 @@ export const config: Config<Sections> = {
         CallToAction: {
             label: 'Call to action',
             fields: {
-                heading: { type: 'text' },
-                body: { type: 'textarea' },
+                heading: { type: 'text', label: 'Heading' },
+                body: { type: 'textarea', label: 'Body' },
                 linkLabel: { type: 'text', label: 'Button label' },
                 linkUrl: { type: 'text', label: 'Button URL (HTTPS)' },
             },

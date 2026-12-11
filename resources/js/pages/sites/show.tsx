@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
 import * as pages from '@/routes/pages';
+import { index as proposalsIndex } from '@/routes/proposals';
 import * as sites from '@/routes/sites';
 
 type Props = { site: SiteSummary; pages: Paginated<PageSummary> };
@@ -26,6 +27,11 @@ export default function Site({ site, pages: pageList }: Props) {
                     {site.name}
                 </h1>
             </header>
+            <Button asChild>
+                <Link href={proposalsIndex(site.id)}>
+                    Generate pages with AI
+                </Link>
+            </Button>
             <section className="space-y-4">
                 <h2 className="text-xl font-semibold">Pages</h2>
                 <Form
