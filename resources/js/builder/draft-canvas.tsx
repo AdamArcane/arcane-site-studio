@@ -1,15 +1,16 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { Puck } from '@puckeditor/core';
 import { useRef, useState } from 'react';
 import { config } from '@/builder/components';
 import type { BuilderDocument } from '@/builder/components';
-import { Button } from '@/components/ui/button';
+import { EditorWorkspace } from './editor-workspace';
+import type { EditorPage } from './editor-workspace';
 import '@puckeditor/core/puck.css';
-
-const editorOverrides = { headerActions: () => <></> };
 
 type Props = {
     title: string;
+    workspaceName: string;
+    pages: EditorPage[];
     initialData: BuilderDocument;
     initialVersion: number;
     saveUrl: string;
@@ -20,6 +21,8 @@ type Props = {
 
 export function DraftCanvas({
     title,
+    workspaceName,
+    pages,
     initialData,
     initialVersion,
     saveUrl,
@@ -32,7 +35,7 @@ export function DraftCanvas({
     const savedContent = useRef(JSON.stringify(initialData.content));
     const saving = useRef(false);
     const [isSaving, setIsSaving] = useState(false);
-    const [status, setStatus] = useState('');
+    const [status, setStatus] = useState('Ready to edit');
 
     async function save() {
         if (saving.current) {
@@ -72,7 +75,12 @@ export function DraftCanvas({
 
             version.current = result.version;
             savedContent.current = JSON.stringify(document.content);
-            setStatus('Draft saved.');
+            setStatus(
+                savedContent.current ===
+                    JSON.stringify(currentData.current.content)
+                    ? 'Draft saved.'
+                    : 'Unsaved changes',
+            );
         } catch {
             setStatus(
                 'Could not confirm the save. Check your connection and try again.',
@@ -83,55 +91,51 @@ export function DraftCanvas({
         }
     }
 
+    function confirmNavigation() {
+        return (
+            savedContent.current ===
+                JSON.stringify(currentData.current.content) ||
+            window.confirm('Leave this editor and discard unsaved changes?')
+        );
+    }
+
     return (
         <>
             <Head title={`Edit ${title}`} />
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-4 py-3 text-sm">
-                <Link
-                    href={backUrl}
-                    className="font-medium underline"
-                    onBefore={() =>
-                        savedContent.current ===
-                            JSON.stringify(currentData.current.content) ||
-                        window.confirm(
-                            'Leave this editor and discard unsaved changes?',
-                        )
-                    }
-                >
-                    {backLabel}
-                </Link>
-                {previewUrl && (
-                    <a
-                        href={previewUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline"
-                    >
-                        Preview saved draft
-                    </a>
-                )}
-                <Button
-                    type="button"
-                    size="sm"
-                    disabled={isSaving}
-                    onClick={save}
-                >
-                    Save draft
-                </Button>
-                <p role="status" className="text-muted-foreground">
-                    {status}
-                </p>
-            </div>
             <Puck
                 config={config}
                 data={initialData}
-                headerTitle={title}
-                overrides={editorOverrides}
                 onChange={(data) => {
                     currentData.current = data;
+                    if (!saving.current) {
+                        const dirty =
+                            savedContent.current !==
+                            JSON.stringify(data.content);
+                        setStatus((previous) => {
+                            if (dirty) {
+                                return 'Unsaved changes';
+                            }
+
+                            return previous === 'Unsaved changes'
+                                ? 'Ready to edit'
+                                : previous;
+                        });
+                    }
                 }}
-                height="calc(100dvh - 3.5rem)"
-            />
+            >
+                <EditorWorkspace
+                    title={title}
+                    workspaceName={workspaceName}
+                    pages={pages}
+                    backUrl={backUrl}
+                    backLabel={backLabel}
+                    previewUrl={previewUrl}
+                    onNavigate={confirmNavigation}
+                    onSave={save}
+                    isSaving={isSaving}
+                    status={status}
+                />
+            </Puck>
         </>
     );
 }

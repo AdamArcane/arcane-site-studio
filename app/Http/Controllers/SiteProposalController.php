@@ -106,6 +106,10 @@ class SiteProposalController extends Controller
             'site' => $site->only('id', 'name'),
             'proposal' => $proposal->only('id', 'version'),
             'page' => ['index' => $index, 'title' => $page['title']],
+            'pages' => array_map(fn (array $item) => [
+                'title' => $item['title'],
+                'slug' => $item['slug'],
+            ], $proposal->pages),
             'document' => PuckDocument::forEditor($page['document']),
         ]);
     }

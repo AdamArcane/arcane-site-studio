@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-11
+
+- Both draft editors now share an Arcane Sites workspace with page search, layer and block panels, a section inspector, responsive viewports, in-editor preview, and undo and redo. Compact screens support tap-to-add sections and switch between the canvas and panels.
+- Export, publishing, the media library, themes, translations, and advanced inspector controls are labeled placeholders.
+
 ## 2026-12-10
 
 - GitHub initially had no branches or commits. The application starts from Laravel’s official React starter kit.

@@ -88,6 +88,8 @@ it('queues one proposal per request and applies only the saved review after owne
 
     $this->get(route('proposals.edit', [$site, $proposal, 0]))->assertInertia(fn (Assert $view) => $view
         ->component('builder/proposal-edit')
+        ->has('pages', 2)
+        ->where('pages.1.slug', 'workshops')
         ->where('document.content.0.props.heading', 'Meet Studio North'));
 
     expect($home->refresh()->title)->toBe('Home')

@@ -41,6 +41,7 @@ class PageController extends Controller
         return Inertia::render('builder/edit', [
             'site' => $site->only('id', 'name'),
             'page' => $page->only('id', 'title', 'slug', 'draft_version'),
+            'pages' => $site->pages()->oldest('id')->get(['id', 'title', 'slug']),
             'document' => PuckDocument::forEditor($page->content),
         ]);
     }
