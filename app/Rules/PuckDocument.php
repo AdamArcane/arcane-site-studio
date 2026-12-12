@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Builder\BlockSchema;
 use App\Models\Site;
 use App\SiteDesign\SiteDesign;
 use Closure;
@@ -21,20 +22,26 @@ class PuckDocument implements ValidationRule
             'document.root.props' => ['sometimes', 'array', 'size:0'],
             'document.zones' => ['sometimes', 'array', 'size:0'],
             'document.content' => ['present', 'array', 'list', 'max:50'],
-            'document.content.*' => ['required', 'array:type,props'],
-            'document.content.*.type' => ['required', 'in:Hero,Text,CallToAction,ImageText,ContactForm'],
-            'document.content.*.props' => ['required', 'array:id,heading,body,linkLabel,linkUrl,assetId,alt'],
-            'document.content.*.props.id' => ['required', 'string', 'max:100', 'distinct:strict'],
-            'document.content.*.props.heading' => ['required', 'string', 'max:160'],
-            'document.content.*.props.body' => ['present', 'nullable', 'string', 'max:4000'],
-            'document.content.*.props.linkLabel' => ['required_if:document.content.*.type,CallToAction', 'prohibited_unless:document.content.*.type,CallToAction', 'string', 'max:80'],
-            'document.content.*.props.linkUrl' => ['required_if:document.content.*.type,CallToAction', 'prohibited_unless:document.content.*.type,CallToAction', 'url:https', 'max:2048'],
-            'document.content.*.props.assetId' => ['prohibited_unless:document.content.*.type,ImageText', 'nullable', 'uuid'],
-            'document.content.*.props.alt' => ['prohibited_unless:document.content.*.type,ImageText', 'nullable', 'string', 'max:250'],
         ]);
 
         if ($validator->fails()) {
             $fail($validator->errors()->first());
+
+            return;
+        }
+
+        $blockIds = [];
+        foreach ($value['content'] as $section) {
+            $error = BlockSchema::validate($section, $blockIds);
+            if ($error !== null) {
+                $fail($error);
+
+                return;
+            }
+        }
+
+        if (count($blockIds) !== count(array_unique($blockIds)) || count($blockIds) > 50) {
+            $fail('A page can contain up to 50 blocks, each with a unique ID.');
 
             return;
         }

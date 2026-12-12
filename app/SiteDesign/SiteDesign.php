@@ -5,6 +5,7 @@ namespace App\SiteDesign;
 use App\Models\Site;
 use Illuminate\Database\Eloquent\Builder;
 
+/** @phpstan-import-type Chrome from Site */
 class SiteDesign
 {
     public const DEFAULT_THEME = [
@@ -18,11 +19,25 @@ class SiteDesign
 
     /**
      * @param  array<string, mixed>  $document
-     * @return array{siteId: int, theme: array<string, string>, images: list<array{id: string, name: string, archived: bool, url: string}>}
+     * @return array{siteId: int, theme: array<string, string>, images: list<array{id: string, name: string, archived: bool, url: string}>, pageLinks: array<string, string>, chrome: array{name: string, settings: Chrome, navigation: list<array{title: string, url: string}>}|null}
      */
     public static function forDocument(Site $site, array $document, bool $editing = false): array
     {
-        $ids = self::imageIds($document);
+        $ids = self::imageIds($document, $site->chrome['logoId'] ?? null);
+        $pages = $site->pages()->oldest('id')->get(['id', 'title', 'slug']);
+        $links = [];
+        $navigation = [];
+        foreach ($pages as $page) {
+            $url = route('pages.preview', [$site, $page], absolute: false);
+            $links['/'.$page->slug] = $url;
+            $navigation[] = ['title' => $page->title, 'url' => $url];
+        }
+
+        $homepage = $links['/home'] ?? reset($links);
+        if (is_string($homepage)) {
+            $links['/'] = $homepage;
+        }
+
         $images = $site->images()->where(function (Builder $query) use ($ids, $editing): void {
             $query->whereIn('id', $ids);
             if ($editing) {
@@ -32,6 +47,12 @@ class SiteDesign
 
         return [
             'siteId' => $site->id,
+            'pageLinks' => $links,
+            'chrome' => $site->chrome === null ? null : [
+                'name' => $site->name,
+                'settings' => $site->chrome,
+                'navigation' => $navigation,
+            ],
             'theme' => $site->theme ?? self::DEFAULT_THEME,
             'images' => array_values($images->map(fn ($image) => [
                 'id' => $image->id,
@@ -46,11 +67,23 @@ class SiteDesign
      * @param  array<string, mixed>  $document
      * @return list<string>
      */
-    public static function imageIds(array $document): array
+    public static function imageIds(array $document, ?string $logoId = null): array
     {
-        return array_values(array_unique(array_filter(
-            array_column(array_column($document['content'], 'props'), 'assetId'),
-            is_string(...),
-        )));
+        $ids = [$logoId];
+
+        foreach ($document['content'] as $block) {
+            $props = $block['props'];
+            $ids[] = $props['assetId'] ?? null;
+
+            foreach ($props['items'] ?? [] as $row) {
+                $ids[] = $row['assetId'] ?? null;
+            }
+
+            if ($block['type'] === 'Columns') {
+                $ids = [...$ids, ...self::imageIds(['content' => [...$props['left'], ...$props['right']]])];
+            }
+        }
+
+        return array_values(array_unique(array_filter($ids, is_string(...))));
     }
 }

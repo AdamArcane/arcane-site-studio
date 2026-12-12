@@ -21,6 +21,7 @@ class SiteSnapshot
         return hash('sha256', json_encode([
             $site->name,
             $site->theme ?? SiteDesign::DEFAULT_THEME,
+            $site->chrome,
             $pages->map(fn (Page $page) => $page->only('id', 'slug', 'title', 'draft_version', 'seo_title', 'seo_description'))->all(),
         ], JSON_THROW_ON_ERROR));
     }
@@ -36,7 +37,12 @@ class SiteSnapshot
             throw ValidationException::withMessages(['homepage' => 'Choose a page on this website as the homepage.']);
         }
 
-        $imageIds = $pages->flatMap(fn (Page $page) => SiteDesign::imageIds($page->content))->unique();
+        $imageIds = $pages->flatMap(fn (Page $page) => SiteDesign::imageIds($page->content));
+        if ($site->chrome['logoId'] ?? null) {
+            $imageIds->push($site->chrome['logoId']);
+        }
+
+        $imageIds = $imageIds->unique();
         $images = $site->images()->whereIn('id', $imageIds)->get();
         if ($images->count() !== $imageIds->count()) {
             throw ValidationException::withMessages(['source' => 'A page uses an unavailable image. Update the draft before publishing.']);
@@ -52,6 +58,7 @@ class SiteSnapshot
         return [
             'name' => $site->name,
             'theme' => $site->theme ?? SiteDesign::DEFAULT_THEME,
+            'chrome' => $site->chrome,
             'homepage' => $homepage->slug,
             'pages' => array_values($pages->map(fn (Page $page) => [
                 'title' => $page->title,

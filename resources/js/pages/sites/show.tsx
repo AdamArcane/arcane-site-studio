@@ -5,6 +5,7 @@ import {
     FileText,
     Image,
     Inbox,
+    PanelsTopLeft,
     Palette,
     Plus,
     Rocket,
@@ -22,6 +23,7 @@ import { index as inbox } from '@/routes/contact-inbox';
 import * as pages from '@/routes/pages';
 import { index as proposalsIndex } from '@/routes/proposals';
 import { index as publishing } from '@/routes/publications';
+import { edit as chromeEdit } from '@/routes/site-chrome';
 import { index as mediaIndex } from '@/routes/site-media';
 import { edit as themeEdit } from '@/routes/site-theme';
 import * as sites from '@/routes/sites';
@@ -45,6 +47,11 @@ export default function Site({ site, pages: pageList }: Props) {
             href: proposalsIndex(site.id),
         },
         { title: 'Site theme', icon: Palette, href: themeEdit(site.id) },
+        {
+            title: 'Header and footer',
+            icon: PanelsTopLeft,
+            href: chromeEdit(site.id),
+        },
         { title: 'Media library', icon: Image, href: mediaIndex(site.id) },
         { title: 'Publishing', icon: Rocket, href: publishing(site.id) },
         { title: 'Contact inbox', icon: Inbox, href: inbox(site.id) },
@@ -59,7 +66,7 @@ export default function Site({ site, pages: pageList }: Props) {
             />
             <nav
                 aria-label="Website tools"
-                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
             >
                 {tools.map(({ title, icon: Icon, href }) => (
                     <Link

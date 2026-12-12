@@ -24,4 +24,6 @@ Each request creates a private proposal with the same queue status lifecycle as 
 
 Site generation starts with Hero, Text, and Call to action. During a page edit, the provider can revise a retained Image and text section’s heading and body. The server carries its saved image reference and alternative text forward. Image IDs, descriptions, URLs, and files stay in the app. Owners can add or change images manually during Puck review. Conversational edits can update the copy on an existing contact form while retaining its identity. Owners add new forms in Puck.
 
+The expanded block library is available in Puck. AI edit requests send a placeholder for each additional block and preserve its stored fields and nested widgets when building the proposal. Providers receive the original five section types for editable copy and do not receive image IDs or embeds.
+
 Each request starts from one saved page. Owners can follow up by applying a proposal and then requesting another change to the new draft. Edit requests update page sections. Existing page metadata stays in the website management workflow.

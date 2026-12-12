@@ -45,6 +45,12 @@ Open **Media library**, choose a JPEG, PNG, or WebP up to 5 MB, and upload it. I
 
 Set PHP and your web server to accept a 5 MB file plus multipart request overhead. Back up the private media directory at `storage/app/site-media` alongside the database in hosted environments.
 
+## Build a page and customize navigation
+
+In **Edit design**, open **Add blocks** to browse sections, widgets, embeds, and layouts. Use **Two columns** to arrange text, images, and buttons side by side. The columns stack on phones. Image fields use the website’s media library. Video, map, and booking embeds accept supported provider links and load after a visitor chooses to open them.
+
+On the website screen, open **Header and footer** to choose a logo and set navigation, footer links, and contact details. Preview the result before publishing. Publishing and rollback include the shared header and footer.
+
 ## Publish a website
 
 Set `PUBLISHING_DOMAIN` to a dedicated hostname such as `sites.localhost` for local development. Open the website, select **Publishing**, and preview the saved pages. Choose the subdomain and homepage, then select **Publish website**. With the example local ports and domain, a site called `studio-north` opens at `http://studio-north.sites.localhost:8000/`.

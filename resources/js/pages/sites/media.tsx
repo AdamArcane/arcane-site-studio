@@ -50,9 +50,9 @@ export default function Media({ site, archived, images }: Props) {
                                     id="upload-help"
                                     className="text-sm text-muted-foreground"
                                 >
-                                    JPEG, PNG, or WebP, up to 5 MB. Uploaded
-                                    images are available in Image and text
-                                    sections on this website.
+                                    JPEG, PNG, or WebP, up to 5 MB. Reuse
+                                    uploaded images in your pages or as your
+                                    website logo.
                                 </p>
                                 <div className="flex flex-col gap-2 sm:flex-row">
                                     <Input

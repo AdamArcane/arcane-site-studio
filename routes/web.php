@@ -3,6 +3,7 @@
 use App\Http\Controllers\ContactInboxController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageEditController;
+use App\Http\Controllers\SiteChromeController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SiteImageController;
 use App\Http\Controllers\SiteProposalController;
@@ -24,6 +25,9 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('sites/{site}/publishing/{publication}/restore', [SitePublicationController::class, 'restore'])->name('publications.restore');
 
     Route::get('sites/{site}/contact-inbox', [ContactInboxController::class, 'index'])->name('contact-inbox.index');
+
+    Route::get('sites/{site}/header-footer', [SiteChromeController::class, 'edit'])->name('site-chrome.edit');
+    Route::put('sites/{site}/header-footer', [SiteChromeController::class, 'update'])->name('site-chrome.update');
 
     Route::get('sites/{site}/theme', [SiteThemeController::class, 'edit'])->name('site-theme.edit');
     Route::put('sites/{site}/theme', [SiteThemeController::class, 'update'])->name('site-theme.update');

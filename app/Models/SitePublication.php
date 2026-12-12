@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * @phpstan-type PublishedPage array{title: string, slug: string, seo_title?: string|null, seo_description?: string|null, document: array<string, mixed>}
- * @phpstan-type Snapshot array{name: string, theme: array<string, string>, homepage: string, pages: list<PublishedPage>, images: array<string, string>}
+ *
+ * @phpstan-import-type Chrome from Site
+ *
+ * @phpstan-type Snapshot array{name: string, theme: array<string, string>, chrome?: Chrome|null, homepage: string, pages: list<PublishedPage>, images: array<string, string>}
  *
  * @property int $id
  * @property Snapshot $snapshot

@@ -17,6 +17,8 @@
 - Branded the login and Your websites dashboard with a shared burgundy palette and responsive light and dark layouts. Chromium verified desktop and mobile sign-in, opening a website, and creating a website from the empty state.
 - Extended the same branding to the website management page, including site tools, the page list, and settings. Chromium verified desktop and mobile layouts, editing search metadata, and adding a page.
 - Extended the shared Arcane Sites palette and page header to Media library, Site theme, Publishing, Contact inbox, proposals, revision history, account settings, and the other authentication screens. The editor uses the same accent, and customer previews continue to render the saved site theme. Chromium checked 15 app views at desktop and phone widths, including media upload, archive, and restore.
+- Expanded Puck to 20 blocks, including business sections, image and link widgets, supported provider embeds, and a responsive two-column layout. The site-wide header and footer use the same preview and publication renderers and follow snapshot rollback.
+- Verified the production build and full suite with 75 Pest tests and 5 Vitest tests. Chromium covered mobile gallery media selection and column insertion, shared logo and footer in private and public views, and click-to-load video with an intercepted provider response. Applied the header and footer migration on local DDEV and verified the Tailscale health endpoint.
 - Next is private pilot preparation in staging, including restore, monitoring, mail delivery, account recovery, and abuse handling.
 
 ## 2026-12-10

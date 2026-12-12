@@ -20,7 +20,7 @@ export default function Preview({
             style={themeStyle(design.theme)}
         >
             <Head title={page.title} />
-            {document.content.length ? (
+            {document.content.length || design.chrome ? (
                 <Render config={builderConfig(design)} data={document} />
             ) : (
                 <p className="p-8">This page has no sections yet.</p>

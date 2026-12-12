@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { ContactTarget } from './contact-form';
+import type { ChromeDesign } from './site-chrome';
 
 export const fonts = {
     serif: { label: 'Serif', family: 'Georgia, serif' },
@@ -17,6 +18,8 @@ export type SiteTheme = {
 export type RenderDesign = {
     theme: SiteTheme;
     contact?: ContactTarget;
+    pageLinks?: Record<string, string>;
+    chrome?: ChromeDesign | null;
     images: { id: string; name?: string; archived?: boolean; url: string }[];
 };
 

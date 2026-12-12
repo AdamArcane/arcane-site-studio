@@ -325,7 +325,7 @@ export function EditorWorkspace({
                         <div className="editor-panel-header">
                             <p>Workspace</p>
                             <h2 id="editor-tool-title">
-                                {tool === 'Add' ? 'Add sections' : tool}
+                                {tool === 'Add' ? 'Add blocks' : tool}
                             </h2>
                         </div>
                         {tool === 'Pages' && (
@@ -362,8 +362,8 @@ export function EditorWorkspace({
                         {tool === 'Assets' && (
                             <div className="space-y-3 p-4 text-sm">
                                 <p>
-                                    Upload images, then select them in an Image
-                                    and text section.
+                                    Upload images, then select them in any block
+                                    with a library image field.
                                 </p>
                                 <Button asChild variant="outline" size="sm">
                                     <Link href={mediaUrl} onBefore={onNavigate}>

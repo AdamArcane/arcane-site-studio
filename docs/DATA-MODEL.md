@@ -14,15 +14,17 @@
 
 `sites.theme` stores the brand and page background colors as six-digit hex values and the heading and body font presets. A null theme uses the default burgundy and white palette and the existing serif headings and sans-serif body. Theme changes leave page documents and draft versions intact.
 
+`sites.chrome` stores optional shared header and footer settings, including a site-owned logo ID and ordered navigation and footer links. A null value preserves the original publication header.
+
 `site_images` belongs to a site and stores a UUID, display filename, validated MIME type, and optional archive timestamp. A document stores that UUID in its section props. The bytes live on the private media disk under the owner and site IDs. Archived images remain resolvable by existing documents.
 
 Site creation writes both a site and its initial Home page in one transaction. Page routes use numeric IDs and parent-scoped binding. Slugs are lower-case path segments reserved within each site. The initial Home page is editable like any other page. Owners choose a homepage each time they publish. The chosen homepage slug is captured in the publication and serves the public root path.
 
 `draft_version` starts at 1. A full draft update matches the current version and increments it in the same database statement. A stale request receives HTTP 409. Updating a page’s title or slug leaves draft content and draft version intact.
 
-Content currently uses a flat Puck document with a root object and an ordered list of sections. Persisted component identifiers and field keys are compatibility boundaries. Add a document version and migration before introducing breaking schema changes.
+Content uses a Puck root and an ordered list of sections. The Two columns block adds bounded widget arrays in its left and right props. Older flat documents retain the same representation. Persisted component identifiers and field keys are compatibility boundaries. Add a document version and migration before introducing breaking schema changes.
 
-`site_publications` belongs to a site. An immutable JSON snapshot stores the site name, theme, homepage slug, ordered page titles, slugs, search metadata, and documents, and an image manifest keyed by UUID. Image bytes remain in the private media disk and are immutable for the lifetime of the site.
+`site_publications` belongs to a site. An immutable JSON snapshot stores the site name, theme, homepage slug, ordered page titles, slugs, search metadata, and documents, optional header and footer settings, and an image manifest keyed by UUID. The manifest includes images in gallery rows, columns, and the site logo. Image bytes remain in the private media disk and are immutable for the lifetime of the site.
 
 A site reserves its unique `public_subdomain` on first publish. `live_publication_id` identifies the active snapshot within the site's own publications. A null live pointer takes public routes offline and retains the subdomain reservation and publication history. The owner-side operations update this pointer under a site lock and increment `publication_version`. Site deletion cascades to snapshots.
 

@@ -27,6 +27,8 @@ Laravel 13 serves HTTP routes, Fortify authentication, policies, and Eloquent pe
 
 - Public contact submissions resolve against the named contact section in the active snapshot. An origin check, request rate limit, and honeypot guard the stateless JSON route. The submission is stored under the owning site while holding the publication lock. Owners read messages through a separate authenticated inbox.
 
+- The Puck registry and validator support bounded widget slots in Two columns. Asset collection traverses section items and slots when validating ownership and capturing publication manifests. Published and private previews use the same header, footer, and block renderers. Embeds use allowlisted provider URLs and load on visitor interaction.
+
 ## Hosting direction
 
 Deploy the first hosted app through Ploi with HTTPS, real mail delivery, MySQL backups, and a restore procedure. Use a supervised database queue worker for generation. Move to Redis when queue volume calls for it. Back up the database and private media together. The current media disk is local, with R2 a candidate when deployment needs shared object storage. Laravel serves published snapshots. Review Cloudflare delivery when traffic justifies it, while preserving unpublish and rollback behavior.

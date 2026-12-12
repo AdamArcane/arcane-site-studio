@@ -53,10 +53,21 @@ class PublishedSiteController extends Controller
         $page = $pages->firstWhere('slug', $slug);
         abort_if($page === null, 404);
 
+        $chrome = $snapshot['chrome'] ?? null;
+        $navigation = $pages->map(fn (array $item) => [
+            'title' => $item['title'],
+            'url' => $item['slug'] === $snapshot['homepage'] ? '/' : '/'.$item['slug'],
+            'current' => $item['slug'] === $slug,
+        ])->all();
+        $links = ['/' => '/'];
+        foreach ($pages as $item) {
+            $links['/'.$item['slug']] = $item['slug'] === $snapshot['homepage'] ? '/' : '/'.$item['slug'];
+        }
+
         $images = array_map(fn (string $id) => [
             'id' => $id,
             'url' => '/_media/'.$id,
-        ], SiteDesign::imageIds($page['document']));
+        ], SiteDesign::imageIds($page['document'], $chrome['logoId'] ?? null));
 
         return response()->view('published', [
             'title' => $page['seo_title'] ?? "{$page['title']} · {$snapshot['name']}",
@@ -64,14 +75,12 @@ class PublishedSiteController extends Controller
             'canonical' => PublishingHost::url($subdomain).($slug === $snapshot['homepage'] ? '' : $slug),
             'payload' => [
                 'name' => $snapshot['name'],
-                'navigation' => $pages->map(fn (array $item) => [
-                    'title' => $item['title'],
-                    'url' => $item['slug'] === $snapshot['homepage'] ? '/' : '/'.$item['slug'],
-                    'current' => $item['slug'] === $slug,
-                ])->all(),
+                'navigation' => $navigation,
                 'document' => PuckDocument::forEditor($page['document']),
                 'design' => [
                     'theme' => $snapshot['theme'],
+                    'pageLinks' => $links,
+                    'chrome' => ['name' => $snapshot['name'], 'settings' => $chrome, 'navigation' => $navigation],
                     'images' => $images,
                     'contact' => ['url' => '/_contact/'.$slug, 'publication' => $publication->id],
                 ],

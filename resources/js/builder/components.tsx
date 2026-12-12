@@ -1,11 +1,15 @@
 import type { Config, Data } from '@puckeditor/core';
+import { httpsLink, pictureFields } from './block-fields';
+import type { Copy } from './block-fields';
+import { extraBlocks } from './extra-blocks';
+import type { ExtraBlocks } from './extra-blocks';
 import { ContactForm } from './contact-form';
+import { SiteFooter, SiteHeader } from './site-chrome';
 import { themeStyle } from './theme';
 import type { RenderDesign } from './theme';
 import './site.css';
 
-type Copy = { heading: string; body: string | null };
-type Sections = {
+type Sections = ExtraBlocks & {
     Hero: Copy;
     Text: Copy;
     ContactForm: Copy;
@@ -15,30 +19,68 @@ type Sections = {
 
 export type BuilderDocument = Data<Sections>;
 
-function httpsLink(url: string): string | undefined {
-    try {
-        const parsed = new URL(url);
-
-        return parsed.protocol === 'https:' ? parsed.href : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
 export function builderConfig(design?: RenderDesign): Config<Sections> {
     return {
         root: {
             fields: {},
-            render: ({ children }) => (
+            render: ({ children, puck }) => (
                 <div
                     className="site-theme"
                     style={design && themeStyle(design.theme)}
                 >
+                    {design?.chrome && (
+                        <SiteHeader
+                            chrome={design.chrome}
+                            design={design}
+                            editing={puck.isEditing}
+                        />
+                    )}
                     {children}
+                    {design?.chrome && (
+                        <SiteFooter
+                            chrome={design.chrome}
+                            design={design}
+                            editing={puck.isEditing}
+                        />
+                    )}
                 </div>
             ),
         },
+        categories: {
+            sections: {
+                title: 'Sections',
+                components: [
+                    'Hero',
+                    'Text',
+                    'ImageText',
+                    'Services',
+                    'Gallery',
+                    'Testimonials',
+                    'Faq',
+                    'BusinessInfo',
+                    'Pricing',
+                    'Team',
+                    'ContactForm',
+                    'CallToAction',
+                ],
+            },
+            widgets: {
+                title: 'Widgets',
+                components: [
+                    'Image',
+                    'ButtonGroup',
+                    'SocialLinks',
+                    'ClickToCall',
+                ],
+            },
+            embeds: {
+                title: 'Embeds',
+                components: ['Video', 'Booking', 'Map'],
+            },
+            layouts: { title: 'Layout', components: ['Columns'] },
+        },
         components: {
+            ...extraBlocks(design),
             Hero: {
                 fields: {
                     heading: { type: 'text', label: 'Heading' },
@@ -98,42 +140,7 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                 fields: {
                     heading: { type: 'text', label: 'Heading' },
                     body: { type: 'textarea', label: 'Body' },
-                    assetId: {
-                        type: 'custom',
-                        label: 'Library image',
-                        render: ({ id, value, onChange, readOnly }) => (
-                            <select
-                                id={id}
-                                aria-label="Library image"
-                                className="w-full min-w-0 rounded-md border bg-background p-2 text-sm"
-                                value={value ?? ''}
-                                disabled={readOnly}
-                                onChange={(event) =>
-                                    onChange(event.target.value || null)
-                                }
-                            >
-                                <option value="">No image</option>
-                                {design?.images
-                                    .filter(
-                                        (image) =>
-                                            !image.archived ||
-                                            image.id === value,
-                                    )
-                                    .map((image) => (
-                                        <option key={image.id} value={image.id}>
-                                            {image.name}
-                                            {image.archived
-                                                ? ' (archived)'
-                                                : ''}
-                                        </option>
-                                    ))}
-                            </select>
-                        ),
-                    },
-                    alt: {
-                        type: 'text',
-                        label: 'Image description (blank if decorative)',
-                    },
+                    ...pictureFields(design),
                 },
                 defaultProps: {
                     heading: 'Show what you do',

@@ -112,3 +112,95 @@ it('renders the shared design and resolves a managed image by id', () => {
     expect(html).toContain(`src="/sites/4/media/${id}"`);
     expect(html).toContain('alt="Ceramics on a shelf"');
 });
+
+it('renders an image widget nested in columns and resolves page and phone links', () => {
+    const design = {
+        theme: {
+            accent: '#702323',
+            surface: '#ffffff',
+            headingFont: 'serif',
+            bodyFont: 'sans',
+        },
+        pageLinks: { '/about': '/sites/1/pages/2/preview' },
+        images: [{ id: 'studio-image', url: '/protected/studio' }],
+    } as const;
+    const document: BuilderDocument = {
+        root: { props: {} },
+        content: [
+            {
+                type: 'Columns',
+                props: {
+                    id: 'columns',
+                    width: 'equal',
+                    left: [
+                        {
+                            type: 'Image',
+                            props: {
+                                id: 'photo',
+                                assetId: 'studio-image',
+                                alt: 'Studio shelves',
+                                caption: null,
+                            },
+                        },
+                    ],
+                    right: [
+                        {
+                            type: 'ButtonGroup',
+                            props: {
+                                id: 'button',
+                                items: [{ label: 'About', url: '/about' }],
+                            },
+                        },
+                        {
+                            type: 'ClickToCall',
+                            props: {
+                                id: 'phone',
+                                label: 'Call',
+                                phone: '+1 555-0100',
+                            },
+                        },
+                    ],
+                },
+            },
+        ],
+    };
+
+    const html = renderToStaticMarkup(
+        <Render
+            config={builderConfig({ ...design, images: [...design.images] })}
+            data={document}
+        />,
+    );
+    expect(html).toContain('src="/protected/studio"');
+    expect(html).toContain('href="/sites/1/pages/2/preview"');
+    expect(html).toContain('href="tel:+15550100"');
+});
+
+it('offers a supported video without loading an iframe until the visitor chooses to', () => {
+    const renderVideo = (url: string) =>
+        renderToStaticMarkup(
+            <Render
+                config={builderConfig()}
+                data={{
+                    root: { props: {} },
+                    content: [
+                        {
+                            type: 'Video',
+                            props: {
+                                id: 'video',
+                                heading: 'Studio tour',
+                                body: null,
+                                url,
+                            },
+                        },
+                    ],
+                }}
+            />,
+        );
+    const valid = renderVideo('https://youtu.be/M7lc1UVf-VE');
+    expect(valid).toContain('Load video');
+    expect(valid).not.toContain('<iframe');
+    expect(renderVideo('https://youtu.be.bad.test/M7lc1UVf-VE')).not.toContain(
+        'Load video',
+    );
+});

@@ -9,7 +9,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property int $user_id
+ *
+ * @phpstan-type SiteLink array{label: string, url: string}
+ * @phpstan-type Chrome array{logoId: string|null, logoAlt: string|null, showNavigation: bool, navigation: list<SiteLink>, footerText: string|null, footerLinks: list<SiteLink>, phone: string|null}
+ *
  * @property array<string, string>|null $theme
+ * @property Chrome|null $chrome
  * @property string|null $public_subdomain
  * @property int|null $live_publication_id
  * @property int $publication_version
@@ -52,6 +57,7 @@ class Site extends Model
     {
         return [
             'theme' => 'array',
+            'chrome' => 'array',
             'live_publication_id' => 'integer',
             'publication_version' => 'integer',
         ];

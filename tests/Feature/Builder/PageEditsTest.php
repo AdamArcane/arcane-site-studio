@@ -230,3 +230,30 @@ it('preserves an existing image reference without sending its metadata to the ed
         ->and($proposal->document['content'][0]['props']['alt'])->toBe('Pottery studio')
         ->and($proposal->document['content'][0]['props']['heading'])->toBe('Learn ceramics');
 });
+
+it('keeps additional blocks intact in an AI edit and sends only preservation placeholders', function () {
+    $block = ['type' => 'Columns', 'props' => [
+        'id' => 'custom-layout',
+        'width' => 'right',
+        'left' => [['type' => 'Text', 'props' => ['id' => 'opening', 'heading' => 'Custom layout text', 'body' => null]]],
+        'right' => [],
+    ]];
+    $source = $this->draft->content;
+    $source['content'][] = $block;
+    $this->draft->update(['content' => $source]);
+    $this->post(route('page-edits.store', $this->params), $this->input)->assertRedirect();
+    $proposal = $this->draft->editProposals()->sole();
+
+    fakePageEdit([
+        ['type' => 'Hero', 'existingId' => 'hero-1', 'heading' => 'Learn ceramics', 'body' => null, 'linkLabel' => null, 'linkUrl' => null],
+        ['type' => 'Preserve', 'existingId' => 'custom-layout', 'heading' => 'Columns', 'body' => null, 'linkLabel' => null, 'linkUrl' => null],
+    ]);
+
+    runPageEdit($proposal);
+    Http::assertSent(fn (Request $request) => json_decode($request['input'], true)['saved_sections'][1] === [
+        'type' => 'Preserve',
+        'props' => ['id' => 'custom-layout', 'heading' => 'Columns', 'body' => null],
+    ]);
+    expect($proposal->refresh()->status)->toBe(PageEditProposal::READY)
+        ->and($proposal->document['content'][1])->toBe($block);
+});
