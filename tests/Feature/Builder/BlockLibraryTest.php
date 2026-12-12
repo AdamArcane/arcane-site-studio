@@ -57,7 +57,12 @@ function libraryDocument(string $assetId): array
 }
 
 it('saves the library and publishes nested images and the selected header and footer', function () {
-    $this->putJson($this->draft, ['version' => 1, 'document' => libraryDocument($this->image->id)])->assertOk();
+    $document = libraryDocument($this->image->id);
+    $document['content'][0]['props']['contentStyle'] = ['gridColumns' => '4', 'cardPadding' => 0, 'buttonWidth' => '100%'];
+    $document['content'][0]['props']['presentation'] = ['container' => ['backgroundColor' => '#2468ac', 'paddingX' => 0, 'radius' => 20]];
+    $document['content'][11]['props']['contentStyle'] = ['columnGap' => 42, 'columnAlignment' => 'center'];
+    $document['content'][11]['props']['left'][0]['props']['contentStyle'] = ['mediaRatio' => '1 / 1', 'captionAlignment' => 'right'];
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
     $chrome = [
         'logoId' => $this->image->id, 'logoAlt' => 'Studio mark', 'showNavigation' => true,
         'navigation' => [['label' => 'Classes', 'url' => '/home']],
@@ -68,6 +73,9 @@ it('saves the library and publishes nested images and the selected header and fo
     $this->put($settings, $chrome)->assertRedirect(route('site-chrome.edit', $this->site));
     $this->get(route('pages.preview', [$this->site, $this->home]))->assertInertia(fn (Assert $view) => $view
         ->where('design.chrome.settings.logoId', $this->image->id)
+        ->where('document.content.0.props.contentStyle.gridColumns', '4')
+        ->where('document.content.0.props.presentation.container.backgroundColor', '#2468ac')
+        ->where('document.content.11.props.left.0.props.contentStyle.mediaRatio', '1 / 1')
         ->where('document.content.11.props.left.0.props.assetId', $this->image->id));
 
     $site = $this->site->refresh();
@@ -81,8 +89,35 @@ it('saves the library and publishes nested images and the selected header and fo
     $payload = $this->get($public.'/')->assertOk()->viewData('payload');
     expect($payload['design']['pageLinks']['/home'])->toBe('/')
         ->and($payload['design']['chrome']['settings']['footerText'])->toBe('Open on Saturdays.')
+        ->and($payload['document']['content'][0]['props']['contentStyle'])->toBe($document['content'][0]['props']['contentStyle'])
+        ->and($payload['document']['content'][0]['props']['presentation'])->toBe($document['content'][0]['props']['presentation'])
+        ->and($payload['document']['content'][11]['props']['left'][0]['props']['contentStyle'])->toBe($document['content'][11]['props']['left'][0]['props']['contentStyle'])
         ->and($payload['design']['images'][0]['url'])->toBe('/_media/'.$this->image->id);
     $this->get($public.'/_media/'.$this->image->id)->assertOk();
+});
+
+it('validates appearance settings against each block and its outer container', function () {
+    $document = libraryDocument($this->image->id);
+    foreach ([
+        ['gridColumns' => '5'],
+        ['gridColumns' => 4],
+        ['cardRadius' => -1],
+        ['cardColor' => 'currentColor'],
+        ['formWidth' => 400],
+        ['backgroundColor' => '#000000'],
+    ] as $style) {
+        $document['content'][0]['props']['contentStyle'] = $style;
+        $this->putJson($this->draft, ['version' => 1, 'document' => $document])
+            ->assertUnprocessable()->assertJsonValidationErrors('document');
+    }
+
+    $document['content'][0]['props']['contentStyle'] = null;
+    $document['content'][0]['props']['presentation']['container'] = ['buttonColor' => '#000000'];
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])
+        ->assertUnprocessable()->assertJsonValidationErrors('document');
+
+    $document['content'][0]['props']['presentation']['container'] = null;
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
 });
 
 it('rejects unknown fields, unsafe embeds, duplicate nested IDs and foreign images', function () {
@@ -125,4 +160,136 @@ it('restricts header and footer settings to the owner and validates logo ownersh
     $this->actingAs(User::factory()->create());
     $this->get(route('site-chrome.edit', $this->site))->assertNotFound();
     $this->putJson(route('site-chrome.update', $this->site), $input)->assertNotFound();
+});
+
+it('saves blank social profile presets while keeping button links required', function () {
+    $section = ['type' => 'SocialLinks', 'props' => ['id' => 'social', 'iconSize' => 'large', 'items' => [
+        ['label' => 'Instagram', 'url' => null],
+        ['label' => 'Facebook', 'url' => ''],
+        ['label' => 'YouTube', 'url' => 'https://youtube.com/@studio', 'icon' => 'globe'],
+    ]]];
+    $document = ['root' => [], 'content' => [$section]];
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
+    expect($this->home->refresh()->content['content'][0]['props']['items'][1]['url'])->toBeNull();
+
+    $document['content'][0]['props']['buttonStyle'] = 'brand';
+    $document['content'][0]['props']['buttonLayout'] = 'stack';
+    $document['content'][0]['props']['labelDisplay'] = 'hide';
+    $document['content'][0]['props']['iconShape'] = 'circle';
+    $document['content'][0]['props']['iconSize'] = 31;
+    $document['content'][0]['props']['iconColor'] = '#123ABC';
+    $document['content'][0]['props']['iconBackground'] = '#f8ead2';
+    $document['content'][0]['props']['items'][2]['icon'] = 'lucide:Coffee';
+    $this->putJson($this->draft, ['version' => 2, 'document' => $document])->assertOk();
+    expect($this->home->refresh()->content['content'][0]['props'])->toMatchArray([
+        'buttonStyle' => 'brand',
+        'buttonLayout' => 'stack',
+        'labelDisplay' => 'hide',
+        'iconShape' => 'circle',
+        'iconSize' => 31,
+        'iconColor' => '#123ABC',
+        'iconBackground' => '#f8ead2',
+    ])->and($this->home->content['content'][0]['props']['items'][2]['icon'])->toBe('lucide:Coffee');
+
+    $document['content'][0]['props']['iconSize'] = 49;
+    $this->putJson($this->draft, ['version' => 3, 'document' => $document])
+        ->assertUnprocessable()->assertJsonValidationErrors('document');
+
+    $document['content'][0]['props']['iconSize'] = 31;
+    $document['content'][0]['props']['iconBackground'] = 'url(https://example.test/image)';
+    $this->putJson($this->draft, ['version' => 3, 'document' => $document])
+        ->assertUnprocessable()->assertJsonValidationErrors('document');
+
+    $document['content'][0]['props']['iconBackground'] = null;
+    $document['content'][0]['props']['items'][2]['icon'] = 'lucide:<svg/>';
+    $this->putJson($this->draft, ['version' => 3, 'document' => $document])
+        ->assertUnprocessable()->assertJsonValidationErrors('document');
+
+    $document['content'][0]['props'] = $section['props'];
+    unset($document['content'][0]['props']['iconSize'], $document['content'][0]['props']['items'][2]['icon']);
+    $document['content'][0]['type'] = 'ButtonGroup';
+    $this->putJson($this->draft, ['version' => 3, 'document' => $document])
+        ->assertUnprocessable()->assertJsonValidationErrors('document');
+});
+
+it('publishes section styles, anchors, and styled CTA icons while keeping draft-only blocks and assets private', function () {
+    $ctaStyle = [
+        'headingSize' => 44, 'bodyFont' => 'sans', 'buttonWidth' => '100%', 'buttonHoverBackground' => '#123abc',
+        'buttonBorderStyle' => 'dashed', 'iconDirection' => 'column', 'iconSize' => 32, 'bodyGap' => 0,
+    ];
+    $document = ['root' => [], 'content' => [
+        ['type' => 'CallToAction', 'props' => [
+            'id' => 'jump', 'heading' => 'See details', 'body' => null, 'linkLabel' => 'More', 'linkUrl' => '#section-details',
+            'linkIcon' => 'lucide:ArrowRight',
+            'ctaStyle' => $ctaStyle,
+        ]],
+        ['type' => 'Text', 'props' => [
+            'id' => 'public-copy', 'heading' => 'Details', 'body' => null,
+            'presentation' => ['tone' => 'accent', 'alignment' => 'center', 'spacing' => 'compact', 'width' => 'narrow', 'anchor' => 'details', 'visibility' => 'mobile-desktop'],
+        ]],
+        ['type' => 'Columns', 'props' => [
+            'id' => 'columns', 'width' => 'equal',
+            'left' => [['type' => 'Image', 'props' => [
+                'id' => 'private-photo', 'assetId' => $this->image->id, 'caption' => 'Private example',
+                'presentation' => ['visibility' => 'hidden'],
+            ]]],
+            'right' => [],
+        ]],
+    ]];
+
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
+    $this->get(route('pages.edit', [$this->site, $this->home]))->assertInertia(fn (Assert $view) => $view
+        ->where('document.content.0.props.linkIcon', 'lucide:ArrowRight')
+        ->where('document.content.0.props.ctaStyle', $ctaStyle)
+        ->where('document.content.1.props.presentation.tone', 'accent')
+        ->where('document.content.2.props.left.0.props.caption', 'Private example'));
+
+    $site = $this->site->refresh();
+    $this->post(route('publications.store', $site), [
+        'source' => SiteSnapshot::fingerprint($site, $site->pages()->oldest('id')->get()),
+        'version' => 0, 'homepage' => $this->home->id, 'subdomain' => 'styled-studio',
+    ])->assertRedirect();
+
+    $public = 'http://styled-studio.sites.example.test';
+    $payload = $this->get($public.'/')->assertOk()->assertDontSee('Private example')->viewData('payload');
+    expect($payload['design']['images'])->toBe([])
+        ->and($payload['document']['content'][0]['props']['linkIcon'])->toBe('lucide:ArrowRight')
+        ->and($payload['document']['content'][0]['props']['ctaStyle'])->toBe($ctaStyle)
+        ->and($payload['document']['content'][1]['props']['presentation']['anchor'])->toBe('details')
+        ->and($payload['document']['content'][1]['props']['presentation']['visibility'])->toBe('mobile-desktop')
+        ->and($payload['document']['content'][2]['props']['left'])->toBe([]);
+    $this->get($public.'/_media/'.$this->image->id)->assertNotFound();
+
+    $document['content'][0]['props']['linkIcon'] = '<svg>';
+    $this->putJson($this->draft, ['version' => 2, 'document' => $document])
+        ->assertUnprocessable()->assertJsonValidationErrors('document');
+
+    $document['content'][0]['props']['linkIcon'] = null;
+    foreach ([
+        ['buttonBorderWidth' => 13],
+        ['headingSize' => '44'],
+        ['buttonColor' => 'var(--site-ink)'],
+        ['iconDirection' => 'arbitrary'],
+        ['style' => 'display:none'],
+    ] as $invalidStyle) {
+        $document['content'][0]['props']['ctaStyle'] = $invalidStyle;
+        $this->putJson($this->draft, ['version' => 2, 'document' => $document])
+            ->assertUnprocessable()->assertJsonValidationErrors('document');
+    }
+    $document['content'][0]['props']['ctaStyle'] = null;
+    $this->putJson($this->draft, ['version' => 2, 'document' => $document])->assertOk();
+    $this->get(route('pages.edit', [$this->site, $this->home]))->assertInertia(fn (Assert $view) => $view
+        ->where('document.content.0.props.linkIcon', null)
+        ->where('document.content.0.props.ctaStyle', null));
+});
+
+it('rejects arbitrary styles and duplicate anchors, including inside columns', function () {
+    $document = libraryDocument($this->image->id);
+    $document['content'][0]['props']['presentation'] = ['tone' => 'custom', 'color' => 'red'];
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertUnprocessable();
+
+    $document['content'][0]['props']['presentation'] = ['anchor' => 'studio'];
+    $document['content'][11]['props']['left'][0]['props']['presentation'] = ['anchor' => 'studio'];
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])
+        ->assertUnprocessable()->assertJsonValidationErrors('document');
 });

@@ -1,8 +1,11 @@
 import { Render } from '@puckeditor/core';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { appearanceGroups } from './appearance';
+import { screensFor, toggleScreen } from './block-presentation';
 import { builderConfig } from './components';
 import type { BuilderDocument } from './components';
+import { SocialLinks } from './social-links';
 
 describe('website rendering', () => {
     it('renders the saved section order and escapes plain text', () => {
@@ -66,7 +69,96 @@ describe('website rendering', () => {
             'href="https://example.com/"',
         );
         expect(renderLink('javascript:alert(1)')).not.toContain('href=');
+        expect(renderLink(section.props.linkUrl)).not.toContain('<svg');
     });
+
+    it('renders CTA style variables and preserves the accessible button label', async () => {
+        const stream = await renderToReadableStream(
+            <Render
+                config={builderConfig()}
+                data={{
+                    root: { props: {} },
+                    content: [
+                        {
+                            type: 'CallToAction',
+                            props: {
+                                id: 'cta',
+                                heading: 'Book a visit',
+                                body: null,
+                                linkLabel: 'Book now',
+                                linkUrl: '#section-booking',
+                                linkIcon: 'lucide:Calendar',
+                                ctaStyle: {
+                                    headingFont: 'mono',
+                                    headingLineHeight: 140,
+                                    bodyGap: 0,
+                                    buttonBackground: '#ffffff',
+                                    buttonHoverBackground: '#000000',
+                                    iconDirection: 'column',
+                                    iconSize: 30,
+                                },
+                            },
+                        },
+                    ],
+                }}
+            />,
+        );
+        await stream.allReady;
+        const html = await new Response(stream).text();
+
+        expect(html.replaceAll(/<!--.*?-->/g, '')).toMatch(
+            /<a class="site-button" href="#section-booking">\s*<svg[^>]*class="lucide lucide-calendar"[^>]*aria-hidden="true"[^>]*>.*<\/svg><span>Book now<\/span><\/a>/,
+        );
+        expect(html).toContain('--cta-heading-font:ui-monospace, monospace');
+        expect(html).toContain('--cta-heading-line-height:140%');
+        expect(html).toContain('--cta-body-gap:0px');
+        expect(html).toContain('--cta-button-color:#292325');
+        expect(html).toContain('--cta-button-hover-color:#ffffff');
+        expect(html).toContain('--cta-icon-direction:column');
+        expect(html).toContain('--cta-icon-size:30px');
+    });
+});
+
+it('offers block-specific appearance controls for every registered block', () => {
+    for (const type of Object.keys(builderConfig().components)) {
+        expect(appearanceGroups(type).length, type).toBeGreaterThan(0);
+    }
+    const layout = appearanceGroups('Columns').flatMap((group) =>
+        group.fields.map((field) => field.key),
+    );
+    expect(layout).toEqual(['columnGap', 'columnStackGap', 'columnAlignment']);
+});
+
+it('renders block content and outer appearance as independent overrides', () => {
+    const document: BuilderDocument = {
+        root: { props: {} },
+        content: [
+            {
+                type: 'Hero',
+                props: {
+                    id: 'hero',
+                    heading: 'Studio North',
+                    body: 'Learn to make pottery.',
+                    presentation: {
+                        container: { backgroundColor: '#ffffff', paddingX: 0 },
+                    },
+                    contentStyle: {
+                        headingSize: 56,
+                        bodyFont: 'mono',
+                        bodyGap: 8,
+                    },
+                },
+            },
+        ],
+    };
+    const html = renderToStaticMarkup(
+        <Render config={builderConfig()} data={document} />,
+    );
+    expect(html).toContain('data-content-style="Hero"');
+    expect(html).toContain('--content-heading-size:56px');
+    expect(html).toContain('--content-body-font:ui-monospace, monospace');
+    expect(html).toContain('--block-padding-x:0px');
+    expect(html).toContain('--block-foreground-color:#292325');
 });
 
 it('renders the shared design and resolves a managed image by id', () => {
@@ -203,4 +295,199 @@ it('offers a supported video without loading an iframe until the visitor chooses
     expect(renderVideo('https://youtu.be.bad.test/M7lc1UVf-VE')).not.toContain(
         'Load video',
     );
+});
+
+it('prefills common social profiles and renders icons and labels only for configured links', () => {
+    const config = builderConfig();
+    const presets = config.components.SocialLinks.defaultProps?.items ?? [];
+    expect(presets.map(({ label }) => label)).toEqual([
+        'Instagram',
+        'Facebook',
+        'TikTok',
+        'YouTube',
+        'LinkedIn',
+    ]);
+    expect(presets.every(({ url }) => url === null)).toBe(true);
+
+    const html = renderToStaticMarkup(
+        <Render
+            config={config}
+            data={{
+                root: { props: {} },
+                content: [
+                    {
+                        type: 'SocialLinks',
+                        props: {
+                            id: 'social',
+                            buttonStyle: 'brand',
+                            buttonLayout: 'stack',
+                            items: [
+                                {
+                                    label: 'Studio photos',
+                                    url: 'https://www.instagram.com/studio',
+                                },
+                                {
+                                    label: 'Community',
+                                    url: 'https://instagram.com.example.test/studio',
+                                },
+                                {
+                                    label: 'Custom profile',
+                                    url: 'https://instagram.com/studio',
+                                    icon: 'globe',
+                                },
+                                ...presets,
+                            ],
+                        },
+                    },
+                ],
+            }}
+        />,
+    );
+
+    expect(html).toContain('lucide-instagram');
+    expect(html).toContain('lucide-link2');
+    expect(html).toContain('lucide-globe');
+    expect(html).toContain('data-button-style="brand"');
+    expect(html).toContain('data-button-layout="stack"');
+    expect(html).toContain('Studio photos');
+    expect(html).toContain('Community');
+    expect(html).not.toContain('Facebook');
+});
+
+it('renders icon-only social links with a shared shape, size, and colors while keeping accessible link names', () => {
+    const html = renderToStaticMarkup(
+        <Render
+            config={builderConfig()}
+            data={{
+                root: { props: {} },
+                content: [
+                    {
+                        type: 'SocialLinks',
+                        props: {
+                            id: 'social',
+                            labelDisplay: 'hide',
+                            iconShape: 'rounded',
+                            iconSize: 'large',
+                            iconColor: '#123abc',
+                            iconBackground: '#f8ead2',
+                            items: [
+                                {
+                                    label: 'Studio news',
+                                    url: 'https://instagram.com/studio',
+                                },
+                                {
+                                    label: 'Studio videos',
+                                    url: 'https://youtube.com/@studio',
+                                },
+                            ],
+                        },
+                    },
+                ],
+            }}
+        />,
+    );
+
+    expect(html).toContain('data-label-display="hide"');
+    expect(html).toContain('data-icon-shape="rounded"');
+    expect(html).toContain('--social-icon-size:24px');
+    expect(html).toContain('--social-icon-color:#123abc');
+    expect(html).toContain('--social-icon-fill:#f8ead2');
+    expect(html).toContain('aria-label="Studio news"');
+    expect(html).toContain('aria-label="Studio videos"');
+    expect(html).not.toContain('>Studio news<');
+});
+
+it('uses a contrasting automatic icon on a black shape and preserves an explicit black icon', () => {
+    const items = [
+        { label: 'Studio news', url: 'https://instagram.com/studio' },
+    ];
+    const automatic = renderToStaticMarkup(
+        <SocialLinks
+            items={items}
+            editing={false}
+            iconShape="circle"
+            iconBackground="#000000"
+        />,
+    );
+    expect(automatic).toContain('--social-icon-fill:#000000');
+    expect(automatic).toContain('--social-icon-color:#ffffff');
+
+    const blackIcon = renderToStaticMarkup(
+        <SocialLinks
+            items={items}
+            editing={false}
+            iconShape="circle"
+            iconSize={31}
+            iconBackground="#ffffff"
+            iconColor="#000000"
+        />,
+    );
+    expect(blackIcon).toContain('--social-icon-color:#000000');
+    expect(blackIcon).toContain('--social-icon-size:31px');
+});
+
+it('renders block presentation and anchor links and omits draft-only sections', () => {
+    const document: BuilderDocument = {
+        root: { props: {} },
+        content: [
+            {
+                type: 'CallToAction',
+                props: {
+                    id: 'jump',
+                    heading: 'Jump',
+                    body: null,
+                    linkLabel: 'Details',
+                    linkUrl: '#section-info',
+                },
+            },
+            {
+                type: 'Text',
+                props: {
+                    id: 'info',
+                    heading: 'Information',
+                    body: null,
+                    presentation: {
+                        tone: 'accent',
+                        alignment: 'center',
+                        spacing: 'compact',
+                        width: 'wide',
+                        anchor: 'info',
+                        visibility: 'mobile',
+                    },
+                },
+            },
+            {
+                type: 'Hero',
+                props: {
+                    id: 'draft-only',
+                    heading: 'Private copy',
+                    body: null,
+                    presentation: { visibility: 'hidden' },
+                },
+            },
+        ],
+    };
+
+    const html = renderToStaticMarkup(
+        <Render config={builderConfig()} data={document} />,
+    );
+    expect(html).toContain('id="section-info"');
+    expect(html).toContain('href="#section-info"');
+    expect(html).toContain('data-tone="accent"');
+    expect(html).toContain('data-alignment="center"');
+    expect(html).toContain('data-visibility="mobile"');
+    expect(html).not.toContain('Private copy');
+});
+
+it('toggles devices independently and keeps the saved tablet-and-desktop setting compatible', () => {
+    expect(screensFor('desktop')).toEqual(['desktop', 'tablet']);
+    const tabletOnly = toggleScreen('desktop', 'desktop');
+    expect(tabletOnly).toBe('tablet');
+    const tabletAndPhone = toggleScreen(tabletOnly, 'mobile');
+    expect(tabletAndPhone).toBe('mobile-tablet');
+    expect(toggleScreen(tabletAndPhone, 'tablet')).toBe('mobile');
+    expect(toggleScreen('mobile', 'mobile')).toBe('hidden');
+    expect(toggleScreen('hidden', 'desktop')).toBe('desktop-only');
+    expect(toggleScreen('desktop-only', 'mobile')).toBe('mobile-desktop');
+    expect(toggleScreen('mobile-desktop', 'tablet')).toBe('all');
 });

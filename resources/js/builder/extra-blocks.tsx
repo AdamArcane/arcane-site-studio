@@ -1,4 +1,5 @@
 import type { Config, Slot } from '@puckeditor/core';
+import type { StyledBlocks } from './block-presentation';
 import { usePuck } from '@puckeditor/core';
 import type { ReactNode } from 'react';
 import {
@@ -13,6 +14,13 @@ import {
 import type { Copy, LinkItem, Picture } from './block-fields';
 import { ProviderEmbed } from './provider-embed';
 import type { EmbedType } from './provider-embed';
+import {
+    defaultSocialLinks,
+    socialIconField,
+    SocialLinks,
+    SocialLinkSummary,
+} from './social-links';
+import type { SocialLinkItem, SocialLinksProps } from './social-links';
 import type { RenderDesign } from './theme';
 
 type Offer = {
@@ -37,13 +45,15 @@ type Business = {
     directions: string | null;
 };
 type Embed = Copy & { url: string | null };
-type ColumnWidgets = {
+export type ColumnWidth = 'equal' | 'left' | 'right';
+
+type ColumnWidgets = StyledBlocks<{
     Text: Copy;
     Image: Slide;
     ButtonGroup: { items: LinkItem[] };
-    SocialLinks: { items: LinkItem[] };
+    SocialLinks: SocialLinksProps;
     ClickToCall: { phone: string | null; label: string };
-};
+}>;
 
 export type ExtraBlocks = Omit<ColumnWidgets, 'Text'> & {
     Services: Copy & { items: (Offer & Picture)[] };
@@ -57,7 +67,7 @@ export type ExtraBlocks = Omit<ColumnWidgets, 'Text'> & {
     Booking: Embed;
     Map: Embed;
     Columns: {
-        width: 'equal' | 'left' | 'right';
+        width?: ColumnWidth;
         left: Slot<ColumnWidgets>;
         right: Slot<ColumnWidgets>;
     };
@@ -146,12 +156,14 @@ function OfferGrid({
                     {item.price && <strong>{item.price}</strong>}
                     {item.body && <p>{item.body}</p>}
                     {item.url && (
-                        <FeedLink
-                            label={item.linkLabel || 'Learn more'}
-                            href={pageLink(item.url, design)}
-                            editing={editing}
-                            button
-                        />
+                        <div className="site-content-action">
+                            <FeedLink
+                                label={item.linkLabel || 'Learn more'}
+                                href={pageLink(item.url, design)}
+                                editing={editing}
+                                button
+                            />
+                        </div>
                     )}
                 </article>
             ))}
@@ -540,25 +552,27 @@ export function extraBlocks(
         },
         SocialLinks: {
             label: 'Social links',
-            fields: { items: links },
-            defaultProps: { items: [] },
-            render: ({ items, puck }) => (
-                <div
-                    className="site-widget site-widget-links"
-                    aria-label="Social links"
-                >
-                    {items.map((item, index) => (
-                        <FeedLink
-                            key={index}
-                            label={item.label}
-                            href={pageLink(item.url, design)}
-                            editing={puck.isEditing}
-                        />
-                    ))}
-                    {puck.isEditing && !items.length && (
-                        <span>Add a social profile in the block settings.</span>
-                    )}
-                </div>
+            fields: {
+                items: {
+                    ...links,
+                    arrayFields: {
+                        ...linkFields,
+                        url: text('Profile URL (blank to hide)'),
+                        icon: socialIconField,
+                    },
+                    defaultItemProps: { label: '', url: null },
+                    getItemSummary: (item: SocialLinkItem) => (
+                        <SocialLinkSummary item={item} />
+                    ),
+                },
+            },
+            defaultProps: { items: defaultSocialLinks() },
+            render: ({ puck, ...props }) => (
+                <SocialLinks
+                    {...props}
+                    design={design}
+                    editing={puck.isEditing}
+                />
             ),
         },
         ClickToCall: {
@@ -586,20 +600,17 @@ export function extraBlocks(
         Columns: {
             label: 'Two columns',
             fields: {
-                width: {
-                    type: 'select',
-                    label: 'Column widths',
-                    options: [
-                        { label: 'Equal', value: 'equal' },
-                        { label: 'Wider left', value: 'left' },
-                        { label: 'Wider right', value: 'right' },
-                    ],
-                },
                 left: { type: 'slot', allow: Object.keys(widgetLabels) },
                 right: { type: 'slot', allow: Object.keys(widgetLabels) },
             },
             defaultProps: { width: 'equal', left: [], right: [] },
-            render: ({ id, width, left: Left, right: Right, puck }) => (
+            render: ({
+                id,
+                width = 'equal',
+                left: Left,
+                right: Right,
+                puck,
+            }) => (
                 <section className="site-section site-columns">
                     <div
                         className="site-section-inner site-column-grid"

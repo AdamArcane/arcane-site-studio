@@ -239,7 +239,14 @@ it('keeps additional blocks intact in an AI edit and sends only preservation pla
         'right' => [],
     ]];
     $source = $this->draft->content;
+    $source['content'][0]['props']['presentation'] = ['tone' => 'accent', 'anchor' => 'studio'];
+    $source['content'][0]['props']['contentStyle'] = ['headingSize' => 64, 'bodyColor' => '#ffffff'];
     $source['content'][] = $block;
+    $source['content'][] = ['type' => 'CallToAction', 'props' => [
+        'id' => 'book', 'heading' => 'Book a class', 'body' => null, 'linkLabel' => 'Book', 'linkUrl' => '/classes',
+        'linkIcon' => 'lucide:Calendar',
+        'ctaStyle' => ['buttonRadius' => 20, 'iconDirection' => 'row-reverse'],
+    ]];
     $this->draft->update(['content' => $source]);
     $this->post(route('page-edits.store', $this->params), $this->input)->assertRedirect();
     $proposal = $this->draft->editProposals()->sole();
@@ -247,13 +254,24 @@ it('keeps additional blocks intact in an AI edit and sends only preservation pla
     fakePageEdit([
         ['type' => 'Hero', 'existingId' => 'hero-1', 'heading' => 'Learn ceramics', 'body' => null, 'linkLabel' => null, 'linkUrl' => null],
         ['type' => 'Preserve', 'existingId' => 'custom-layout', 'heading' => 'Columns', 'body' => null, 'linkLabel' => null, 'linkUrl' => null],
+        ['type' => 'CallToAction', 'existingId' => 'book', 'heading' => 'Book a ceramics class', 'body' => null, 'linkLabel' => 'Book', 'linkUrl' => '/classes'],
     ]);
 
     runPageEdit($proposal);
+    Http::assertSent(fn (Request $request) => ! array_key_exists('contentStyle', json_decode($request['input'], true)['saved_sections'][0]['props']));
     Http::assertSent(fn (Request $request) => json_decode($request['input'], true)['saved_sections'][1] === [
         'type' => 'Preserve',
         'props' => ['id' => 'custom-layout', 'heading' => 'Columns', 'body' => null],
     ]);
+    Http::assertSent(fn (Request $request) => array_intersect_key(
+        json_decode($request['input'], true)['saved_sections'][2]['props'],
+        ['linkIcon' => true, 'ctaStyle' => true],
+    ) === []);
     expect($proposal->refresh()->status)->toBe(PageEditProposal::READY)
-        ->and($proposal->document['content'][1])->toBe($block);
+        ->and($proposal->document['content'][0]['props']['presentation'])->toBe(['tone' => 'accent', 'anchor' => 'studio'])
+        ->and($proposal->document['content'][0]['props']['contentStyle'])->toBe(['headingSize' => 64, 'bodyColor' => '#ffffff'])
+        ->and($proposal->document['content'][1])->toBe($block)
+        ->and($proposal->document['content'][2]['props']['heading'])->toBe('Book a ceramics class')
+        ->and($proposal->document['content'][2]['props']['linkIcon'])->toBe('lucide:Calendar')
+        ->and($proposal->document['content'][2]['props']['ctaStyle'])->toBe(['buttonRadius' => 20, 'iconDirection' => 'row-reverse']);
 });

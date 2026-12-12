@@ -70,8 +70,18 @@ export function httpsLink(url: string | null): string | undefined {
 }
 
 export function pageLink(url: string | null, design?: RenderDesign) {
-    if (url && /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/.test(url)) {
-        return design?.pageLinks ? design.pageLinks[url] : url;
+    const internal = url?.match(
+        /^(\/(?:[a-z0-9]+(?:-[a-z0-9]+)*)?)?(#section-[a-z0-9]+(?:-[a-z0-9]+)*)?$/,
+    );
+    if (internal) {
+        const [, path, anchor] = internal;
+        if (path) {
+            const destination = design?.pageLinks
+                ? design.pageLinks[path]
+                : path;
+            return destination ? destination + (anchor ?? '') : undefined;
+        }
+        return anchor;
     }
 
     return httpsLink(url);

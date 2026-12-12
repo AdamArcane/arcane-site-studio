@@ -37,7 +37,14 @@ class SiteSnapshot
             throw ValidationException::withMessages(['homepage' => 'Choose a page on this website as the homepage.']);
         }
 
-        $imageIds = $pages->flatMap(fn (Page $page) => SiteDesign::imageIds($page->content));
+        $publicPages = $pages->map(fn (Page $page) => [
+            'title' => $page->title,
+            'slug' => $page->slug,
+            'seo_title' => $page->seo_title,
+            'seo_description' => $page->seo_description,
+            'document' => PuckDocument::forPublication($page->content),
+        ]);
+        $imageIds = $publicPages->flatMap(fn (array $page) => SiteDesign::imageIds($page['document']));
         if ($site->chrome['logoId'] ?? null) {
             $imageIds->push($site->chrome['logoId']);
         }
@@ -60,13 +67,7 @@ class SiteSnapshot
             'theme' => $site->theme ?? SiteDesign::DEFAULT_THEME,
             'chrome' => $site->chrome,
             'homepage' => $homepage->slug,
-            'pages' => array_values($pages->map(fn (Page $page) => [
-                'title' => $page->title,
-                'slug' => $page->slug,
-                'seo_title' => $page->seo_title,
-                'seo_description' => $page->seo_description,
-                'document' => PuckDocument::forEditor($page->content),
-            ])->all()),
+            'pages' => array_values($publicPages->all()),
             'images' => $images->pluck('mime_type', 'id')->all(),
         ];
     }

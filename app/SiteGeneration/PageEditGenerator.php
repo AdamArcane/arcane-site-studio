@@ -31,7 +31,7 @@ class PageEditGenerator
                 continue;
             }
 
-            unset($section['props']['assetId'], $section['props']['alt']);
+            unset($section['props']['assetId'], $section['props']['alt'], $section['props']['presentation'], $section['props']['linkIcon'], $section['props']['ctaStyle'], $section['props']['contentStyle']);
             $savedSections[] = $section;
         }
 
@@ -42,7 +42,7 @@ class PageEditGenerator
             Return the full ordered list of sections. Preserve unaffected sections verbatim. Only add, remove, or reorder sections when needed for the request.
             Copy each retained section's exact existing ID into existingId. Use null for new sections. Each existing ID may appear at most once.
             Return each existing Preserve item once with its exact ID and type Preserve. Its content is managed in the editor. Use Hero, Text, and CallToAction for new sections. For a retained ImageText or ContactForm section, keep its type and edit the heading or body as requested. Use plain text. Headings have up to 160 characters and bodies up to 4000.
-            CallToAction requires a button label of up to 80 characters and an HTTPS link from the draft or request. Use null for linkLabel and linkUrl on other sections.
+            CallToAction requires a button label of up to 80 characters and a link from the draft or an HTTPS link from the request. Use null for linkLabel and linkUrl on other sections.
             Do not invent business claims, contact details, or offers. Do not introduce changes unrelated to this page.
             PROMPT,
             ['edit_request' => $instruction, 'saved_sections' => $savedSections],
@@ -89,9 +89,18 @@ class PageEditGenerator
                 'body' => $section['body'],
             ];
 
+            if (isset($original['props']['presentation'])) {
+                $props['presentation'] = $original['props']['presentation'];
+            }
+
             if ($type === 'CallToAction' || $section['linkLabel'] !== null || $section['linkUrl'] !== null) {
                 $props['linkLabel'] = $section['linkLabel'];
                 $props['linkUrl'] = $section['linkUrl'];
+            }
+
+            if ($type === ($original['type'] ?? null)) {
+                $appearance = $type === 'CallToAction' ? ['linkIcon', 'ctaStyle'] : ['contentStyle'];
+                $props += array_intersect_key($original['props'] ?? [], array_flip($appearance));
             }
 
             if ($type === 'ContactForm' && ($original['type'] ?? null) !== 'ContactForm') {

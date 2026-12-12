@@ -3,6 +3,7 @@
 namespace App\Builder;
 
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class BlockSchema
 {
@@ -12,8 +13,9 @@ class BlockSchema
 
     /**
      * @param  list<string>  $ids
+     * @param  list<string>  $anchors
      */
-    public static function validate(mixed $section, array &$ids, bool $nested = false): ?string
+    public static function validate(mixed $section, array &$ids, array &$anchors, bool $nested = false): ?string
     {
         $envelope = Validator::make(['section' => $section], [
             'section' => ['required', 'array:type,props'],
@@ -40,6 +42,18 @@ class BlockSchema
             return 'Choose a supported section or widget.';
         }
 
+        $rules += BlockAppearance::rules($type, $type === 'CallToAction' ? 'ctaStyle' : 'contentStyle')
+            + BlockAppearance::rules('Container', 'presentation.container');
+        $rules += [
+            'presentation' => ['sometimes', 'array:tone,alignment,spacing,width,anchor,visibility,container'],
+            'presentation.tone' => ['sometimes', 'in:default,surface,tint,accent'],
+            'presentation.alignment' => ['sometimes', 'in:default,left,center,right'],
+            'presentation.spacing' => ['sometimes', 'in:default,compact,spacious'],
+            'presentation.width' => ['sometimes', 'in:default,narrow,wide'],
+            'presentation.anchor' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D'],
+            'presentation.visibility' => ['sometimes', 'in:all,mobile,desktop,hidden,desktop-only,tablet,mobile-tablet,mobile-desktop'],
+        ];
+
         $allowed = array_filter(array_keys($rules), fn (string $key) => ! str_contains($key, '.'));
         $validator = Validator::make(['props' => $props], ['props' => 'array:id,'.implode(',', $allowed)]
             + array_combine(array_map(fn (string $key) => 'props.'.$key, array_keys($rules)), $rules));
@@ -48,9 +62,13 @@ class BlockSchema
         }
 
         $ids[] = $id;
+        $anchor = $props['presentation']['anchor'] ?? null;
+        if (is_string($anchor)) {
+            $anchors[] = $anchor;
+        }
         if ($type === 'Columns') {
             foreach ([...$props['left'], ...$props['right']] as $item) {
-                $error = self::validate($item, $ids, nested: true);
+                $error = self::validate($item, $ids, $anchors, nested: true);
                 if ($error !== null) {
                     return $error;
                 }
@@ -75,7 +93,11 @@ class BlockSchema
 
         return match ($type) {
             'Hero', 'Text', 'ContactForm' => $copy + $legacyImage,
-            'CallToAction' => $copy + $legacyImage + ['linkLabel' => self::text(80), 'linkUrl' => ['required', 'url:https', 'max:2048']],
+            'CallToAction' => $copy + $legacyImage + [
+                'linkLabel' => self::text(80),
+                'linkUrl' => ['required', 'string', 'max:2048', BlockLinks::link()],
+                'linkIcon' => ['nullable', 'string', 'max:80', 'regex:/^lucide:[A-Z][a-zA-Z0-9]*$/D'],
+            ],
             'ImageText' => $copy + $image,
             'Services' => $copy + self::rows($offer + $image, 12),
             'Gallery' => $copy + self::rows($image + ['caption' => self::optional(250)], 24),
@@ -88,7 +110,23 @@ class BlockSchema
             ],
             'Pricing' => $copy + self::rows($offer, 8),
             'Team' => $copy + self::rows(['name' => self::text(120), 'role' => self::optional(120), 'body' => self::optional(1200)] + $image, 12),
-            'ButtonGroup', 'SocialLinks' => $links,
+            'ButtonGroup' => $links,
+            'SocialLinks' => self::rows([
+                'label' => self::text(80),
+                'url' => ['present', 'nullable', 'string', 'max:2048', BlockLinks::link()],
+                'icon' => ['sometimes', 'string', 'max:80', 'regex:/^(?:auto|instagram|facebook|tiktok|youtube|linkedin|x|github|link|globe|lucide:[A-Z][a-zA-Z0-9]*)$/D'],
+            ], 8) + [
+                'buttonStyle' => ['sometimes', 'string', 'in:outline,solid,brand'],
+                'buttonLayout' => ['sometimes', 'string', 'in:row,stack,icon-top'],
+                'labelDisplay' => ['sometimes', 'string', 'in:show,hide'],
+                'iconShape' => ['sometimes', 'string', 'in:none,circle,square,rounded'],
+                'iconSize' => ['sometimes', Rule::anyOf([
+                    ['integer:strict', 'min:12', 'max:48'],
+                    ['string', 'in:small,medium,large'],
+                ])],
+                'iconColor' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+                'iconBackground' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            ],
             'Image' => $image + ['caption' => self::optional(250)],
             'ClickToCall' => ['label' => self::text(80), 'phone' => ['nullable', 'string', 'regex:'.BlockLinks::PHONE]],
             'Video', 'Booking', 'Map' => $copy + ['url' => ['nullable', 'string', 'max:8192', BlockLinks::embed($type)]],

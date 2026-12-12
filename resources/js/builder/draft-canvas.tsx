@@ -7,7 +7,7 @@ import type { SiteDesign } from '@/builder/theme';
 import { index as publishing } from '@/routes/publications';
 import { index as media } from '@/routes/site-media';
 import { edit as theme } from '@/routes/site-theme';
-import { EditorWorkspace } from './editor-workspace';
+import { editorOverrides, EditorWorkspace } from './editor-workspace';
 import type { EditorPage } from './editor-workspace';
 import '@puckeditor/core/puck.css';
 
@@ -118,6 +118,7 @@ export function DraftCanvas({
             <Puck
                 config={config}
                 data={initialData}
+                overrides={editorOverrides}
                 onChange={(data) => {
                     currentData.current = data;
                     if (!saving.current) {
@@ -147,6 +148,7 @@ export function DraftCanvas({
                     revisionsUrl={revisionsUrl}
                     mediaUrl={media.url(design.siteId)}
                     themeUrl={theme.url(design.siteId)}
+                    theme={design.theme}
                     publishingUrl={publishing.url(design.siteId)}
                     saveLabel={saveLabel}
                     onNavigate={confirmNavigation}

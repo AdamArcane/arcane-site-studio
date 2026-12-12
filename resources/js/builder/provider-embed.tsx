@@ -54,14 +54,23 @@ export function ProviderEmbed({
 }) {
     const [consentedSource, setConsentedSource] = useState<string>();
     const source = embedSource(type, url);
-    if (!source || editing) {
+    if (!source) {
         return editing ? (
-            <p>
-                {source
-                    ? 'Available in preview.'
-                    : `Add a supported ${label[type]} link in the block settings.`}
-            </p>
+            <p>Add a supported {label[type]} link in the block settings.</p>
         ) : null;
+    }
+
+    if (editing) {
+        return (
+            <div
+                className={`site-provider site-provider-${type.toLowerCase()}`}
+            >
+                <span className="site-button">Load {label[type]}</span>
+                <span className="site-provider-link">
+                    Open {label[type]} on its provider
+                </span>
+            </div>
+        );
     }
 
     return (
@@ -85,7 +94,12 @@ export function ProviderEmbed({
                 </button>
             )}
             {url && (
-                <a href={url} target="_blank" rel="noopener noreferrer">
+                <a
+                    className="site-provider-link"
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
                     Open {label[type]} on its provider
                 </a>
             )}

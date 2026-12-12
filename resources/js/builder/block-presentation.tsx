@@ -1,0 +1,206 @@
+import { EyeOff, Monitor, Smartphone, Tablet } from 'lucide-react';
+import { createContext, useContext } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { appearanceVariables } from './appearance';
+import type { Appearance } from './appearance';
+
+export const styleOptions = {
+    tone: {
+        default: 'Block default',
+        surface: 'Page background',
+        tint: 'Soft accent',
+        accent: 'Brand color',
+    },
+    alignment: {
+        default: 'Block default',
+        left: 'Left',
+        center: 'Center',
+        right: 'Right',
+    },
+    spacing: {
+        default: 'Block default',
+        compact: 'Compact',
+        spacious: 'Spacious',
+    },
+    width: { default: 'Block default', narrow: 'Narrow', wide: 'Wide' },
+} as const;
+
+export const screenOptions = [
+    { key: 'desktop', label: 'Desktop', icon: Monitor },
+    { key: 'tablet', label: 'Tablet', icon: Tablet },
+    { key: 'mobile', label: 'Mobile', icon: Smartphone },
+] as const;
+
+export type Screen = (typeof screenOptions)[number]['key'];
+
+const visibilityScreens = {
+    all: ['desktop', 'tablet', 'mobile'],
+    desktop: ['desktop', 'tablet'],
+    mobile: ['mobile'],
+    hidden: [],
+    'desktop-only': ['desktop'],
+    tablet: ['tablet'],
+    'mobile-tablet': ['tablet', 'mobile'],
+    'mobile-desktop': ['desktop', 'mobile'],
+} as const satisfies Record<string, readonly Screen[]>;
+
+export type Visibility = keyof typeof visibilityScreens;
+
+export const PreviewScreen = createContext<Screen | null>(null);
+
+export function screensFor(visibility: Visibility): readonly Screen[] {
+    return visibilityScreens[visibility] ?? visibilityScreens.all;
+}
+
+export function toggleScreen(
+    visibility: Visibility,
+    screen: Screen,
+): Visibility {
+    const selected = screensFor(visibility);
+    const next = selected.includes(screen)
+        ? selected.filter((item) => item !== screen)
+        : [...selected, screen];
+
+    const modes = Object.keys(visibilityScreens) as Visibility[];
+    return (
+        modes.find((mode) => {
+            const screens = screensFor(mode);
+            return (
+                screens.length === next.length &&
+                screens.every((item) => next.includes(item))
+            );
+        }) ?? 'all'
+    );
+}
+
+type StyleOptions = typeof styleOptions;
+
+export type BlockPresentation = {
+    [K in keyof StyleOptions]?: keyof StyleOptions[K];
+} & {
+    anchor?: string | null;
+    visibility?: Visibility;
+    container?: Appearance | null;
+};
+
+export type StyledBlocks<Blocks> = {
+    [K in keyof Blocks]: Blocks[K] & {
+        presentation?: BlockPresentation;
+        contentStyle?: Appearance | null;
+    };
+};
+
+export function PresentedBlock({
+    value,
+    type,
+    contentStyle,
+    editing,
+    children,
+}: {
+    value?: BlockPresentation;
+    type?: string;
+    contentStyle?: Appearance | null;
+    editing: boolean;
+    children: ReactNode;
+}) {
+    const previewScreen = useContext(PreviewScreen);
+
+    const contentVariables = type && appearanceVariables(type, contentStyle);
+    if ((!value || !Object.keys(value).length) && !contentVariables) {
+        return children;
+    }
+
+    const {
+        tone,
+        alignment,
+        spacing,
+        width,
+        anchor,
+        visibility = 'all',
+        container,
+    } = value ?? {};
+    if (!editing && visibility === 'hidden') {
+        return null;
+    }
+
+    const screens = screensFor(visibility);
+    const screenLabels = screenOptions
+        .filter(({ key }) => screens.includes(key))
+        .map(({ label }) => label);
+    const visibilityLabel = screens.length
+        ? `Visible on ${screenLabels.join(', ')}`
+        : 'Draft editor only';
+
+    return (
+        <div
+            id={
+                anchor && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(anchor)
+                    ? `section-${anchor}`
+                    : undefined
+            }
+            className="site-presented-block"
+            style={
+                {
+                    ...(contentVariables || undefined),
+                    ...appearanceVariables('Container', container),
+                } as CSSProperties
+            }
+            data-content-style={contentVariables ? type : undefined}
+            data-custom-background={
+                container?.backgroundColor ? true : undefined
+            }
+            data-outer-border={
+                container?.borderColor || container?.borderWidth !== undefined
+                    ? true
+                    : undefined
+            }
+            data-outer-radius={
+                container?.radius !== undefined ? true : undefined
+            }
+            data-custom-padding={
+                container?.paddingX !== undefined ||
+                container?.paddingY !== undefined
+                    ? true
+                    : undefined
+            }
+            data-image-side={
+                type === 'ImageText' ? contentStyle?.imageSide : undefined
+            }
+            data-button-stack={
+                type === 'ButtonGroup' &&
+                contentStyle?.buttonGroupLayout === 'column'
+                    ? true
+                    : undefined
+            }
+            data-tone={tone}
+            data-alignment={alignment}
+            data-spacing={spacing}
+            data-width={width}
+            data-visibility={visibility}
+            data-editing={editing || undefined}
+            data-preview-screen={previewScreen ?? undefined}
+            data-on-desktop={screens.includes('desktop')}
+            data-on-tablet={screens.includes('tablet')}
+            data-on-mobile={screens.includes('mobile')}
+        >
+            {editing && visibility !== 'all' && (
+                <span
+                    className="site-block-visibility"
+                    aria-label={visibilityLabel}
+                    title={visibilityLabel}
+                >
+                    {screens.length ? (
+                        screenOptions
+                            .filter(({ key }) => screens.includes(key))
+                            .map(({ key, icon: Icon }) => (
+                                <Icon key={key} size={15} aria-hidden="true" />
+                            ))
+                    ) : (
+                        <EyeOff size={15} aria-hidden="true" />
+                    )}
+                </span>
+            )}
+            {children}
+        </div>
+    );
+}

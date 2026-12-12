@@ -26,4 +26,6 @@ Site generation starts with Hero, Text, and Call to action. During a page edit, 
 
 The expanded block library is available in Puck. AI edit requests send a placeholder for each additional block and preserve its stored fields and nested widgets when building the proposal. Providers receive the original five section types for editable copy and do not receive image IDs or embeds.
 
+AI copy edits retain presentation settings from matched section IDs. When a section retains its ID and type, the server carries its content appearance forward, including the CTA button icon. Owners change those settings in Puck.
+
 Each request starts from one saved page. Owners can follow up by applying a proposal and then requesting another change to the new draft. Edit requests update page sections. Existing page metadata stays in the website management workflow.

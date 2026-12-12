@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { Puck, usePuck } from '@puckeditor/core';
+import { ActionBar, Puck, usePuck } from '@puckeditor/core';
+import type { Overrides } from '@puckeditor/core';
 import {
     ArrowLeft,
     ArrowUpRight,
@@ -11,20 +12,22 @@ import {
     History,
     Languages,
     Layers3,
-    Monitor,
     PanelLeft,
     PanelsTopLeft,
+    Pencil,
     Plus,
     Redo2,
     Search,
     SlidersHorizontal,
-    Smartphone,
     Sparkles,
-    Tablet,
     Undo2,
+    X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { BlockInspector } from './block-inspector';
+import { PreviewScreen, screenOptions } from './block-presentation';
+import type { SiteTheme } from './theme';
 import './editor-workspace.css';
 
 export type EditorPage = {
@@ -43,6 +46,7 @@ type Props = {
     previewUrl?: string;
     mediaUrl: string;
     themeUrl: string;
+    theme: SiteTheme;
     publishingUrl: string;
     aiEditsUrl?: string;
     revisionsUrl?: string;
@@ -63,10 +67,46 @@ const rail = [
 ] as const;
 
 const devices = [
-    { name: 'Desktop', icon: Monitor },
-    { name: 'Tablet', icon: Tablet },
-    { name: 'Phone', icon: Smartphone },
+    { name: 'Desktop', ...screenOptions[0] },
+    { name: 'Tablet', ...screenOptions[1] },
+    { name: 'Phone', ...screenOptions[2] },
 ] as const;
+
+const OpenBlockInspector = createContext<(() => void) | null>(null);
+
+export const editorOverrides = {
+    actionBar: function BlockActions({
+        label,
+        parentAction,
+        children,
+        dragHandle,
+    }) {
+        const openInspector = useContext(OpenBlockInspector);
+        const editLabel = `Edit ${label ?? 'block'}`;
+
+        return (
+            <ActionBar>
+                <ActionBar.Group>
+                    {parentAction}
+                    {label && <ActionBar.Label label={label} />}
+                </ActionBar.Group>
+                <ActionBar.Group>
+                    {openInspector && (
+                        <ActionBar.Action
+                            label={editLabel}
+                            aria-label={editLabel}
+                            onClick={openInspector}
+                        >
+                            <Pencil size={16} aria-hidden="true" />
+                        </ActionBar.Action>
+                    )}
+                    {children}
+                </ActionBar.Group>
+                {dragHandle && <ActionBar.Group>{dragHandle}</ActionBar.Group>}
+            </ActionBar>
+        );
+    },
+} satisfies Partial<Overrides>;
 
 export function EditorWorkspace({
     title,
@@ -77,6 +117,7 @@ export function EditorWorkspace({
     previewUrl,
     mediaUrl,
     themeUrl,
+    theme,
     publishingUrl,
     aiEditsUrl,
     revisionsUrl,
@@ -92,6 +133,8 @@ export function EditorWorkspace({
     const [panel, setPanel] = useState<'tools' | 'canvas' | 'inspector'>(
         'canvas',
     );
+    const inspectorHeading = useRef<HTMLHeadingElement>(null);
+    const inspectorToggle = useRef<HTMLButtonElement>(null);
     const { appState, selectedItem, config, dispatch, history } = usePuck();
     const previewing = appState.ui.previewMode === 'interactive';
     const selection =
@@ -114,6 +157,11 @@ export function EditorWorkspace({
             ui: { previewMode: previewing ? 'edit' : 'interactive' },
         });
         setPanel('canvas');
+    }
+
+    function openBlockInspector() {
+        setPanel('inspector');
+        requestAnimationFrame(() => inspectorHeading.current?.focus());
     }
 
     return (
@@ -288,6 +336,7 @@ export function EditorWorkspace({
                         <Redo2 size={16} />
                     </button>
                     <button
+                        ref={inspectorToggle}
                         type="button"
                         className="editor-icon editor-mobile-toggle"
                         aria-label="Toggle inspector"
@@ -396,7 +445,18 @@ export function EditorWorkspace({
 
                 <main className="editor-canvas" aria-label="Page canvas">
                     <div className="editor-artboard" data-device={device}>
-                        <Puck.Preview />
+                        <PreviewScreen.Provider
+                            value={
+                                devices.find(({ name }) => name === device)
+                                    ?.key ?? null
+                            }
+                        >
+                            <OpenBlockInspector.Provider
+                                value={openBlockInspector}
+                            >
+                                <Puck.Preview />
+                            </OpenBlockInspector.Provider>
+                        </PreviewScreen.Provider>
                     </div>
                 </main>
 
@@ -408,34 +468,26 @@ export function EditorWorkspace({
                         <SlidersHorizontal size={17} />
                         <div>
                             <p>Inspector</p>
-                            <h2>{selection || 'Page content'}</h2>
+                            <h2 ref={inspectorHeading} tabIndex={-1}>
+                                {selection || 'Page content'}
+                            </h2>
                         </div>
-                    </div>
-                    <div className="editor-inspector-tabs">
-                        <span>Content</span>
-                        <button
+                        <Button
                             type="button"
-                            disabled
-                            title="Style controls are coming later"
+                            size="sm"
+                            variant="outline"
+                            className="editor-inspector-close"
+                            aria-label="Close inspector"
+                            onClick={() => {
+                                setPanel('canvas');
+                                inspectorToggle.current?.focus();
+                            }}
                         >
-                            Style <span className="editor-soon">Soon</span>
-                        </button>
-                        <button
-                            type="button"
-                            disabled
-                            title="Section settings are coming later"
-                        >
-                            Settings <span className="editor-soon">Soon</span>
-                        </button>
+                            <X aria-hidden="true" />
+                            Close
+                        </Button>
                     </div>
-                    {selection ? (
-                        <Puck.Fields />
-                    ) : (
-                        <p className="editor-placeholder">
-                            Select a section on the canvas or in Layers to edit
-                            its content.
-                        </p>
-                    )}
+                    <BlockInspector theme={theme} />
                 </aside>
             </div>
         </div>

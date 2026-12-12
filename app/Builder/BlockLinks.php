@@ -19,13 +19,14 @@ class BlockLinks
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
             if (is_string($value) && (
-                preg_match('~^/(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$~D', $value)
+                preg_match('~^/(?:[a-z0-9]+(?:-[a-z0-9]+)*)?(?:#section-[a-z0-9]+(?:-[a-z0-9]+)*)?$~D', $value)
+                || preg_match('~^#section-[a-z0-9]+(?:-[a-z0-9]+)*$~D', $value)
                 || Validator::make(['url' => $value], ['url' => 'url:https'])->passes()
             )) {
                 return;
             }
 
-            $fail('Use an HTTPS link or a website page path such as /about.');
+            $fail('Use an HTTPS link, a page path such as /about, or an anchor such as #section-faq.');
         };
     }
 

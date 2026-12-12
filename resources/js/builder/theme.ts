@@ -37,7 +37,7 @@ function luminance(hex: string) {
     return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 }
 
-function textColor(background: string) {
+export function textColor(background: string) {
     const light = luminance(background);
     const dark = luminance('#292325');
     const whiteContrast = 1.05 / (light + 0.05);

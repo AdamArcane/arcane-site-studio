@@ -47,7 +47,17 @@ Set PHP and your web server to accept a 5 MB file plus multipart request overhea
 
 ## Build a page and customize navigation
 
+Select a block on the canvas and tap its pencil icon to open the inspector. Open **Block Style** for the block’s background, alignment, spacing, and content width. **Style** contains controls specific to the block’s contents, such as the relative widths in Two columns. Under **Settings**, toggle the desktop, tablet, and mobile icons to choose where the block appears, or give it an anchor name. For example, the name `faq` lets a button link to `#section-faq`. Save the draft and preview it at phone and desktop sizes before publishing.
+
 In **Edit design**, open **Add blocks** to browse sections, widgets, embeds, and layouts. Use **Two columns** to arrange text, images, and buttons side by side. The columns stack on phones. Image fields use the website’s media library. Video, map, and booking embeds accept supported provider links and load after a visitor chooses to open them.
+
+In a **Call to action** block, open **Content → Button icon** to browse Lucide icons. The selected icon appears before the button label by default. Choose **Remove icon** to return to a text-only button.
+
+Open the CTA’s **Style** tab to customize heading, body, and button typography, spacing, button width and alignment, colors and hover states, borders, corners, and icon placement. Clear a number field or choose **Default** to inherit the original setting. Colors accept six-digit hex values. **Reset content style** restores the CTA’s defaults, and **Block Style** controls its section background, outer spacing, and content width.
+
+The **Style** tab adapts to the selected block. For example, customize image crop and captions in Gallery, card appearance in Pricing, fields in Contact form, and the gap and vertical alignment in Two columns. Use **Block Style** for the whole block’s background, width, alignment, padding, border, and corners. Each tab resets its own settings.
+
+In a **Social links** block, expand a profile under **Content** to choose its icon or search the Lucide library. Under **Style**, choose the shape, size in pixels, icon color, and shape color for every link. Use the color swatch or enter a six-digit hex code in the field beside it. Choose **Icons only** under **Labels** to hide visible labels and button frames. With labels shown, **Button style** offers outlines, solid theme color, or platform colors. **Button layout** arranges links in a row or a vertical stack, or places each icon above its label.
 
 On the website screen, open **Header and footer** to choose a logo and set navigation, footer links, and contact details. Preview the result before publishing. Publishing and rollback include the shared header and footer.
 
