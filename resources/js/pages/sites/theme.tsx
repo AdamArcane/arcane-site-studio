@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { Render } from '@puckeditor/core';
 import type { FormEvent } from 'react';
 import { builderConfig } from '@/builder/components';
@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { update } from '@/routes/site-theme';
 import { show } from '@/routes/sites';
+
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
 type Props = {
     site: SiteSummary;
@@ -49,23 +51,17 @@ export default function Theme({ site, theme }: Props) {
     }
 
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-6 p-5 sm:p-10">
+        <WorkspacePage>
             <Head title={`Site theme · ${site.name}`} />
-            <header className="space-y-3">
-                <Link
-                    href={show(site.id)}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    {site.name}
-                </Link>
-                <h1 className="font-serif text-4xl tracking-tight">
-                    Site theme
-                </h1>
-                <p className="text-sm text-muted-foreground">
+            <WorkspaceHeader
+                title="Site theme"
+                back={{ href: show(site.id), label: site.name }}
+            >
+                <p className="text-sm">
                     These colors and fonts apply to every page on this website.
                 </p>
-            </header>
-            <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
+            </WorkspaceHeader>
+            <div className="grid gap-6 md:grid-cols-[16.5rem_minmax(0,1fr)]">
                 <form
                     onSubmit={save}
                     className="flex flex-col gap-5 self-start rounded-xl border bg-card p-5"
@@ -75,7 +71,7 @@ export default function Theme({ site, theme }: Props) {
                             <Label htmlFor={field}>{colors[field]}</Label>
                             <div className="flex items-center gap-3">
                                 <input
-                                    className="h-9 w-12 cursor-pointer"
+                                    className="h-10 w-14 cursor-pointer rounded-md border bg-background p-1"
                                     id={field}
                                     type="color"
                                     value={form.data[field]}
@@ -98,7 +94,7 @@ export default function Theme({ site, theme }: Props) {
                             <Label htmlFor={field}>{typography[field]}</Label>
                             <select
                                 id={field}
-                                className="rounded-md border bg-background p-2 text-sm"
+                                className="h-10 rounded-md border bg-background px-3 text-sm"
                                 value={form.data[field]}
                                 onChange={(event) =>
                                     form.setData(
@@ -123,8 +119,11 @@ export default function Theme({ site, theme }: Props) {
                 </form>
                 <section
                     aria-label="Theme preview"
-                    className="overflow-hidden rounded-xl border"
+                    className="overflow-hidden rounded-xl border bg-card"
                 >
+                    <h2 className="border-b px-5 py-3 font-serif text-xl tracking-tight">
+                        Theme preview
+                    </h2>
                     <Render
                         config={builderConfig({
                             theme: form.data,
@@ -134,6 +133,6 @@ export default function Theme({ site, theme }: Props) {
                     />
                 </section>
             </div>
-        </main>
+        </WorkspacePage>
     );
 }

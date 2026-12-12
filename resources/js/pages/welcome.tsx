@@ -1,43 +1,53 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowRight } from 'lucide-react';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { Button } from '@/components/ui/button';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, home, login, register } from '@/routes';
+import '@/components/workspace-page.css';
 
 export default function Welcome() {
     const { auth } = usePage().props;
 
     return (
-        <main className="flex min-h-dvh flex-col bg-[#f8f5f2] text-[#292325]">
+        <main className="arcane-surface workspace-page flex min-h-dvh flex-col">
             <Head title="Website builder" />
-            <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-6">
-                <span className="font-serif text-2xl font-semibold">
-                    Arcane Sites
-                </span>
-                <Button
-                    asChild
-                    variant="outline"
-                    className="border-[#d7c8c1] bg-transparent text-[#702323] hover:bg-white hover:text-[#702323]"
+            <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8 lg:px-10">
+                <Link
+                    href={home()}
+                    className="inline-flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 >
+                    <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
+                        <AppLogoIcon className="font-serif text-2xl leading-none font-semibold" />
+                    </span>
+                    <span className="font-serif text-2xl tracking-tight">
+                        Arcane Sites
+                    </span>
+                </Link>
+                <Button asChild variant="outline">
                     <Link href={auth.user ? dashboard() : login()}>
                         {auth.user ? 'Your websites' : 'Log in'}
                     </Link>
                 </Button>
             </header>
-            <section className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-start justify-center px-6 py-20">
-                <h1 className="max-w-3xl font-serif text-6xl leading-none tracking-tight sm:text-8xl">
-                    Create a website for your business.
-                </h1>
-                <p className="mt-6 max-w-xl text-lg">
-                    Arrange sections, write your copy, and preview the site
-                    before it goes live.
-                </p>
-                <Button
-                    asChild
-                    className="mt-8 bg-[#702323] text-white hover:bg-[#551919]"
-                >
-                    <Link href={auth.user ? dashboard() : register()}>
-                        {auth.user ? 'Open dashboard' : 'Create an account'}
-                    </Link>
-                </Button>
+            <section className="mx-auto flex w-full max-w-7xl flex-1 items-start px-5 pb-8 sm:px-8 lg:px-10">
+                <div className="workspace-banner flex min-h-[min(35rem,72svh)] w-full flex-col items-start justify-center gap-6 py-10 sm:gap-7 sm:py-16">
+                    <h1 className="max-w-3xl font-serif text-[clamp(3rem,7vw,7rem)] leading-none tracking-[-0.05em]">
+                        Create a website for your business.
+                    </h1>
+                    <p className="workspace-header-detail max-w-xl text-base leading-relaxed sm:text-lg">
+                        Arrange sections, write your copy, and preview the site
+                        before it goes live.
+                    </p>
+                    <Button
+                        asChild
+                        className="h-11 bg-[#fae4da] text-[#59212c] hover:bg-[#fff2e9]"
+                    >
+                        <Link href={auth.user ? dashboard() : register()}>
+                            {auth.user ? 'Open dashboard' : 'Create an account'}
+                            <ArrowRight aria-hidden="true" />
+                        </Link>
+                    </Button>
+                </div>
             </section>
         </main>
     );

@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { revision } from '@/routes/page-edits';
 import { edit, preview } from '@/routes/pages';
 
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
+
 type Props = {
     site: SiteSummary;
     page: SavedPage;
@@ -17,20 +19,14 @@ export default function Revisions({ site, page, revisions }: Props) {
     const params = { site: site.id, page: page.id };
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-6 p-5 sm:p-10">
+        <WorkspacePage compact standalone>
             <Head title={`Revision history · ${page.title}`} />
-            <header className="space-y-3">
-                <Link
-                    href={edit(params)}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    Back to editor
-                </Link>
-                <h1 className="font-serif text-4xl tracking-tight">
-                    Revision history
-                </h1>
-                <p className="text-sm text-muted-foreground">{page.title}</p>
-            </header>
+            <WorkspaceHeader
+                title="Revision history"
+                back={{ href: edit(params), label: 'Back to editor' }}
+            >
+                <p className="text-sm">{page.title}</p>
+            </WorkspaceHeader>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
                 <p className="font-semibold">
                     Current draft · Version {page.draft_version}
@@ -46,7 +42,7 @@ export default function Revisions({ site, page, revisions }: Props) {
                 </Button>
             </div>
             {revisions.data.length ? (
-                <ul className="divide-y rounded-xl border">
+                <ul className="divide-y rounded-xl border bg-card">
                     {revisions.data.map((item) => (
                         <li
                             key={item.id}
@@ -89,6 +85,6 @@ export default function Revisions({ site, page, revisions }: Props) {
                 </p>
             )}
             <Pagination {...revisions} />
-        </main>
+        </WorkspacePage>
     );
 }

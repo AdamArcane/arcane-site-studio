@@ -1,10 +1,22 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import {
+    ArrowUpRight,
+    ChevronDown,
+    FileText,
+    Image,
+    Inbox,
+    Palette,
+    Plus,
+    Rocket,
+    Sparkles,
+} from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, PageSummary, SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 import { dashboard } from '@/routes';
 import { index as inbox } from '@/routes/contact-inbox';
 import * as pages from '@/routes/pages';
@@ -13,6 +25,7 @@ import { index as publishing } from '@/routes/publications';
 import { index as mediaIndex } from '@/routes/site-media';
 import { edit as themeEdit } from '@/routes/site-theme';
 import * as sites from '@/routes/sites';
+import './show.css';
 
 type Props = {
     site: SiteSummary;
@@ -25,49 +38,65 @@ type Props = {
 };
 
 export default function Site({ site, pages: pageList }: Props) {
+    const tools = [
+        {
+            title: 'Generate pages with AI',
+            icon: Sparkles,
+            href: proposalsIndex(site.id),
+        },
+        { title: 'Site theme', icon: Palette, href: themeEdit(site.id) },
+        { title: 'Media library', icon: Image, href: mediaIndex(site.id) },
+        { title: 'Publishing', icon: Rocket, href: publishing(site.id) },
+        { title: 'Contact inbox', icon: Inbox, href: inbox(site.id) },
+    ];
+
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-8 p-5 sm:p-10">
+        <WorkspacePage>
             <Head title={site.name} />
-            <header>
-                <Link
-                    href={dashboard()}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    Your websites
-                </Link>
-                <h1 className="mt-3 font-serif text-4xl tracking-tight wrap-anywhere">
-                    {site.name}
-                </h1>
-            </header>
-            <div className="flex flex-wrap gap-2">
-                <Button asChild>
-                    <Link href={proposalsIndex(site.id)}>
-                        Generate pages with AI
+            <WorkspaceHeader
+                title={site.name}
+                back={{ href: dashboard(), label: 'Your websites' }}
+            />
+            <nav
+                aria-label="Website tools"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
+            >
+                {tools.map(({ title, icon: Icon, href }) => (
+                    <Link
+                        key={title}
+                        href={href}
+                        className="website-tool group flex min-w-0 items-center gap-2.5 rounded-xl border bg-card p-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                        <span
+                            className="workspace-icon grid size-8 shrink-0 place-items-center rounded-lg"
+                            aria-hidden="true"
+                        >
+                            <Icon size={16} />
+                        </span>
+                        <span className="min-w-0 wrap-anywhere">{title}</span>
+                        <ArrowUpRight
+                            className="website-tool-arrow ml-auto hidden shrink-0 xl:block"
+                            size={14}
+                            aria-hidden="true"
+                        />
                     </Link>
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href={themeEdit(site.id)}>Site theme</Link>
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href={mediaIndex(site.id)}>Media library</Link>
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href={publishing(site.id)}>Publishing</Link>
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href={inbox(site.id)}>Contact inbox</Link>
-                </Button>
-            </div>
-            <section className="space-y-4">
-                <h2 className="text-xl font-semibold">Pages</h2>
+                ))}
+            </nav>
+            <section className="space-y-4" aria-labelledby="site-pages-title">
+                <h2
+                    id="site-pages-title"
+                    className="font-serif text-3xl tracking-tight"
+                >
+                    Pages
+                </h2>
                 <Form
                     {...pages.store.form(site.id)}
                     errorBag="createPage"
-                    className="flex flex-wrap items-start gap-3 rounded-xl border bg-card p-4"
+                    className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:p-5"
                 >
                     {({ errors, processing }) => (
                         <>
-                            <div className="grid min-w-36 flex-1 gap-2">
+                            <div className="grid min-w-0 gap-2">
                                 <Label htmlFor="new-title">Page title</Label>
                                 <Input
                                     id="new-title"
@@ -77,7 +106,7 @@ export default function Site({ site, pages: pageList }: Props) {
                                 />
                                 <InputError message={errors.title} />
                             </div>
-                            <div className="grid min-w-36 flex-1 gap-2">
+                            <div className="grid min-w-0 gap-2">
                                 <Label htmlFor="new-slug">Slug</Label>
                                 <Input
                                     id="new-slug"
@@ -89,7 +118,11 @@ export default function Site({ site, pages: pageList }: Props) {
                                 />
                                 <InputError message={errors.slug} />
                             </div>
-                            <Button className="mt-5" disabled={processing}>
+                            <Button
+                                className="h-10 sm:mt-[22px]"
+                                disabled={processing}
+                            >
+                                <Plus aria-hidden="true" />
                                 Add page
                             </Button>
                         </>
@@ -107,16 +140,24 @@ export default function Site({ site, pages: pageList }: Props) {
                         return (
                             <li
                                 key={page.id}
-                                className="rounded-xl border bg-card p-4"
+                                className="overflow-hidden rounded-xl border bg-card"
                             >
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <h3 className="font-semibold wrap-anywhere">
-                                            {page.title}
-                                        </h3>
-                                        <p className="text-sm wrap-anywhere text-muted-foreground">
-                                            /{page.slug}
-                                        </p>
+                                <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <span
+                                            className="workspace-icon grid size-10 shrink-0 place-items-center rounded-lg"
+                                            aria-hidden="true"
+                                        >
+                                            <FileText size={19} />
+                                        </span>
+                                        <div className="min-w-0">
+                                            <h3 className="font-serif text-xl leading-tight tracking-tight wrap-anywhere">
+                                                {page.title}
+                                            </h3>
+                                            <p className="text-sm wrap-anywhere text-muted-foreground">
+                                                /{page.slug}
+                                            </p>
+                                        </div>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
                                         <Button asChild variant="outline">
@@ -142,8 +183,12 @@ export default function Site({ site, pages: pageList }: Props) {
                                         </Button>
                                     </div>
                                 </div>
-                                <details className="mt-3 text-sm">
-                                    <summary className="cursor-pointer font-medium">
+                                <details className="website-page-settings border-t px-4 py-2 text-sm sm:px-5">
+                                    <summary className="flex w-fit cursor-pointer items-center gap-2 rounded-sm py-1 font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                                        <ChevronDown
+                                            size={15}
+                                            aria-hidden="true"
+                                        />
                                         Page settings
                                     </summary>
                                     <Form
@@ -256,8 +301,16 @@ export default function Site({ site, pages: pageList }: Props) {
                 </ul>
                 <Pagination {...pageList} />
             </section>
-            <section className="space-y-4 border-t pt-6">
-                <h2 className="text-xl font-semibold">Website settings</h2>
+            <section
+                className="space-y-5 rounded-xl border bg-card p-4 sm:p-6"
+                aria-labelledby="website-settings-title"
+            >
+                <h2
+                    id="website-settings-title"
+                    className="font-serif text-3xl tracking-tight"
+                >
+                    Website settings
+                </h2>
                 <Form
                     {...sites.update.form(site.id)}
                     errorBag="siteSettings"
@@ -286,6 +339,7 @@ export default function Site({ site, pages: pageList }: Props) {
                 </Form>
                 <Form
                     {...sites.destroy.form(site.id)}
+                    className="border-t pt-5"
                     onBefore={() =>
                         window.confirm(
                             `Permanently delete “${site.name}” and all its pages?`,
@@ -299,6 +353,6 @@ export default function Site({ site, pages: pageList }: Props) {
                     )}
                 </Form>
             </section>
-        </main>
+        </WorkspacePage>
     );
 }

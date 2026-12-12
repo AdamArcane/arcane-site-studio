@@ -141,3 +141,69 @@
         @apply bg-background text-foreground;
     }
 }
+
+.arcane-surface {
+    --arcane-burgundy:
+        radial-gradient(ellipse at 25% 75%, #813c42 0, transparent 60%),
+        linear-gradient(145deg, #381c25, #622733 70%, #722f36);
+    --background: #fbf7f3;
+    --foreground: #292325;
+    --card: #fffdfb;
+    --card-foreground: #292325;
+    --primary: #702323;
+    --primary-foreground: #fffaf6;
+    --muted: #f2e8e1;
+    --accent: #f2e4dd;
+    --accent-foreground: #44262d;
+    --muted-foreground: #66585a;
+    --border: #e6d9d1;
+    --input: #d4c4bc;
+    --ring: #9b555a;
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+}
+
+.dark .arcane-surface {
+    --background: #211a1c;
+    --foreground: #faf0ea;
+    --card: #2b2225;
+    --card-foreground: #faf0ea;
+    --primary: #efb2ae;
+    --primary-foreground: #34171b;
+    --muted: #3b2b30;
+    --accent: #432d34;
+    --accent-foreground: #faf0ea;
+    --muted-foreground: #c8b5b7;
+    --border: #4f3c42;
+    --input: #624d53;
+    --ring: #e1a5a1;
+}
+
+.arcane-app-shell {
+    --sidebar: #f7eee8;
+    --sidebar-foreground: var(--foreground);
+    --sidebar-accent: #eedfd8;
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+}
+
+.dark .arcane-app-shell {
+    --sidebar: #291f22;
+    --sidebar-accent: #432d34;
+}

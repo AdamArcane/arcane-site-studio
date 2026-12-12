@@ -1,4 +1,5 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { ArrowUpRight, Globe2, History } from 'lucide-react';
+import { Form, Head } from '@inertiajs/react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SavedPage, SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
@@ -8,6 +9,8 @@ import { Label } from '@/components/ui/label';
 import { preview } from '@/routes/pages';
 import { destroy, restore, store } from '@/routes/publications';
 import { show } from '@/routes/sites';
+
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
 type Props = {
     site: SiteSummary & {
@@ -42,32 +45,34 @@ export default function Publishing({
         pages[0];
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-8 p-5 sm:p-10">
+        <WorkspacePage>
             <Head title={`Publishing · ${site.name}`} />
-            <header className="space-y-3">
-                <Link
-                    href={show(site.id)}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    {site.name}
-                </Link>
-                <h1 className="font-serif text-4xl tracking-tight">
-                    Publishing
-                </h1>
-            </header>
+            <WorkspaceHeader
+                title="Publishing"
+                back={{ href: show(site.id), label: site.name }}
+            />
 
             <section className="space-y-3 rounded-xl border bg-card p-5">
-                <h2 className="text-lg font-semibold">
-                    {live ? 'Published' : 'Unpublished'}
-                </h2>
+                <div className="flex items-center gap-3">
+                    <span
+                        className="workspace-icon grid size-10 shrink-0 place-items-center rounded-lg"
+                        aria-hidden="true"
+                    >
+                        <Globe2 size={19} />
+                    </span>
+                    <h2 className="font-serif text-2xl tracking-tight">
+                        {live ? 'Published' : 'Unpublished'}
+                    </h2>
+                </div>
                 {live && publicUrl && (
                     <a
                         href={publicUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block w-fit text-sm wrap-anywhere underline"
+                        className="inline-flex w-fit items-center gap-1.5 text-sm wrap-anywhere text-primary underline underline-offset-4"
                     >
-                        Open public website
+                        Open public website{' '}
+                        <ArrowUpRight size={14} aria-hidden="true" />
                     </a>
                 )}
                 {live && (
@@ -102,7 +107,7 @@ export default function Publishing({
 
             {domain && defaultHome && (
                 <section className="space-y-4">
-                    <h2 className="text-xl font-semibold">
+                    <h2 className="font-serif text-2xl tracking-tight">
                         Review saved pages
                     </h2>
                     <p className="text-sm text-muted-foreground">
@@ -110,7 +115,7 @@ export default function Publishing({
                         current site theme. Visitors see that version until you
                         publish again.
                     </p>
-                    <ul className="divide-y rounded-xl border">
+                    <ul className="divide-y rounded-xl border bg-card">
                         {pages.map((page) => (
                             <li
                                 key={page.id}
@@ -247,10 +252,15 @@ export default function Publishing({
 
             {publications.data.length > 0 && (
                 <section className="space-y-3">
-                    <h2 className="text-xl font-semibold">
+                    <h2 className="flex items-center gap-2 font-serif text-2xl tracking-tight">
+                        <History
+                            size={19}
+                            className="text-primary"
+                            aria-hidden="true"
+                        />{' '}
                         Publication history
                     </h2>
-                    <ul className="divide-y rounded-xl border">
+                    <ul className="divide-y rounded-xl border bg-card">
                         {publications.data.map((publication) => (
                             <li
                                 key={publication.id}
@@ -318,6 +328,6 @@ export default function Publishing({
                     <Pagination {...publications} />
                 </section>
             )}
-        </main>
+        </WorkspacePage>
     );
 }

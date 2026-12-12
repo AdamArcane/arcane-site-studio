@@ -1,5 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
+import { ArrowRight } from 'lucide-react';
 import InputError from '@/components/input-error';
+import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -10,7 +12,6 @@ import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
-import PasskeyVerify from '@/components/passkey-verify';
 
 type Props = {
     status?: string;
@@ -21,97 +22,116 @@ export default function Login({ status, canResetPassword }: Props) {
     return (
         <>
             <Head title="Log in" />
+            {status && (
+                <p
+                    role="status"
+                    className="mb-5 rounded-md border border-[#b6d2b8] bg-[#edf6ed] px-3 py-2 text-sm text-[#275638] dark:border-[#355540] dark:bg-[#25382d] dark:text-[#d0e8d5]"
+                >
+                    {status}
+                </p>
+            )}
 
-            <PasskeyVerify />
+            <div className="arcane-login-passkeys">
+                <PasskeyVerify />
+            </div>
 
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
+                className="space-y-5"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="email"
-                                    placeholder="email@example.com"
-                                />
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-sm"
-                                            tabIndex={5}
-                                        >
-                                            Forgot your password?
-                                        </TextLink>
-                                    )}
-                                </div>
-                                <PasswordInput
-                                    id="password"
-                                    name="password"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="current-password"
-                                    placeholder="Password"
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember">Remember me</Label>
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-4 w-full"
-                                tabIndex={4}
-                                disabled={processing}
-                                data-test="login-button"
-                            >
-                                {processing && <Spinner />}
-                                Log in
-                            </Button>
+                        <div className="grid gap-2">
+                            <Label htmlFor="email">Email address</Label>
+                            <Input
+                                id="email"
+                                type="email"
+                                name="email"
+                                required
+                                autoComplete="email"
+                                placeholder="email@example.com"
+                                aria-invalid={Boolean(errors.email)}
+                                aria-describedby={
+                                    errors.email
+                                        ? 'login-email-error'
+                                        : undefined
+                                }
+                                className="h-11 bg-card text-base sm:text-sm"
+                            />
+                            <InputError
+                                id="login-email-error"
+                                message={errors.email}
+                            />
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Don't have an account?{' '}
-                            <TextLink href={register()} tabIndex={5}>
-                                Sign up
-                            </TextLink>
+                        <div className="grid gap-2">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                                <Label htmlFor="password">Password</Label>
+                                {canResetPassword && (
+                                    <TextLink
+                                        href={request()}
+                                        className="arcane-login-link text-sm"
+                                    >
+                                        Forgot your password?
+                                    </TextLink>
+                                )}
+                            </div>
+                            <PasswordInput
+                                id="password"
+                                name="password"
+                                required
+                                autoComplete="current-password"
+                                aria-invalid={Boolean(errors.password)}
+                                aria-describedby={
+                                    errors.password
+                                        ? 'login-password-error'
+                                        : undefined
+                                }
+                                className="h-11 bg-card text-base sm:text-sm"
+                            />
+                            <InputError
+                                id="login-password-error"
+                                message={errors.password}
+                            />
                         </div>
+
+                        <div className="flex min-h-6 items-center gap-2.5">
+                            <Checkbox id="remember" name="remember" />
+                            <Label htmlFor="remember">Remember me</Label>
+                        </div>
+
+                        <Button
+                            type="submit"
+                            className="arcane-login-submit h-11 w-full justify-between px-4"
+                            disabled={processing}
+                            data-test="login-button"
+                        >
+                            Log in
+                            {processing ? (
+                                <Spinner />
+                            ) : (
+                                <ArrowRight aria-hidden="true" />
+                            )}
+                        </Button>
                     </>
                 )}
             </Form>
 
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
+            <p className="mt-6 border-t pt-5 text-center text-sm text-muted-foreground">
+                Don’t have an account?{' '}
+                <TextLink
+                    href={register()}
+                    className="arcane-login-link font-semibold"
+                >
+                    Sign up
+                </TextLink>
+            </p>
         </>
     );
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    title: 'Log in',
+    description: 'Open your Arcane Sites workspace.',
 };

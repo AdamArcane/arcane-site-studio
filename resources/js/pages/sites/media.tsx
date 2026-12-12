@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { Archive, ImagePlus, Images, Upload } from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
@@ -8,6 +9,8 @@ import { Label } from '@/components/ui/label';
 import { index, show as showImage, store, update } from '@/routes/site-media';
 import { show as showSite } from '@/routes/sites';
 
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
+
 type Props = {
     site: SiteSummary;
     archived: boolean;
@@ -16,65 +19,94 @@ type Props = {
 
 export default function Media({ site, archived, images }: Props) {
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-6 p-5 sm:p-10">
+        <WorkspacePage>
             <Head title={`Media library · ${site.name}`} />
-            <header className="space-y-3">
-                <Link
-                    href={showSite(site.id)}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    {site.name}
-                </Link>
-                <h1 className="font-serif text-4xl tracking-tight">
-                    Media library
-                </h1>
-            </header>
+            <WorkspaceHeader
+                title="Media library"
+                back={{ href: showSite(site.id), label: site.name }}
+            />
             {!archived && (
                 <Form
                     {...store.form(site.id)}
                     resetOnSuccess
-                    className="space-y-3 rounded-xl border bg-card p-5"
+                    className="rounded-xl border bg-card p-4 sm:p-6"
                 >
-                    {({ errors, processing }) => (
-                        <>
-                            <Label htmlFor="image">Choose an image</Label>
-                            <p
-                                id="upload-help"
-                                className="text-sm text-muted-foreground"
+                    {({ errors, processing, progress }) => (
+                        <div className="flex flex-wrap items-start gap-4">
+                            <span
+                                className="workspace-icon grid size-11 shrink-0 place-items-center rounded-lg"
+                                aria-hidden="true"
                             >
-                                JPEG, PNG, or WebP, up to 5 MB. Uploaded images
-                                are available in Image and text sections on this
-                                website.
-                            </p>
-                            <Input
-                                id="image"
-                                name="image"
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                aria-describedby="upload-help"
-                                className="max-w-sm"
-                                required
-                            />
-                            <InputError message={errors.image} />
-                            <Button disabled={processing}>Upload image</Button>
-                        </>
+                                <ImagePlus size={21} />
+                            </span>
+                            <div className="min-w-0 flex-1 space-y-3">
+                                <Label
+                                    htmlFor="image"
+                                    className="font-serif text-2xl leading-tight tracking-tight"
+                                >
+                                    Choose an image
+                                </Label>
+                                <p
+                                    id="upload-help"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    JPEG, PNG, or WebP, up to 5 MB. Uploaded
+                                    images are available in Image and text
+                                    sections on this website.
+                                </p>
+                                <div className="flex flex-col gap-2 sm:flex-row">
+                                    <Input
+                                        id="image"
+                                        name="image"
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        aria-describedby={
+                                            errors.image
+                                                ? 'upload-help upload-error'
+                                                : 'upload-help'
+                                        }
+                                        aria-invalid={Boolean(errors.image)}
+                                        className="h-10 max-w-sm min-w-0 bg-background"
+                                        required
+                                    />
+                                    <Button
+                                        className="h-10 w-fit shrink-0"
+                                        disabled={processing}
+                                    >
+                                        <Upload aria-hidden="true" />
+                                        {progress
+                                            ? `Uploading ${progress.percentage}%`
+                                            : 'Upload image'}
+                                    </Button>
+                                </div>
+                                <InputError
+                                    id="upload-error"
+                                    message={errors.image}
+                                />
+                            </div>
+                        </div>
                     )}
                 </Form>
             )}
-            <nav aria-label="Media filters" className="flex gap-2">
-                <Button asChild variant={archived ? 'ghost' : 'outline'}>
+            <nav
+                aria-label="Media filters"
+                className="inline-flex gap-1 rounded-lg border bg-card p-1"
+            >
+                <Button asChild variant={archived ? 'ghost' : 'default'}>
                     <Link
                         href={index(site.id)}
                         aria-current={archived ? undefined : 'page'}
                     >
+                        <Images aria-hidden="true" />
                         Images
                     </Link>
                 </Button>
-                <Button asChild variant={archived ? 'outline' : 'ghost'}>
+                <Button asChild variant={archived ? 'default' : 'ghost'}>
                     <Link
                         href={index(site.id, { query: { archived: 1 } })}
                         aria-current={archived ? 'page' : undefined}
                     >
+                        <Archive aria-hidden="true" />
                         Archived
                     </Link>
                 </Button>
@@ -92,7 +124,7 @@ export default function Media({ site, archived, images }: Props) {
                                 <img
                                     src={showImage.url(params)}
                                     alt=""
-                                    className="aspect-[4/3] w-full bg-muted object-contain"
+                                    className="workspace-icon aspect-[4/3] w-full border-b object-contain p-2"
                                     loading="lazy"
                                 />
                                 <div className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -126,11 +158,23 @@ export default function Media({ site, archived, images }: Props) {
                     })}
                 </ul>
             ) : (
-                <p className="text-sm text-muted-foreground">
-                    {archived
-                        ? 'No archived images.'
-                        : 'No images uploaded yet.'}
-                </p>
+                <div className="grid justify-items-center gap-3 rounded-xl border border-dashed bg-card p-7 text-center sm:p-10">
+                    <span
+                        className="workspace-icon grid size-11 place-items-center rounded-lg"
+                        aria-hidden="true"
+                    >
+                        {archived ? (
+                            <Archive size={21} />
+                        ) : (
+                            <Images size={21} />
+                        )}
+                    </span>
+                    <p className="text-sm text-muted-foreground">
+                        {archived
+                            ? 'No archived images.'
+                            : 'No images uploaded yet.'}
+                    </p>
+                </div>
             )}
             {!archived && images.data.length > 0 && (
                 <p className="text-sm text-muted-foreground">
@@ -139,6 +183,6 @@ export default function Media({ site, archived, images }: Props) {
                 </p>
             )}
             <Pagination {...images} />
-        </main>
+        </WorkspacePage>
     );
 }

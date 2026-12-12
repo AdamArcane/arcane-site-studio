@@ -1,7 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
+import { ChevronDown, Inbox, Mail } from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
 import { show } from '@/routes/sites';
+
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
 type Props = {
     site: SiteSummary;
@@ -18,19 +21,12 @@ type Props = {
 
 export default function ContactInbox({ site, submissions }: Props) {
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-6 p-5 sm:p-10">
+        <WorkspacePage>
             <Head title={`Contact inbox · ${site.name}`} />
-            <header className="space-y-3">
-                <Link
-                    href={show(site.id)}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    {site.name}
-                </Link>
-                <h1 className="font-serif text-4xl tracking-tight">
-                    Contact inbox
-                </h1>
-            </header>
+            <WorkspaceHeader
+                title="Contact inbox"
+                back={{ href: show(site.id), label: site.name }}
+            />
             {submissions.data.length ? (
                 <ul className="space-y-3">
                     {submissions.data.map((item) => (
@@ -38,20 +34,34 @@ export default function ContactInbox({ site, submissions }: Props) {
                             key={item.id}
                             className="rounded-xl border bg-card p-4 wrap-anywhere"
                         >
-                            <details>
-                                <summary className="cursor-pointer">
-                                    <span className="font-semibold">
-                                        {item.name}
+                            <details className="workspace-disclosure">
+                                <summary className="flex cursor-pointer items-start gap-3 [&::-webkit-details-marker]:hidden">
+                                    <span
+                                        className="workspace-icon grid size-9 shrink-0 place-items-center rounded-lg"
+                                        aria-hidden="true"
+                                    >
+                                        <Mail size={17} />
                                     </span>
-                                    <span className="text-sm text-muted-foreground">
-                                        {' '}
-                                        · {item.page_title} ·{' '}
-                                        {new Date(
-                                            item.created_at,
-                                        ).toLocaleString()}
+                                    <span className="grid min-w-0 flex-1 gap-1">
+                                        <span className="font-serif text-xl leading-tight tracking-tight">
+                                            {item.name}
+                                        </span>
+                                        <span className="text-sm text-muted-foreground">
+                                            {item.page_title} ·{' '}
+                                            {new Date(
+                                                item.created_at,
+                                            ).toLocaleString()}
+                                        </span>
                                     </span>
+                                    <ChevronDown
+                                        size={16}
+                                        className="mt-2 shrink-0 text-primary"
+                                        aria-hidden="true"
+                                    />
                                 </summary>
-                                <p className="mt-3 text-sm">{item.email}</p>
+                                <p className="mt-4 border-t pt-4 text-sm">
+                                    {item.email}
+                                </p>
                                 <p className="text-sm text-muted-foreground">
                                     {item.form_heading}
                                 </p>
@@ -63,12 +73,20 @@ export default function ContactInbox({ site, submissions }: Props) {
                     ))}
                 </ul>
             ) : (
-                <p className="text-sm text-muted-foreground">
-                    Messages sent through your published contact forms will
-                    appear here.
-                </p>
+                <div className="grid justify-items-center gap-3 rounded-xl border border-dashed bg-card p-8 text-center">
+                    <span
+                        className="workspace-icon grid size-11 place-items-center rounded-lg"
+                        aria-hidden="true"
+                    >
+                        <Inbox size={21} />
+                    </span>
+                    <p className="text-sm text-muted-foreground">
+                        Messages sent through your published contact forms will
+                        appear here.
+                    </p>
+                </div>
             )}
             <Pagination {...submissions} />
-        </main>
+        </WorkspacePage>
     );
 }

@@ -14,6 +14,9 @@
 - Added a Contact form section for published pages and an owner-only contact inbox. Public submissions are validated against the active publication and rate limited. Messages remain in the inbox after a site is unpublished.
 - Added a dedicated page revision history with comparison and restore. Manual draft saves, AI applies, website proposal applies, and restores now preserve the prior document and record how it was replaced.
 - Verified the production build and full check command with 71 Pest tests and 3 Vitest tests. The four contact and revision feature tests also passed on MariaDB. Mobile Chromium verified adding a form in Puck, receiving a visitor submission in the owner inbox, comparing and restoring a prior draft, and keeping the active publication intact.
+- Branded the login and Your websites dashboard with a shared burgundy palette and responsive light and dark layouts. Chromium verified desktop and mobile sign-in, opening a website, and creating a website from the empty state.
+- Extended the same branding to the website management page, including site tools, the page list, and settings. Chromium verified desktop and mobile layouts, editing search metadata, and adding a page.
+- Extended the shared Arcane Sites palette and page header to Media library, Site theme, Publishing, Contact inbox, proposals, revision history, account settings, and the other authentication screens. The editor uses the same accent, and customer previews continue to render the saved site theme. Chromium checked 15 app views at desktop and phone widths, including media upload, archive, and restore.
 - Next is private pilot preparation in staging, including restore, monitoring, mail delivery, account recovery, and abuse handling.
 
 ## 2026-12-10

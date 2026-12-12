@@ -1,0 +1,213 @@
+.arcane-auth {
+    display: grid;
+    min-height: 100svh;
+    background: var(--background);
+    color: var(--foreground);
+}
+
+.arcane-auth-brand {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    overflow: hidden;
+    padding: 1.25rem clamp(1.25rem, 5vw, 4.75rem);
+    color: #fff5ed;
+    background: var(--arcane-burgundy);
+}
+
+.arcane-auth-brand-content {
+    display: none;
+}
+
+.arcane-auth-main {
+    display: grid;
+    align-items: start;
+    justify-items: center;
+    padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 5vw, 4rem);
+}
+
+.arcane-login-link {
+    color: var(--primary);
+    text-decoration-color: var(--border);
+}
+
+.arcane-login-submit:hover {
+    background: color-mix(in srgb, var(--primary) 90%, #31171c);
+}
+
+.arcane-login-passkeys button {
+    min-height: 2.75rem;
+    background: var(--card);
+}
+
+.arcane-login-passkeys button:hover {
+    background: color-mix(in srgb, var(--card) 90%, var(--primary));
+    color: var(--foreground);
+}
+
+@media (min-width: 64rem) {
+    .arcane-auth {
+        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    }
+
+    .arcane-auth-brand {
+        grid-template-rows: auto 1fr;
+        align-content: stretch;
+        gap: clamp(2rem, 4vh, 4rem);
+        padding-block: clamp(2rem, 5vh, 3.5rem);
+    }
+
+    .arcane-auth-brand::before {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        content: '';
+        background-image: radial-gradient(#fff4ed 0.8px, transparent 0.8px);
+        background-size: 19px 19px;
+        opacity: 0.16;
+        mask-image: linear-gradient(135deg, transparent 20%, black);
+    }
+
+    .arcane-auth-brand-content {
+        display: grid;
+        align-content: center;
+        justify-items: start;
+        gap: clamp(2rem, 5vh, 3.5rem);
+    }
+
+    .arcane-auth-main {
+        align-items: center;
+    }
+
+    .arcane-auth-art {
+        position: relative;
+        width: min(92%, 27rem);
+        margin: 0.5rem 0 clamp(1rem, 4vh, 3rem) 0.25rem;
+    }
+
+    .arcane-auth-window {
+        overflow: hidden;
+        width: 100%;
+        border: 1px solid #fbe3dd65;
+        border-radius: 1rem;
+        background: #f7ebe4;
+        box-shadow: 0 1.5rem 4rem #200d1877;
+        transform: rotate(-4deg);
+    }
+
+    .arcane-auth-window-bar {
+        display: flex;
+        gap: 0.35rem;
+        padding: 0.75rem 0.9rem;
+        background: #fff9f3;
+    }
+
+    .arcane-auth-window-bar span {
+        width: 0.35rem;
+        height: 0.35rem;
+        border-radius: 50%;
+        background: #a2686a;
+    }
+
+    .arcane-auth-window-content {
+        display: grid;
+        gap: 0.7rem;
+        padding: 0.75rem;
+    }
+
+    .arcane-auth-window-hero {
+        display: grid;
+        align-content: center;
+        gap: 0.45rem;
+        min-height: clamp(6rem, 17vh, 10rem);
+        border-radius: 0.5rem;
+        background: linear-gradient(120deg, #6a2732, #a45e5b);
+        padding: 1rem;
+    }
+
+    .arcane-auth-window-hero span {
+        width: 55%;
+        height: 0.55rem;
+        border-radius: 0.2rem;
+        background: #f6e0d8;
+    }
+
+    .arcane-auth-window-hero span:nth-child(2) {
+        width: 38%;
+        height: 0.32rem;
+        opacity: 0.65;
+    }
+
+    .arcane-auth-window-hero span:last-child {
+        width: 4rem;
+        height: 1.15rem;
+        margin-top: 0.4rem;
+        background: #f0b9ac;
+    }
+
+    .arcane-auth-window-sections {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.7rem;
+    }
+
+    .arcane-auth-window-sections div {
+        display: grid;
+        gap: 0.4rem;
+        border-radius: 0.45rem;
+        background: #fff9f3;
+        padding: clamp(0.5rem, 1.5vh, 0.85rem);
+    }
+
+    .arcane-auth-window-sections span {
+        width: 55%;
+        height: 0.3rem;
+        border-radius: 0.15rem;
+        background: #a76468;
+    }
+
+    .arcane-auth-window-sections span:last-child {
+        width: 76%;
+        background: #dfc2bc;
+    }
+
+    .arcane-auth-art-icon {
+        position: absolute;
+        display: grid;
+        width: 3rem;
+        height: 3rem;
+        place-items: center;
+        border: 1px solid #fbe3dd65;
+        border-radius: 0.85rem;
+        box-shadow: 0 0.6rem 1.2rem #200d1855;
+    }
+
+    .arcane-auth-art-icon-top {
+        top: 14%;
+        right: -4%;
+        background: #f4d8cc;
+        color: #6e303c;
+        transform: rotate(8deg);
+    }
+
+    .arcane-auth-art-icon-bottom {
+        right: 10%;
+        bottom: -8%;
+        background: #512632;
+        color: #f8ddd2;
+        transform: rotate(-6deg);
+    }
+}
+
+@media (max-width: 63.999rem) {
+    .arcane-auth {
+        grid-template-rows: auto 1fr;
+    }
+}
+
+.arcane-auth-form a:not([data-slot='button']) {
+    color: var(--primary);
+    text-decoration-color: var(--border);
+}

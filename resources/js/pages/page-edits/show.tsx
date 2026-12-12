@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { apply, edit, index } from '@/routes/page-edits';
 import { edit as editPage, preview } from '@/routes/pages';
 
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
+
 type Props = {
     site: SiteSummary;
     page: SavedPage;
@@ -41,22 +43,19 @@ export default function ReviewEdit({ site, page, proposal }: Props) {
     }, [isGenerating, start, stop]);
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-6 p-5 sm:p-10">
+        <WorkspacePage compact>
             <Head title={`Review AI edit · ${page.title}`} />
-            <header className="space-y-3">
-                <Link
-                    href={index(pageParams)}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    AI edits and revision history
-                </Link>
-                <h1 className="font-serif text-4xl tracking-tight">
-                    Review AI edit
-                </h1>
+            <WorkspaceHeader
+                title="Review AI edit"
+                back={{
+                    href: index(pageParams),
+                    label: 'AI edits and revision history',
+                }}
+            >
                 <p role="status" className="text-sm font-medium">
                     {proposalStatus[proposal.status]} · {page.title}
                 </p>
-            </header>
+            </WorkspaceHeader>
             <section className="space-y-2 rounded-xl border bg-card p-5">
                 <h2 className="font-semibold">Your request</h2>
                 <p className="text-sm wrap-anywhere whitespace-pre-wrap">
@@ -129,6 +128,6 @@ export default function ReviewEdit({ site, page, proposal }: Props) {
                     </Button>
                 </section>
             )}
-        </main>
+        </WorkspacePage>
     );
 }

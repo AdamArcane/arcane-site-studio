@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
 import { Render } from '@puckeditor/core';
 import { useState } from 'react';
 import { builderConfig } from '@/builder/components';
@@ -11,6 +11,8 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { restore } from '@/routes/page-edits';
 import { revisions } from '@/routes/pages';
+
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
 type Props = {
     site: SiteSummary;
@@ -33,22 +35,16 @@ export default function Revision({
     const params = { site: site.id, page: page.id };
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-6 p-5 sm:p-10">
+        <WorkspacePage>
             <Head title={`Version ${revision.version} · ${page.title}`} />
-            <header className="space-y-3">
-                <Link
-                    href={revisions(params)}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    All revisions
-                </Link>
-                <h1 className="font-serif text-4xl tracking-tight">
-                    Version {revision.version}
-                </h1>
-                <p className="text-sm text-muted-foreground">
+            <WorkspaceHeader
+                title={`Version ${revision.version}`}
+                back={{ href: revisions(params), label: 'All revisions' }}
+            >
+                <p className="text-sm">
                     {page.title} · Saved version {page.draft_version}
                 </p>
-            </header>
+            </WorkspaceHeader>
             <Button
                 variant="outline"
                 onClick={() => setComparing(!comparing)}
@@ -98,7 +94,7 @@ export default function Revision({
                     </>
                 )}
             </Form>
-        </main>
+        </WorkspacePage>
     );
 }
 

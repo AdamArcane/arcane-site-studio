@@ -9,6 +9,8 @@ import { show as showSite } from '@/routes/sites';
 import { proposalStatus } from '@/builder/proposal-status';
 import type { ProposalStatus } from '@/builder/proposal-status';
 
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
+
 type Props = {
     site: SiteSummary;
     requestKey: string;
@@ -27,19 +29,12 @@ export default function Proposals({
     proposals,
 }: Props) {
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-8 p-5 sm:p-10">
+        <WorkspacePage compact>
             <Head title="Generate pages" />
-            <header className="space-y-3">
-                <Link
-                    href={showSite(site.id)}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    {site.name}
-                </Link>
-                <h1 className="font-serif text-4xl tracking-tight">
-                    Generate pages
-                </h1>
-            </header>
+            <WorkspaceHeader
+                title="Generate pages"
+                back={{ href: showSite(site.id), label: site.name }}
+            />
             {generationAvailable ? (
                 <Form
                     {...store.form(site.id)}
@@ -85,10 +80,10 @@ export default function Proposals({
             )}
             {proposals.data.length > 0 && (
                 <section className="space-y-4">
-                    <h2 className="text-xl font-semibold">
+                    <h2 className="font-serif text-2xl tracking-tight">
                         Previous proposals
                     </h2>
-                    <ul className="divide-y rounded-xl border">
+                    <ul className="divide-y rounded-xl border bg-card">
                         {proposals.data.map((proposal) => (
                             <li
                                 key={proposal.id}
@@ -112,6 +107,6 @@ export default function Proposals({
                     <Pagination {...proposals} />
                 </section>
             )}
-        </main>
+        </WorkspacePage>
     );
 }

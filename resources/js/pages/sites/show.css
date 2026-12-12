@@ -1,0 +1,19 @@
+.website-tool:hover {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+}
+
+.website-tool-arrow {
+    color: var(--primary);
+}
+
+.website-page-settings summary {
+    list-style: none;
+}
+
+.website-page-settings summary::-webkit-details-marker {
+    display: none;
+}
+
+.website-page-settings[open] summary svg {
+    transform: rotate(180deg);
+}

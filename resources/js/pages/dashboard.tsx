@@ -1,81 +1,139 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowUpRight, LayoutTemplate } from 'lucide-react';
+import { ArrowUpRight, PanelsTopLeft, Plus } from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { WorkspacePage } from '@/components/workspace-page';
 import { dashboard } from '@/routes';
 import { show, store } from '@/routes/sites';
+import './dashboard.css';
 
 type Props = { sites: Paginated<SiteSummary & { pages_count: number }> };
 
+function siteInitial(name: string) {
+    // Preserve emoji and other composed characters from website names.
+    const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    return segments.segment(name).containing(0)?.segment.toLocaleUpperCase();
+}
+
 export default function Dashboard({ sites }: Props) {
     return (
-        <main className="mx-auto w-full max-w-6xl space-y-8 p-5 sm:p-10">
+        <WorkspacePage>
             <Head title="Your websites" />
-            <header className="border-b pb-8">
-                <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">
+            <header className="workspace-banner websites-banner">
+                <h1 className="font-serif text-[clamp(2.6rem,5vw,4.5rem)] leading-none tracking-[-0.05em]">
                     Your websites
                 </h1>
-            </header>
-            <Form {...store.form()} className="max-w-lg space-y-2">
-                {({ errors, processing }) => (
-                    <>
-                        <Label htmlFor="site-name">Website name</Label>
-                        <div className="flex flex-wrap gap-2 sm:flex-nowrap">
-                            <Input
-                                id="site-name"
-                                name="name"
-                                placeholder="e.g. Studio North"
-                                maxLength={120}
-                                required
+                <Form {...store.form()} className="grid min-w-0 gap-2.5">
+                    {({ errors, processing }) => (
+                        <>
+                            <Label htmlFor="site-name">Website name</Label>
+                            <div className="flex flex-col gap-2 min-[480px]:flex-row">
+                                <Input
+                                    id="site-name"
+                                    name="name"
+                                    placeholder="e.g. Studio North"
+                                    maxLength={120}
+                                    required
+                                    aria-invalid={Boolean(errors.name)}
+                                    aria-describedby={
+                                        errors.name
+                                            ? 'website-name-error'
+                                            : undefined
+                                    }
+                                    className="websites-name-input h-11 min-w-0 text-base sm:text-sm"
+                                />
+                                <Button
+                                    disabled={processing}
+                                    className="websites-create h-11 shrink-0"
+                                >
+                                    <Plus aria-hidden="true" />
+                                    Create website
+                                </Button>
+                            </div>
+                            <InputError
+                                id="website-name-error"
+                                message={errors.name}
+                                className="websites-create-error"
                             />
-                            <Button disabled={processing}>
-                                Create website
-                            </Button>
-                        </div>
-                        <InputError message={errors.name} />
-                    </>
-                )}
-            </Form>
+                        </>
+                    )}
+                </Form>
+            </header>
+
             {sites.data.length ? (
-                <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <ul className="grid gap-4 sm:grid-cols-2 lg:gap-5 xl:grid-cols-3">
                     {sites.data.map((site) => (
-                        <li key={site.id}>
+                        <li key={site.id} className="min-w-0">
                             <Link
                                 href={show(site.id)}
-                                className="group block h-full overflow-hidden rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-ring"
+                                className="websites-card group block h-full overflow-hidden rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
                             >
-                                <div className="grid h-32 place-items-center bg-[#f5efed] text-[#702323]">
-                                    <LayoutTemplate size={32} aria-hidden />
+                                <div
+                                    className="websites-cover"
+                                    aria-hidden="true"
+                                >
+                                    <div className="websites-browser">
+                                        <div className="websites-browser-bar">
+                                            <span />
+                                            <span />
+                                            <span />
+                                        </div>
+                                        <div className="websites-browser-hero">
+                                            <span className="websites-monogram">
+                                                {siteInitial(site.name)}
+                                            </span>
+                                            <span className="websites-browser-lines">
+                                                <span />
+                                                <span />
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div className="flex items-center justify-between gap-3 p-5">
                                     <div className="min-w-0">
-                                        <h2 className="truncate font-semibold">
+                                        <h2 className="font-serif text-2xl leading-tight tracking-tight wrap-anywhere">
                                             {site.name}
                                         </h2>
-                                        <p className="text-sm text-muted-foreground">
+                                        <p className="mt-1 text-sm text-muted-foreground">
                                             {site.pages_count}{' '}
                                             {site.pages_count === 1
                                                 ? 'page'
                                                 : 'pages'}
                                         </p>
                                     </div>
-                                    <ArrowUpRight size={18} aria-hidden />
+                                    <span
+                                        className="workspace-icon grid size-9 shrink-0 place-items-center rounded-full"
+                                        aria-hidden="true"
+                                    >
+                                        <ArrowUpRight size={17} />
+                                    </span>
                                 </div>
                             </Link>
                         </li>
                     ))}
                 </ul>
             ) : (
-                <p className="rounded-xl border border-dashed p-8 text-sm text-muted-foreground">
-                    Create your first website to start editing its homepage.
-                </p>
+                <section className="websites-empty grid justify-items-center gap-3 rounded-xl border border-dashed p-8 text-center sm:p-12">
+                    <span
+                        className="workspace-icon grid size-11 place-items-center rounded-lg"
+                        aria-hidden="true"
+                    >
+                        <PanelsTopLeft size={21} />
+                    </span>
+                    <h2 className="font-serif text-2xl tracking-tight">
+                        Start with your first website
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        Create a website above to start editing its homepage.
+                    </p>
+                </section>
             )}
             <Pagination {...sites} />
-        </main>
+        </WorkspacePage>
     );
 }
 

@@ -1,0 +1,45 @@
+.workspace-page {
+    background: var(--background);
+    color: var(--foreground);
+}
+
+.workspace-banner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 1rem;
+    padding: clamp(1.25rem, 4vw, 2.75rem);
+    color: #fff5ed;
+    background: var(--arcane-burgundy);
+}
+
+.workspace-banner::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(#f8ddd2 0.8px, transparent 0.8px) 0 0 / 16px
+        16px;
+    opacity: 0.2;
+    mask-image: linear-gradient(125deg, transparent 32%, black);
+    content: '';
+}
+
+.workspace-back,
+.workspace-header-detail {
+    color: #f6deda;
+}
+
+.workspace-back:hover {
+    color: white;
+    text-decoration: underline;
+    text-underline-offset: 0.22rem;
+}
+
+.workspace-icon {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 10%, var(--background));
+}
+
+.workspace-disclosure[open] summary > svg:last-child {
+    transform: rotate(180deg);
+}

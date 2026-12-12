@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { apply, edit, index } from '@/routes/proposals';
 import { show as showSite } from '@/routes/sites';
 
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
+
 type Props = {
     site: SiteSummary;
     proposal: {
@@ -38,22 +40,16 @@ export default function ReviewProposal({ site, proposal, pages }: Props) {
     }, [isGenerating, start, stop]);
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-6 p-5 sm:p-10">
+        <WorkspacePage compact>
             <Head title="Review proposal" />
-            <header className="space-y-3">
-                <Link
-                    href={index(site.id)}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    All proposals
-                </Link>
-                <h1 className="font-serif text-4xl tracking-tight">
-                    Website proposal
-                </h1>
+            <WorkspaceHeader
+                title="Website proposal"
+                back={{ href: index(site.id), label: 'All proposals' }}
+            >
                 <p role="status" className="text-sm font-medium">
                     {proposalStatus[proposal.status]}
                 </p>
-            </header>
+            </WorkspaceHeader>
             {isGenerating && (
                 <p>
                     Pages will appear here when they’re ready. You can return to
@@ -83,7 +79,9 @@ export default function ReviewProposal({ site, proposal, pages }: Props) {
             )}
             {proposal.status === 'ready' && (
                 <section className="space-y-4">
-                    <h2 className="text-xl font-semibold">Proposed pages</h2>
+                    <h2 className="font-serif text-2xl tracking-tight">
+                        Proposed pages
+                    </h2>
                     <p className="text-sm text-muted-foreground">
                         Open each page in Puck and save any edits. Applying this
                         proposal writes all the changes shown below to your
@@ -147,6 +145,6 @@ export default function ReviewProposal({ site, proposal, pages }: Props) {
                     {proposal.brief}
                 </p>
             </details>
-        </main>
+        </WorkspacePage>
     );
 }

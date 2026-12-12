@@ -1,11 +1,11 @@
 .editor-workspace {
     --editor-ink: #272025;
     --editor-muted: #665d63;
-    --editor-line: #e9e0e3;
-    --editor-accent: #7d3148;
-    --editor-soft: #f7edf0;
+    --editor-line: #e6d9d1;
+    --editor-accent: #702323;
+    --editor-soft: #f7eeea;
     --puck-color-interactive: var(--editor-accent);
-    --puck-color-interactive-hover: #64253a;
+    --puck-color-interactive-hover: #55202a;
     --puck-color-interactive-subtle: var(--editor-soft);
     --background: #fffdfc;
     --foreground: var(--editor-ink);
@@ -97,7 +97,7 @@
 }
 
 .editor-actions .editor-save:hover {
-    background: #64253a;
+    background: #55202a;
 }
 
 .editor-status {
@@ -111,7 +111,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     min-height: 2.75rem;
-    background: #fbf8f8;
+    background: #fbf7f3;
 }
 
 .editor-context {

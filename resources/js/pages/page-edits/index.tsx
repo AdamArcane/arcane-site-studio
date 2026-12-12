@@ -9,6 +9,8 @@ import { Label } from '@/components/ui/label';
 import { revision, show, store } from '@/routes/page-edits';
 import { edit } from '@/routes/pages';
 
+import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
+
 type Props = {
     site: SiteSummary;
     page: SavedPage;
@@ -34,20 +36,16 @@ export default function PageEdits({
     const params = { site: site.id, page: page.id };
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-8 p-5 sm:p-10">
+        <WorkspacePage compact>
             <Head title={`AI edits · ${page.title}`} />
-            <header className="space-y-3">
-                <Link
-                    href={edit(params)}
-                    className="text-sm text-muted-foreground underline"
-                >
-                    Back to editor
-                </Link>
-                <h1 className="font-serif text-4xl tracking-tight">AI edits</h1>
-                <p className="text-sm text-muted-foreground">
+            <WorkspaceHeader
+                title="AI edits"
+                back={{ href: edit(params), label: 'Back to editor' }}
+            >
+                <p className="text-sm">
                     {page.title} · Saved version {page.draft_version}
                 </p>
-            </header>
+            </WorkspaceHeader>
 
             {generationAvailable ? (
                 <Form
@@ -100,9 +98,11 @@ export default function PageEdits({
             )}
 
             <section className="space-y-3">
-                <h2 className="text-xl font-semibold">Edit requests</h2>
+                <h2 className="font-serif text-2xl tracking-tight">
+                    Edit requests
+                </h2>
                 {proposals.data.length > 0 ? (
-                    <ul className="divide-y rounded-xl border">
+                    <ul className="divide-y rounded-xl border bg-card">
                         {proposals.data.map((proposal) => (
                             <li key={proposal.id} className="space-y-1 p-4">
                                 <Link
@@ -130,9 +130,11 @@ export default function PageEdits({
             </section>
 
             <section className="space-y-3">
-                <h2 className="text-xl font-semibold">Revision history</h2>
+                <h2 className="font-serif text-2xl tracking-tight">
+                    Revision history
+                </h2>
                 {revisions.data.length > 0 ? (
-                    <ul className="divide-y rounded-xl border">
+                    <ul className="divide-y rounded-xl border bg-card">
                         {revisions.data.map((item) => (
                             <li key={item.id} className="p-4">
                                 <Link
@@ -155,6 +157,6 @@ export default function PageEdits({
                 )}
                 <Pagination {...revisions} />
             </section>
-        </main>
+        </WorkspacePage>
     );
 }
