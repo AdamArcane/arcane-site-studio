@@ -18,6 +18,7 @@ import {
     Search,
     SlidersHorizontal,
     Smartphone,
+    Sparkles,
     Tablet,
     Undo2,
 } from 'lucide-react';
@@ -39,6 +40,10 @@ type Props = {
     backUrl: string;
     backLabel: string;
     previewUrl?: string;
+    mediaUrl: string;
+    themeUrl: string;
+    aiEditsUrl?: string;
+    saveLabel?: string;
     onNavigate: () => boolean;
     onSave: () => void;
     isSaving: boolean;
@@ -67,6 +72,10 @@ export function EditorWorkspace({
     backUrl,
     backLabel,
     previewUrl,
+    mediaUrl,
+    themeUrl,
+    aiEditsUrl,
+    saveLabel = 'Save draft',
     onNavigate,
     onSave,
     isSaving,
@@ -148,7 +157,7 @@ export function EditorWorkspace({
                         className="editor-save"
                     >
                         <Check />
-                        Save draft
+                        {saveLabel}
                     </Button>
                     <Button
                         type="button"
@@ -215,6 +224,21 @@ export function EditorWorkspace({
                     ))}
                 </div>
                 <div className="editor-utilities">
+                    {aiEditsUrl && (
+                        <Button asChild variant="outline" size="sm">
+                            <Link
+                                href={aiEditsUrl}
+                                onBefore={onNavigate}
+                                aria-label="AI edits and revision history"
+                                title="AI edits and revision history"
+                            >
+                                <Sparkles />
+                                <span className="hidden sm:inline">
+                                    AI edits
+                                </span>
+                            </Link>
+                        </Button>
+                    )}
                     {previewUrl && (
                         <a
                             href={previewUrl}
@@ -320,16 +344,30 @@ export function EditorWorkspace({
                             </>
                         )}
                         {tool === 'Assets' && (
-                            <p className="editor-placeholder">
-                                Media library{' '}
-                                <span className="editor-soon">Soon</span>
-                            </p>
+                            <div className="space-y-3 p-4 text-sm">
+                                <p>
+                                    Upload images, then select them in an Image
+                                    and text section.
+                                </p>
+                                <Button asChild variant="outline" size="sm">
+                                    <Link href={mediaUrl} onBefore={onNavigate}>
+                                        Media library
+                                    </Link>
+                                </Button>
+                            </div>
                         )}
                         {tool === 'Theme' && (
-                            <p className="editor-placeholder">
-                                Site colors and fonts{' '}
-                                <span className="editor-soon">Soon</span>
-                            </p>
+                            <div className="space-y-3 p-4 text-sm">
+                                <p>
+                                    Choose the colors and fonts shared by every
+                                    page.
+                                </p>
+                                <Button asChild variant="outline" size="sm">
+                                    <Link href={themeUrl} onBefore={onNavigate}>
+                                        Edit site theme
+                                    </Link>
+                                </Button>
+                            </div>
                         )}
                         {tool === 'Languages' && (
                             <p className="editor-placeholder">

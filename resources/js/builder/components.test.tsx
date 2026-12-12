@@ -1,7 +1,7 @@
 import { Render } from '@puckeditor/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { config } from './components';
+import { builderConfig } from './components';
 import type { BuilderDocument } from './components';
 
 describe('website rendering', () => {
@@ -25,7 +25,7 @@ describe('website rendering', () => {
         };
 
         const html = renderToStaticMarkup(
-            <Render config={config} data={document} />,
+            <Render config={builderConfig()} data={document} />,
         );
 
         expect(html).toContain('&lt;script&gt;');
@@ -49,7 +49,7 @@ describe('website rendering', () => {
         const renderLink = (linkUrl: string) =>
             renderToStaticMarkup(
                 <Render
-                    config={config}
+                    config={builderConfig()}
                     data={{
                         root: { props: {} },
                         content: [
@@ -67,4 +67,49 @@ describe('website rendering', () => {
         );
         expect(renderLink('javascript:alert(1)')).not.toContain('href=');
     });
+});
+
+it('renders the shared design and resolves a managed image by id', () => {
+    const id = '019b0000-0000-7000-8000-000000000001';
+    const document: BuilderDocument = {
+        root: { props: {} },
+        content: [
+            {
+                type: 'ImageText',
+                props: {
+                    id: 'studio',
+                    heading: 'Our studio',
+                    body: null,
+                    assetId: id,
+                    alt: 'Ceramics on a shelf',
+                },
+            },
+        ],
+    };
+    const config = builderConfig({
+        siteId: 4,
+        theme: {
+            accent: '#214d42',
+            surface: '#f8efe0',
+            headingFont: 'sans',
+            bodyFont: 'serif',
+        },
+        images: [
+            {
+                id,
+                name: 'studio.webp',
+                archived: true,
+                url: `/sites/4/media/${id}`,
+            },
+        ],
+    });
+
+    const html = renderToStaticMarkup(
+        <Render config={config} data={document} />,
+    );
+
+    expect(html).toContain('--site-accent:#214d42');
+    expect(html).toContain('--site-heading-font:system-ui, sans-serif');
+    expect(html).toContain(`src="/sites/4/media/${id}"`);
+    expect(html).toContain('alt="Ceramics on a shelf"');
 });

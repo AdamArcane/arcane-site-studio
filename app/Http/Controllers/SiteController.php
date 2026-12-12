@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Site;
+use App\SiteDesign\SiteImageStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +73,9 @@ class SiteController extends Controller
     public function destroy(Site $site): RedirectResponse
     {
         Gate::authorize('delete', $site);
-        $site->delete();
+        if ($site->delete()) {
+            SiteImageStorage::purge($site->user_id, $site->id);
+        }
 
         return to_route('dashboard');
     }

@@ -1,4 +1,4 @@
-# AI page generation
+# AI drafts and edits
 
 A website owner submits a business brief from the site's proposal screen. Arcane Sites records the brief, a request ID, and the current page titles, slugs, IDs, and draft versions. A Laravel queue worker sends the brief and website name to OpenAI's Responses API and requests strict structured output. The request sets `store: false`. Existing page content and owner information stay in the app.
 
@@ -18,4 +18,10 @@ The provider contract is `App\SiteGeneration\SiteGenerator`. Tests exercise the 
 
 ## Conversational editing
 
-The next AI workflow should propose changes to the current draft with explicit permission, review, and version checks. Preserve an earlier revision before applying the proposed edit so the owner can reverse it.
+From the page editor, the owner submits an edit request against the saved draft version. The submission explains that OpenAI receives the request and the saved section data. The job uses the captured snapshot and the same Responses API configuration as site generation. The provider returns a complete ordered section list with the existing IDs for sections it retains. The server assigns IDs to new sections and validates the document against the Puck contract before making it available for review.
+
+Each request creates a private proposal with the same queue status lifecycle as site generation. A repeated request key on the same page returns the original proposal. Owners can edit the proposal in Puck and use **Save proposal** to update the reviewed document. **Apply to saved draft** requires both the current proposal version and its original draft version. Applying captures the previous draft for restoration and writes the reviewed document in one transaction.
+
+Site generation starts with Hero, Text, and Call to action. During a page edit, the provider can revise a retained Image and text section’s heading and body. The server carries its saved image reference and alternative text forward. Image IDs, descriptions, URLs, and files stay in the app. Owners can add or change images manually during Puck review.
+
+Each request starts from one saved page. Owners can follow up by applying a proposal and then requesting another change to the new draft. Edit requests update page sections. Existing page metadata stays in the website management workflow.

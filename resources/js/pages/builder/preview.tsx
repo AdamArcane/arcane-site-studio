@@ -1,20 +1,27 @@
 import { Head } from '@inertiajs/react';
 import { Render } from '@puckeditor/core';
-import { config } from '@/builder/components';
+import { builderConfig } from '@/builder/components';
 import type { BuilderDocument } from '@/builder/components';
+import { themeStyle } from '@/builder/theme';
+import type { SiteDesign } from '@/builder/theme';
 
 export default function Preview({
     page,
     document,
+    design,
 }: {
     page: { title: string };
     document: BuilderDocument;
+    design: SiteDesign;
 }) {
     return (
-        <main className="min-h-screen bg-white text-[#292325]">
+        <main
+            className="site-standalone-preview"
+            style={themeStyle(design.theme)}
+        >
             <Head title={page.title} />
             {document.content.length ? (
-                <Render config={config} data={document} />
+                <Render config={builderConfig(design)} data={document} />
             ) : (
                 <p className="p-8">This page has no sections yet.</p>
             )}

@@ -8,11 +8,17 @@ Laravel 13 serves HTTP routes, Fortify authentication, policies, and Eloquent pe
 - A user owns each website. Laravel scopes dashboard queries by owner and nested page bindings by site. The policies reject access outside that ownership boundary.
 - Puck edits an allowlisted JSON document. The draft endpoint validates the complete document and saves it with a version condition. The standalone preview uses the same component registry through Puck’s renderer.
 - Keep metadata, editing state, and saved page content distinct. Browser state can change before the next successful save. Preview always reads the persisted draft.
-
 - The AI proposal job uses the Laravel queue and a provider interface. Generation and Puck review write to the proposal. An explicit apply checks current page versions and writes the affected drafts in one database transaction.
+
+- Page edit requests use a separate queue job and share the structured OpenAI client with site generation. Each request records the saved document and its version. Page-scoped proposal and revision routes inherit verified-session authorization and resolve through the parent page.
+- Applying a page edit locks the page and proposal, checks both versions, and saves the prior document and new draft together. Restoring locks the page, checks its current version, and also snapshots the replaced document. Both operations advance the draft version so an older editor or proposal receives a conflict.
+
+- The site owns its theme. Puck and the preview renderer apply the same theme to the page root, and the Image and text section responds to the width of the rendered canvas.
+- Image bytes live on the private `site-media` disk. An owner-authorized Laravel route serves uploads with their validated image type and private cache headers. Documents refer to image IDs. Draft and proposal saves verify that each image belongs to the website.
+- Archiving removes images from new selections while keeping references usable in drafts, proposals, and revisions. The website and account deletion flows remove media from the corresponding storage directory.
 
 ## Hosting direction
 
-Deploy the first hosted app through Ploi with HTTPS, real mail delivery, MySQL backups, and a restore procedure. Use a supervised database queue worker for generation. Move to Redis when queue volume calls for it. Keep media on Laravel’s filesystem abstraction with R2 as a candidate production driver. Laravel can initially serve published snapshots. Review Cloudflare delivery after publication has a stable contract and traffic justifies it.
+Deploy the first hosted app through Ploi with HTTPS, real mail delivery, MySQL backups, and a restore procedure. Use a supervised database queue worker for generation. Move to Redis when queue volume calls for it. Back up the database and private media together. The current media disk is local, with R2 a candidate when deployment needs shared object storage. Laravel can initially serve published snapshots. Review Cloudflare delivery after publication has a stable contract and traffic justifies it.
 
 Require explicit migrations, immutable publication snapshots, and a well-defined separation between the authenticated dashboard origin and customer websites before public hosting. Carry forward the page ownership invariant if team workspaces replace user ownership.

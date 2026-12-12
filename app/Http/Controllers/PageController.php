@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Page;
 use App\Models\Site;
 use App\Rules\PuckDocument;
+use App\SiteDesign\SiteDesign;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +43,7 @@ class PageController extends Controller
             'site' => $site->only('id', 'name'),
             'page' => $page->only('id', 'title', 'slug', 'draft_version'),
             'pages' => $site->pages()->oldest('id')->get(['id', 'title', 'slug']),
+            'design' => SiteDesign::forDocument($site, $page->content, editing: true),
             'document' => PuckDocument::forEditor($page->content),
         ]);
     }
@@ -52,6 +54,7 @@ class PageController extends Controller
 
         $response = Inertia::render('builder/preview', [
             'page' => $page->only('title'),
+            'design' => SiteDesign::forDocument($site, $page->content),
             'document' => PuckDocument::forEditor($page->content),
         ])->toResponse(request());
 
@@ -80,7 +83,7 @@ class PageController extends Controller
         Gate::authorize('update', $page);
 
         $attributes = $request->validate([
-            'document' => ['required', new PuckDocument],
+            'document' => ['required', new PuckDocument($site)],
             'version' => ['required', 'integer', 'min:1'],
         ]);
 

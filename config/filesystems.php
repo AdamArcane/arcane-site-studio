@@ -38,6 +38,13 @@ return [
             'report' => false,
         ],
 
+        'site-media' => [
+            'driver' => 'local',
+            'root' => storage_path('app/site-media'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

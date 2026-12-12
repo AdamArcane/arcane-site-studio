@@ -1,7 +1,17 @@
+.site-theme {
+    container-type: inline-size;
+}
+
+.site-standalone-preview {
+    min-height: 100vh;
+    background: var(--site-surface);
+    color: var(--site-ink);
+}
+
 .site-section {
-    background: #fff;
-    color: #292325;
-    font-family: system-ui, sans-serif;
+    background: var(--site-surface, #fff);
+    color: var(--site-ink, #292325);
+    font-family: var(--site-body-font, system-ui, sans-serif);
     padding: clamp(2.5rem, 8vw, 7rem) clamp(1.5rem, 6vw, 5rem);
     overflow-wrap: anywhere;
 }
@@ -12,17 +22,21 @@
 }
 
 .site-hero {
-    background: #702323;
-    color: #fff;
+    background: var(--site-accent, #702323);
+    color: var(--site-accent-ink, #fff);
 }
 
 .site-cta {
-    background: #f5efed;
+    background: color-mix(
+        in srgb,
+        var(--site-accent, #702323) 8%,
+        var(--site-surface, #fff)
+    );
 }
 
 .site-section h1,
 .site-section h2 {
-    font-family: Georgia, serif;
+    font-family: var(--site-heading-font, Georgia, serif);
     font-weight: 400;
     line-height: 1.08;
     letter-spacing: -0.035em;
@@ -50,12 +64,46 @@
     margin-top: 1.75rem;
     padding: 0.75rem 1.25rem;
     border-radius: 0.375rem;
-    background: #702323;
-    color: #fff;
+    background: var(--site-accent, #702323);
+    color: var(--site-accent-ink, #fff);
     font-weight: 600;
     text-decoration: none;
 }
 
 a.site-button:hover {
     text-decoration: underline;
+}
+
+.site-image-text .site-section-inner {
+    display: grid;
+    align-items: center;
+    gap: clamp(1.5rem, 5cqi, 4rem);
+}
+
+.site-image-text img,
+.site-image-placeholder {
+    width: 100%;
+    border-radius: 0.5rem;
+}
+
+.site-image-text img {
+    display: block;
+    height: auto;
+    max-height: 36rem;
+    object-fit: contain;
+}
+
+.site-image-placeholder {
+    display: grid;
+    aspect-ratio: 4 / 3;
+    place-items: center;
+    border: 1px dashed currentColor;
+    padding: 1rem;
+    text-align: center;
+}
+
+@container (min-width: 42rem) {
+    .site-image-text .site-section-inner:has(img, .site-image-placeholder) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }

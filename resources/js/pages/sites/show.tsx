@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
 import * as pages from '@/routes/pages';
 import { index as proposalsIndex } from '@/routes/proposals';
+import { index as mediaIndex } from '@/routes/site-media';
+import { edit as themeEdit } from '@/routes/site-theme';
 import * as sites from '@/routes/sites';
 
 type Props = { site: SiteSummary; pages: Paginated<PageSummary> };
@@ -27,11 +29,19 @@ export default function Site({ site, pages: pageList }: Props) {
                     {site.name}
                 </h1>
             </header>
-            <Button asChild>
-                <Link href={proposalsIndex(site.id)}>
-                    Generate pages with AI
-                </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+                <Button asChild>
+                    <Link href={proposalsIndex(site.id)}>
+                        Generate pages with AI
+                    </Link>
+                </Button>
+                <Button asChild variant="outline">
+                    <Link href={themeEdit(site.id)}>Site theme</Link>
+                </Button>
+                <Button asChild variant="outline">
+                    <Link href={mediaIndex(site.id)}>Media library</Link>
+                </Button>
+            </div>
             <section className="space-y-4">
                 <h2 className="text-xl font-semibold">Pages</h2>
                 <Form

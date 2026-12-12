@@ -6,6 +6,7 @@ use App\Jobs\GenerateSiteProposal;
 use App\Models\Site;
 use App\Models\SiteProposal;
 use App\Rules\PuckDocument;
+use App\SiteDesign\SiteDesign;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -110,6 +111,7 @@ class SiteProposalController extends Controller
                 'title' => $item['title'],
                 'slug' => $item['slug'],
             ], $proposal->pages),
+            'design' => SiteDesign::forDocument($site, $page['document'], editing: true),
             'document' => PuckDocument::forEditor($page['document']),
         ]);
     }
@@ -120,7 +122,7 @@ class SiteProposalController extends Controller
         abort_unless(isset($proposal->pages[$index]), 404);
 
         $input = $request->validate([
-            'document' => ['required', new PuckDocument],
+            'document' => ['required', new PuckDocument($site)],
             'version' => ['required', 'integer', 'min:1'],
         ]);
 

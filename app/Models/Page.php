@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property array<string, mixed> $content
@@ -16,6 +17,18 @@ class Page extends Model
     public function site(): BelongsTo
     {
         return $this->belongsTo(Site::class);
+    }
+
+    /** @return HasMany<PageEditProposal, $this> */
+    public function editProposals(): HasMany
+    {
+        return $this->hasMany(PageEditProposal::class);
+    }
+
+    /** @return HasMany<PageRevision, $this> */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(PageRevision::class);
     }
 
     /** @return array<string, string> */

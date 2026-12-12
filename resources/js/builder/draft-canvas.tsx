@@ -1,8 +1,11 @@
 import { Head } from '@inertiajs/react';
 import { Puck } from '@puckeditor/core';
-import { useRef, useState } from 'react';
-import { config } from '@/builder/components';
+import { useMemo, useRef, useState } from 'react';
+import { builderConfig } from '@/builder/components';
 import type { BuilderDocument } from '@/builder/components';
+import type { SiteDesign } from '@/builder/theme';
+import { index as media } from '@/routes/site-media';
+import { edit as theme } from '@/routes/site-theme';
 import { EditorWorkspace } from './editor-workspace';
 import type { EditorPage } from './editor-workspace';
 import '@puckeditor/core/puck.css';
@@ -12,11 +15,14 @@ type Props = {
     workspaceName: string;
     pages: EditorPage[];
     initialData: BuilderDocument;
+    design: SiteDesign;
     initialVersion: number;
     saveUrl: string;
     backUrl: string;
     backLabel: string;
     previewUrl?: string;
+    aiEditsUrl?: string;
+    saveLabel?: string;
 };
 
 export function DraftCanvas({
@@ -24,12 +30,16 @@ export function DraftCanvas({
     workspaceName,
     pages,
     initialData,
+    design,
     initialVersion,
     saveUrl,
     backUrl,
     backLabel,
     previewUrl,
+    aiEditsUrl,
+    saveLabel,
 }: Props) {
+    const config = useMemo(() => builderConfig(design), [design]);
     const version = useRef(initialVersion);
     const currentData = useRef(initialData);
     const savedContent = useRef(JSON.stringify(initialData.content));
@@ -130,6 +140,10 @@ export function DraftCanvas({
                     backUrl={backUrl}
                     backLabel={backLabel}
                     previewUrl={previewUrl}
+                    aiEditsUrl={aiEditsUrl}
+                    mediaUrl={media.url(design.siteId)}
+                    themeUrl={theme.url(design.siteId)}
+                    saveLabel={saveLabel}
                     onNavigate={confirmNavigation}
                     onSave={save}
                     isSaving={isSaving}

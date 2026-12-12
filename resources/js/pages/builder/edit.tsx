@@ -1,17 +1,20 @@
 import type { BuilderDocument } from '@/builder/components';
+import type { SiteDesign } from '@/builder/theme';
 import { DraftCanvas } from '@/builder/draft-canvas';
-import type { PageSummary, SiteSummary } from '@/builder/types';
+import type { PageSummary, SavedPage, SiteSummary } from '@/builder/types';
+import { index as aiEdits } from '@/routes/page-edits';
 import { draft, edit, preview } from '@/routes/pages';
 import { show } from '@/routes/sites';
 
 type Props = {
     site: SiteSummary;
-    page: PageSummary & { draft_version: number };
+    page: SavedPage;
     document: BuilderDocument;
+    design: SiteDesign;
     pages: PageSummary[];
 };
 
-export default function Editor({ site, page, document, pages }: Props) {
+export default function Editor({ site, page, document, design, pages }: Props) {
     const params = { site: site.id, page: page.id };
 
     return (
@@ -26,11 +29,13 @@ export default function Editor({ site, page, document, pages }: Props) {
                 current: item.id === page.id,
             }))}
             initialData={document}
+            design={design}
             initialVersion={page.draft_version}
             saveUrl={draft.url(params)}
             backUrl={show.url(site.id)}
             backLabel="Website pages"
             previewUrl={preview.url(params)}
+            aiEditsUrl={aiEdits.url(params)}
         />
     );
 }

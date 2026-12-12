@@ -6,6 +6,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property array<string, string>|null $theme
+ */
 #[Fillable(['name'])]
 class Site extends Model
 {
@@ -19,5 +24,17 @@ class Site extends Model
     public function proposals(): HasMany
     {
         return $this->hasMany(SiteProposal::class);
+    }
+
+    /** @return HasMany<SiteImage, $this> */
+    public function images(): HasMany
+    {
+        return $this->hasMany(SiteImage::class);
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['theme' => 'array'];
     }
 }

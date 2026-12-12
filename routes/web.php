@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PageEditController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\SiteImageController;
 use App\Http\Controllers\SiteProposalController;
+use App\Http\Controllers\SiteThemeController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -11,11 +14,29 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('dashboard', [SiteController::class, 'index'])->name('dashboard');
     Route::resource('sites', SiteController::class)->only(['store', 'show', 'update', 'destroy']);
 
+    Route::get('sites/{site}/theme', [SiteThemeController::class, 'edit'])->name('site-theme.edit');
+    Route::put('sites/{site}/theme', [SiteThemeController::class, 'update'])->name('site-theme.update');
+    Route::get('sites/{site}/media', [SiteImageController::class, 'index'])->name('site-media.index');
+    Route::post('sites/{site}/media', [SiteImageController::class, 'store'])->name('site-media.store');
+    Route::get('sites/{site}/media/{image}', [SiteImageController::class, 'show'])->name('site-media.show');
+    Route::patch('sites/{site}/media/{image}', [SiteImageController::class, 'update'])->name('site-media.update');
+
     Route::resource('sites.pages', PageController::class)
         ->only(['store', 'edit', 'update', 'destroy'])
         ->names('pages');
     Route::put('sites/{site}/pages/{page}/draft', [PageController::class, 'saveDraft'])->name('pages.draft');
     Route::get('sites/{site}/pages/{page}/preview', [PageController::class, 'preview'])->name('pages.preview');
+
+    Route::prefix('sites/{site}/pages/{page}/ai-edits')->name('page-edits.')->group(function () {
+        Route::get('/', [PageEditController::class, 'index'])->name('index');
+        Route::post('/', [PageEditController::class, 'store'])->middleware('throttle:10,10')->name('store');
+        Route::get('proposals/{editProposal}', [PageEditController::class, 'show'])->name('show');
+        Route::get('proposals/{editProposal}/design', [PageEditController::class, 'edit'])->name('edit');
+        Route::put('proposals/{editProposal}/draft', [PageEditController::class, 'saveDraft'])->name('draft');
+        Route::post('proposals/{editProposal}/apply', [PageEditController::class, 'apply'])->name('apply');
+        Route::get('revisions/{revision}', [PageEditController::class, 'revision'])->name('revision');
+        Route::post('revisions/{revision}/restore', [PageEditController::class, 'restore'])->name('restore');
+    });
 
     Route::prefix('sites/{site}/proposals')->name('proposals.')->group(function () {
         Route::get('/', [SiteProposalController::class, 'index'])->name('index');

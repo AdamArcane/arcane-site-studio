@@ -1,6 +1,6 @@
 # Arcane Sites
 
-Arcane Sites is Arcane Tech’s website builder for small businesses. Create and manage websites, generate pages from a business brief, review the proposal in Puck, and save and preview private drafts. The app uses Laravel, React/Inertia, and Puck.
+Arcane Sites is Arcane Tech’s website builder for small businesses. Create and manage websites, generate pages from a business brief, review proposals in Puck, request AI edits to saved pages, and preview private drafts. The app uses Laravel, React/Inertia, and Puck.
 
 ## Local setup
 
@@ -32,6 +32,18 @@ php artisan queue:work --timeout=75
 ```
 
 Open a website and select **Generate pages with AI**. Write a business brief, submit it, then use **Review in Puck** to edit and save each proposed page. The review lists which drafts will be replaced and which pages will be added. **Apply proposed pages** saves the changes to the website's drafts. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
+
+## Request an AI edit
+
+Open a page in the editor and select **AI edits**. Enter a request such as “Shorten the headline and make the call to action clearer.” The request uses the saved draft. Open **Review in Puck**, save any adjustments with **Save proposal**, then return to the review screen and select **Apply to saved draft**. **Revision history** lets you preview and restore the prior draft. This uses the same OpenAI configuration and queue worker as website proposals.
+
+## Customize the theme and add an image
+
+Open a website and select **Site theme**. Choose a brand color, page background, and fonts, then save. The editor and saved previews use the same theme across the website.
+
+Open **Media library**, choose a JPEG, PNG, or WebP up to 5 MB, and upload it. In the page editor, add **Image and text**, select the upload under **Library image**, and enter a description if the image conveys information. Save the draft and open its preview to check the layout. You can reuse an image on any page of the website. Archiving hides the image from new selections and keeps existing sections working.
+
+Set PHP and your web server to accept a 5 MB file plus multipart request overhead. Back up the private media directory at `storage/app/site-media` alongside the database in hosted environments.
 
 ## Checks
 

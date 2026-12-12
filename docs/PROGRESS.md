@@ -2,8 +2,13 @@
 
 ## 2026-12-11
 
-- Both draft editors now share an Arcane Sites workspace with page search, layer and block panels, a section inspector, responsive viewports, in-editor preview, and undo and redo. Compact screens support tap-to-add sections and switch between the canvas and panels.
-- Export, publishing, the media library, themes, translations, and advanced inspector controls are labeled placeholders.
+- The draft editors share an Arcane Sites workspace with page search, layer and block panels, a section inspector, responsive viewports, in-editor preview, and undo and redo. Compact screens support tap-to-add sections and switch between the canvas and panels.
+- Export, publishing, translations, and advanced inspector controls are labeled placeholders.
+- Added AI edit requests for individual saved pages. Owners can review and adjust proposals in Puck, apply against the original draft version, and preview and restore prior revisions.
+- Verified the production build and the full check command, including 55 Pest tests on SQLite and 2 Vitest tests. A mobile Chromium smoke test with a fake provider covered requesting an edit, saving the proposal in Puck, applying it, and restoring the earlier draft.
+- Added shared site colors and typography, a private media library with upload and archive controls, and a responsive Image and text section in Puck. Existing references continue to render when an image is archived.
+- Verified the production build and the full check command, including 61 Pest tests on SQLite and 3 Vitest tests. A Chromium smoke test covered theme editing, uploading and selecting an image in Puck, phone and desktop layout in Puck and private preview, and previewing the draft after archiving its image.
+- Next increment is publishing approved snapshots to hosted subdomains, with unpublish and rollback.
 
 ## 2026-12-10
 
@@ -13,4 +18,3 @@
 - Verified the production asset build, 45 Pest tests on MariaDB, 2 Vitest tests, and the PHP and TypeScript checks. A local Chromium smoke test covered registration, email verification, site creation, keyboard saving after a Puck edit, mobile preview, and guest access to the preview redirecting to login.
 - Added business briefs, queued OpenAI generation, proposal history, per-page Puck review, and explicit transactional apply. The review identifies matching drafts and new pages. Applying an outdated proposal leaves existing drafts unchanged.
 - Added tests for queue idempotency, tenant isolation, stale approvals, atomic apply, invalid provider output, and the Responses API contract. The production build, 51 Pest tests, and 2 Vitest tests passed. Chromium verified brief submission, queued generation, Puck editing, approval, and the applied preview using a fake provider.
-- Next increment is conversational editing proposals tied to saved draft versions, with revision history before apply.
