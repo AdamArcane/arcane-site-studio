@@ -15,7 +15,10 @@ type Props = {
         live_publication_id: number | null;
         publication_version: number;
     };
-    pages: SavedPage[];
+    pages: (SavedPage & {
+        seo_title: string | null;
+        seo_description: string | null;
+    })[];
     domain: string | null;
     publicUrl: string | null;
     source: string;
@@ -121,6 +124,20 @@ export default function Publishing({
                                         /{page.slug} · Draft version{' '}
                                         {page.draft_version}
                                     </p>
+                                    {(page.seo_title ||
+                                        page.seo_description) && (
+                                        <div className="mt-2 text-sm wrap-anywhere">
+                                            <p>
+                                                {page.seo_title ??
+                                                    `${page.title} · ${site.name}`}
+                                            </p>
+                                            {page.seo_description && (
+                                                <p className="text-muted-foreground">
+                                                    {page.seo_description}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                                 <Button asChild variant="outline" size="sm">
                                     <a

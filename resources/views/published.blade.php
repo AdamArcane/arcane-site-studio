@@ -4,6 +4,10 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{{ $title }}</title>
+        @if ($description !== null)
+            <meta name="description" content="{{ $description }}">
+        @endif
+        <link rel="canonical" href="{{ $canonical }}">
         @viteReactRefresh
         @vite('resources/js/published.tsx')
     </head>

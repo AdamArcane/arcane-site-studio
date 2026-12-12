@@ -1,10 +1,10 @@
 # Data model
 
-| Table   | Current fields and constraints                                                                                                                      |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users` | Laravel authentication identity, unique email, verification timestamp, and credentials.                                                             |
-| `sites` | Numeric ID, required owner `user_id`, name, optional JSON theme, and timestamps. Deleting the owner removes their sites.                            |
-| `pages` | Numeric ID, required parent `site_id`, title, per-site unique slug, JSON content, draft version, and timestamps. Deleting a site removes its pages. |
+| Table   | Current fields and constraints                                                                                                                                                             |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `users` | Laravel authentication identity, unique email, verification timestamp, and credentials.                                                                                                    |
+| `sites` | Numeric ID, required owner `user_id`, name, optional JSON theme, and timestamps. Deleting the owner removes their sites.                                                                   |
+| `pages` | Numeric ID, required parent `site_id`, title, per-site unique slug, JSON content, optional search title and description, draft version, and timestamps. Deleting a site removes its pages. |
 
 `site_proposals` belongs to a site. It stores the brief, job status, per-site unique request ID, source page identities and draft versions, proposed page documents, and an optimistic review version. Deleting a site removes its proposals.
 
@@ -22,7 +22,7 @@ Site creation writes both a site and its initial Home page in one transaction. P
 
 Content currently uses a flat Puck document with a root object and an ordered list of sections. Persisted component identifiers and field keys are compatibility boundaries. Add a document version and migration before introducing breaking schema changes.
 
-`site_publications` belongs to a site. An immutable JSON snapshot stores the site name, theme, homepage slug, ordered page titles, slugs and documents, and an image manifest keyed by UUID. Image bytes remain in the private media disk and are immutable for the lifetime of the site.
+`site_publications` belongs to a site. An immutable JSON snapshot stores the site name, theme, homepage slug, ordered page titles, slugs, search metadata, and documents, and an image manifest keyed by UUID. Image bytes remain in the private media disk and are immutable for the lifetime of the site.
 
 A site reserves its unique `public_subdomain` on first publish. `live_publication_id` identifies the active snapshot within the site's own publications. A null live pointer takes public routes offline and retains the subdomain reservation and publication history. The owner-side operations update this pointer under a site lock and increment `publication_version`. Site deletion cascades to snapshots.
 

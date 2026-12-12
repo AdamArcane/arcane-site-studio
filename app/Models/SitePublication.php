@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * @phpstan-type PublishedPage array{title: string, slug: string, document: array<string, mixed>}
+ * @phpstan-type PublishedPage array{title: string, slug: string, seo_title?: string|null, seo_description?: string|null, document: array<string, mixed>}
  * @phpstan-type Snapshot array{name: string, theme: array<string, string>, homepage: string, pages: list<PublishedPage>, images: array<string, string>}
  *
  * @property int $id

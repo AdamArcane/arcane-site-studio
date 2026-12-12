@@ -19,14 +19,14 @@ class PublishedSiteController extends Controller
     {
         [, $publication] = $this->active($request, $subdomain);
 
-        return $this->render($publication, $publication->snapshot['homepage']);
+        return $this->render($publication, $publication->snapshot['homepage'], $subdomain);
     }
 
     public function page(Request $request, string $subdomain, string $slug): Response
     {
         [, $publication] = $this->active($request, $subdomain);
 
-        return $this->render($publication, $slug);
+        return $this->render($publication, $slug, $subdomain);
     }
 
     public function image(Request $request, string $subdomain, string $image): StreamedResponse
@@ -59,7 +59,7 @@ class PublishedSiteController extends Controller
         return [$site, $publication];
     }
 
-    private function render(SitePublication $publication, string $slug): Response
+    private function render(SitePublication $publication, string $slug, string $subdomain): Response
     {
         $snapshot = $publication->snapshot;
         $pages = collect($snapshot['pages']);
@@ -72,7 +72,9 @@ class PublishedSiteController extends Controller
         ], SiteDesign::imageIds($page['document']));
 
         return response()->view('published', [
-            'title' => "{$page['title']} · {$snapshot['name']}",
+            'title' => $page['seo_title'] ?? "{$page['title']} · {$snapshot['name']}",
+            'description' => $page['seo_description'] ?? null,
+            'canonical' => PublishingHost::url($subdomain).($slug === $snapshot['homepage'] ? '' : $slug),
             'payload' => [
                 'name' => $snapshot['name'],
                 'navigation' => $pages->map(fn (array $item) => [

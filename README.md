@@ -49,7 +49,7 @@ Set PHP and your web server to accept a 5 MB file plus multipart request overhea
 
 Set `PUBLISHING_DOMAIN` to a dedicated hostname such as `sites.localhost` for local development. Open the website, select **Publishing**, and preview the saved pages. Choose the subdomain and homepage, then select **Publish website**. With the example local ports and domain, a site called `studio-north` opens at `http://studio-north.sites.localhost:8000/`.
 
-Publishing captures the saved pages, site theme, and the images they reference. Save and publish a new version when you want draft edits to go live. **Restore publication** makes an earlier snapshot live, and **Unpublish** takes the public pages and images offline. Both actions leave drafts available in the editor.
+In **Page settings**, you can set an optional search title and description. The publishing screen shows the saved search metadata before approval. Publishing captures the saved pages, search metadata, site theme, and the images they reference. Save and publish a new version when you want draft edits to go live. **Restore publication** makes an earlier snapshot live, and **Unpublish** takes the public pages and images offline. Both actions leave drafts available in the editor.
 
 For hosting, point wildcard DNS and TLS for the publishing domain at Laravel's public document root. Preserve the requested hostname and serve the compiled `/build` assets on customer hosts. Use a dashboard `APP_URL` outside the publishing domain and host-only session cookies. Public links use the scheme and port from `APP_URL`. Refresh Laravel's config and route caches after changing the publishing domain. Run the database migrations before enabling publishing.
 

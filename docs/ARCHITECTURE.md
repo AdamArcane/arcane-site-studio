@@ -23,6 +23,8 @@ Laravel 13 serves HTTP routes, Fortify authentication, policies, and Eloquent pe
 - The public routes run without the dashboard's web middleware or Inertia session sharing. Customer hosts are under the configured publishing domain. A route-match guard rejects dashboard routes on those hosts. A separate Blade and React entry renders snapshots using the same component registry and theme styles as private previews.
 - Public images are authorized by the active snapshot's manifest and streamed from the private disk. Reference IDs resolve to the original immutable uploads. Public page and image responses use `no-store` so follow-up requests reflect unpublish and rollback. Unpublish clears the live pointer. Rollback moves it to a saved publication.
 
+- The publication fingerprint includes search metadata. The customer HTML head uses the active snapshot for the title and description and generates the canonical URL from the configured customer host and snapshot homepage. Earlier snapshots use their saved page and site names if they lack search metadata.
+
 ## Hosting direction
 
 Deploy the first hosted app through Ploi with HTTPS, real mail delivery, MySQL backups, and a restore procedure. Use a supervised database queue worker for generation. Move to Redis when queue volume calls for it. Back up the database and private media together. The current media disk is local, with R2 a candidate when deployment needs shared object storage. Laravel serves published snapshots. Review Cloudflare delivery when traffic justifies it, while preserving unpublish and rollback behavior.

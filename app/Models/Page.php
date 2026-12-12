@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property array<string, mixed> $content
+ * @property string|null $seo_title
+ * @property string|null $seo_description
  */
-#[Fillable(['title', 'slug', 'content'])]
+#[Fillable(['title', 'slug', 'content', 'seo_title', 'seo_description'])]
 class Page extends Model
 {
     /** @return BelongsTo<Site, $this> */

@@ -21,7 +21,7 @@ class SiteSnapshot
         return hash('sha256', json_encode([
             $site->name,
             $site->theme ?? SiteDesign::DEFAULT_THEME,
-            $pages->map(fn (Page $page) => $page->only('id', 'slug', 'title', 'draft_version'))->all(),
+            $pages->map(fn (Page $page) => $page->only('id', 'slug', 'title', 'draft_version', 'seo_title', 'seo_description'))->all(),
         ], JSON_THROW_ON_ERROR));
     }
 
@@ -56,6 +56,8 @@ class SiteSnapshot
             'pages' => array_values($pages->map(fn (Page $page) => [
                 'title' => $page->title,
                 'slug' => $page->slug,
+                'seo_title' => $page->seo_title,
+                'seo_description' => $page->seo_description,
                 'document' => PuckDocument::forEditor($page->content),
             ])->all()),
             'images' => $images->pluck('mime_type', 'id')->all(),

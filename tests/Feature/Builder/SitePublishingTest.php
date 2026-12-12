@@ -3,6 +3,7 @@
 use App\Models\Page;
 use App\Models\Site;
 use App\Models\User;
+use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use App\SiteDesign\SiteImageStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -194,4 +195,33 @@ it('fails closed when hosting is unavailable and when a referenced image is miss
     $this->post(publishingDashboardUrl('publications.store', $this->site), publicationInput($this->site, $this->home))
         ->assertSessionHasErrors('publication');
     expect($this->site->publications()->exists())->toBeFalse();
+});
+
+it('publishes and rolls back search metadata while keeping later edits private', function () {
+    $settings = publishingDashboardUrl('pages.update', [$this->site, $this->home]);
+    $publish = publishingDashboardUrl('publications.store', $this->site);
+    $fields = ['title' => 'Home', 'slug' => 'home'];
+    $stale = publicationInput($this->site, $this->home);
+    $this->put($settings, [...$fields, 'seo_title' => 'Ceramics & Workshops', 'seo_description' => 'Learn with "Studio North".'])
+        ->assertRedirect();
+    $this->putJson($settings, [...$fields, 'seo_title' => str_repeat('x', 121)])
+        ->assertUnprocessable()->assertJsonValidationErrors('seo_title');
+
+    $this->post($publish, $stale)->assertSessionHasErrors('source');
+    $this->post($publish, publicationInput($this->site, $this->home))->assertRedirect();
+    $previous = $this->site->publications()->sole();
+    $this->get($this->publicRoot.'/home')->assertOk()
+        ->assertSee('<title>Ceramics &amp; Workshops</title>', false)
+        ->assertSee('name="description" content="Learn with &quot;Studio North&quot;."', false)
+        ->assertSee('href="'.PublishingHost::url('studio-north').'"', false);
+
+    $this->put($settings, [...$fields, 'seo_title' => '', 'seo_description' => ''])->assertRedirect();
+    $this->get($this->publicRoot.'/')->assertSee('Ceramics &amp; Workshops', false);
+    $this->post($publish, publicationInput($this->site, $this->home))->assertRedirect();
+    $this->get($this->publicRoot.'/')->assertSee('<title>Home · Studio North</title>', false)->assertDontSee('name="description"', false);
+    $this->post(publishingDashboardUrl('publications.restore', [$this->site, $previous]), ['version' => 2])->assertRedirect();
+    $this->get($this->publicRoot.'/')->assertSee('Ceramics &amp; Workshops', false);
+
+    $this->actingAs(User::factory()->create());
+    $this->putJson($settings, [...$fields, 'seo_title' => 'Other account'])->assertNotFound();
 });

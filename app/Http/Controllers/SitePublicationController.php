@@ -20,7 +20,7 @@ class SitePublicationController extends Controller
     public function index(Site $site): Response
     {
         Gate::authorize('view', $site);
-        $pages = $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'draft_version']);
+        $pages = $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description']);
         $live = $site->publications()->find($site->live_publication_id);
 
         return Inertia::render('sites/publishing', [

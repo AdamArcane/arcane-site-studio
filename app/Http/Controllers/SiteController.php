@@ -58,7 +58,7 @@ class SiteController extends Controller
 
         return Inertia::render('sites/show', [
             'site' => $site->only('id', 'name'),
-            'pages' => $site->pages()->select(['id', 'title', 'slug'])->oldest('id')->paginate(24),
+            'pages' => $site->pages()->select(['id', 'title', 'slug', 'seo_title', 'seo_description'])->oldest('id')->paginate(24),
         ]);
     }
 

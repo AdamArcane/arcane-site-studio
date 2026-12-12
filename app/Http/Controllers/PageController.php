@@ -121,6 +121,8 @@ class PageController extends Controller
         return $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'slug' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug],
+            'seo_title' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'seo_description' => ['sometimes', 'nullable', 'string', 'max:320'],
         ]);
     }
 }

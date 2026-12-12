@@ -13,7 +13,15 @@ import { index as mediaIndex } from '@/routes/site-media';
 import { edit as themeEdit } from '@/routes/site-theme';
 import * as sites from '@/routes/sites';
 
-type Props = { site: SiteSummary; pages: Paginated<PageSummary> };
+type Props = {
+    site: SiteSummary;
+    pages: Paginated<
+        PageSummary & {
+            seo_title: string | null;
+            seo_description: string | null;
+        }
+    >;
+};
 
 export default function Site({ site, pages: pageList }: Props) {
     return (
@@ -164,6 +172,44 @@ export default function Site({ site, pages: pageList }: Props) {
                                                 />
                                                 <InputError
                                                     message={errors.slug}
+                                                />
+                                                <Label
+                                                    htmlFor={`seo-title-${page.id}`}
+                                                >
+                                                    Search title
+                                                </Label>
+                                                <Input
+                                                    id={`seo-title-${page.id}`}
+                                                    name="seo_title"
+                                                    defaultValue={
+                                                        page.seo_title ?? ''
+                                                    }
+                                                    placeholder={`${page.title} · ${site.name}`}
+                                                    maxLength={120}
+                                                />
+                                                <InputError
+                                                    message={errors.seo_title}
+                                                />
+                                                <Label
+                                                    htmlFor={`seo-description-${page.id}`}
+                                                >
+                                                    Search description
+                                                </Label>
+                                                <textarea
+                                                    id={`seo-description-${page.id}`}
+                                                    name="seo_description"
+                                                    defaultValue={
+                                                        page.seo_description ??
+                                                        ''
+                                                    }
+                                                    maxLength={320}
+                                                    rows={3}
+                                                    className="rounded-md border bg-background p-2"
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors.seo_description
+                                                    }
                                                 />
                                                 <Button
                                                     className="w-fit"

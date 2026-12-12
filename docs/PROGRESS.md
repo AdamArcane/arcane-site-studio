@@ -10,7 +10,8 @@
 - Verified the production build and the full check command, including 61 Pest tests on SQLite and 3 Vitest tests. A Chromium smoke test covered theme editing, uploading and selecting an image in Puck, phone and desktop layout in Puck and private preview, and previewing the draft after archiving its image.
 - Added publishing to hosted subdomains with owner approval, homepage selection, immutable snapshots, unpublish, and rollback. Public pages and referenced images use the separate customer host.
 - Verified the production build and full check command with 66 Pest tests on SQLite and 3 Vitest tests. The 5 publishing feature tests also passed with cached routes and on MariaDB. Chromium verified guest navigation and image access, draft isolation, republishing, rollback, and unpublishing across separate local hosts.
-- Next increment is site features, starting with SEO settings for published pages, then contact forms and expanded revision browsing.
+- Added per-page search titles and descriptions, publishing review, and canonical URLs. Search metadata follows the approved snapshot and rolls back with it. The production build and full check command passed with 67 Pest tests and 3 Vitest tests.
+- Next are contact forms and expanded revision browsing.
 
 ## 2026-12-10
 
