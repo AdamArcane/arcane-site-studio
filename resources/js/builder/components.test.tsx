@@ -87,7 +87,6 @@ it('renders the shared design and resolves a managed image by id', () => {
         ],
     };
     const config = builderConfig({
-        siteId: 4,
         theme: {
             accent: '#214d42',
             surface: '#f8efe0',

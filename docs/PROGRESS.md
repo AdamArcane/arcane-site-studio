@@ -3,12 +3,14 @@
 ## 2026-12-11
 
 - The draft editors share an Arcane Sites workspace with page search, layer and block panels, a section inspector, responsive viewports, in-editor preview, and undo and redo. Compact screens support tap-to-add sections and switch between the canvas and panels.
-- Export, publishing, translations, and advanced inspector controls are labeled placeholders.
+- Export, translations, and advanced inspector controls are labeled placeholders.
 - Added AI edit requests for individual saved pages. Owners can review and adjust proposals in Puck, apply against the original draft version, and preview and restore prior revisions.
 - Verified the production build and the full check command, including 55 Pest tests on SQLite and 2 Vitest tests. A mobile Chromium smoke test with a fake provider covered requesting an edit, saving the proposal in Puck, applying it, and restoring the earlier draft.
 - Added shared site colors and typography, a private media library with upload and archive controls, and a responsive Image and text section in Puck. Existing references continue to render when an image is archived.
 - Verified the production build and the full check command, including 61 Pest tests on SQLite and 3 Vitest tests. A Chromium smoke test covered theme editing, uploading and selecting an image in Puck, phone and desktop layout in Puck and private preview, and previewing the draft after archiving its image.
-- Next increment is publishing approved snapshots to hosted subdomains, with unpublish and rollback.
+- Added publishing to hosted subdomains with owner approval, homepage selection, immutable snapshots, unpublish, and rollback. Public pages and referenced images use the separate customer host.
+- Verified the production build and full check command with 66 Pest tests on SQLite and 3 Vitest tests. The 5 publishing feature tests also passed with cached routes and on MariaDB. Chromium verified guest navigation and image access, draft isolation, republishing, rollback, and unpublishing across separate local hosts.
+- Next increment is site features, starting with SEO settings for published pages, then contact forms and expanded revision browsing.
 
 ## 2026-12-10
 

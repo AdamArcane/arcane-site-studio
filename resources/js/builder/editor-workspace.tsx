@@ -42,6 +42,7 @@ type Props = {
     previewUrl?: string;
     mediaUrl: string;
     themeUrl: string;
+    publishingUrl: string;
     aiEditsUrl?: string;
     saveLabel?: string;
     onNavigate: () => boolean;
@@ -74,6 +75,7 @@ export function EditorWorkspace({
     previewUrl,
     mediaUrl,
     themeUrl,
+    publishingUrl,
     aiEditsUrl,
     saveLabel = 'Save draft',
     onNavigate,
@@ -171,15 +173,15 @@ export function EditorWorkspace({
                         Export <span className="editor-soon">Soon</span>
                     </Button>
                     <Button
-                        type="button"
+                        asChild
                         size="sm"
                         variant="outline"
                         className="editor-publish"
-                        disabled
-                        title="Publishing is coming later"
                     >
-                        <CloudUpload />
-                        Publish <span className="editor-soon">Soon</span>
+                        <Link href={publishingUrl} onBefore={onNavigate}>
+                            <CloudUpload />
+                            Publishing
+                        </Link>
                     </Button>
                 </div>
             </header>

@@ -80,7 +80,7 @@ it('streams owner images and keeps archived references usable in saved previews'
     $imageParams = [$this->site, $image];
     $pageParams = [$this->site, $this->home];
 
-    Storage::disk('site-media')->assertExists(SiteImageStorage::path($this->site, $image));
+    Storage::disk('site-media')->assertExists(SiteImageStorage::path($this->site, $image->id));
     $response = $this->get(route('site-media.show', $imageParams))
         ->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
     expect($response->headers->get('Cache-Control'))->toContain('private', 'no-store');
@@ -103,7 +103,7 @@ it('streams owner images and keeps archived references usable in saved previews'
     $this->patch(route('site-media.update', $imageParams), ['archived' => false])->assertRedirect();
     expect($image->refresh()->archived_at)->toBeNull();
     $this->delete(route('sites.destroy', $this->site))->assertRedirect(route('dashboard'));
-    Storage::disk('site-media')->assertMissing(SiteImageStorage::path($this->site, $image));
+    Storage::disk('site-media')->assertMissing(SiteImageStorage::path($this->site, $image->id));
 });
 
 it('rejects unsupported files and prevents accounts or sibling sites from reaching media and theme routes', function () {
@@ -169,12 +169,12 @@ it('checks image ownership for normal saves and both proposal editors', function
 it('removes the deleted account’s media without touching another owner’s files', function () {
     uploadSitePhoto();
     $image = $this->site->images()->sole();
-    $ownPath = SiteImageStorage::path($this->site, $image);
+    $ownPath = SiteImageStorage::path($this->site, $image->id);
 
     $other = User::factory()->create();
     $otherSite = $other->sites()->create(['name' => 'Another site']);
     $otherImage = $otherSite->images()->create(['name' => 'other.png', 'mime_type' => 'image/png']);
-    $otherPath = SiteImageStorage::path($otherSite, $otherImage);
+    $otherPath = SiteImageStorage::path($otherSite, $otherImage->id);
     Storage::disk('site-media')->put($otherPath, 'other bytes');
 
     $this->delete(route('profile.destroy'), ['password' => 'password'])->assertRedirect('/');

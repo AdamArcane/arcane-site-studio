@@ -1,0 +1,197 @@
+<?php
+
+use App\Models\Page;
+use App\Models\Site;
+use App\Models\User;
+use App\Publishing\SiteSnapshot;
+use App\SiteDesign\SiteImageStorage;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Storage::fake('site-media');
+    $this->owner = User::factory()->create();
+    $this->actingAs($this->owner)->post(route('sites.store'), ['name' => 'Studio North']);
+    $this->site = $this->owner->sites()->sole();
+    $this->home = $this->site->pages()->sole();
+    $this->publicRoot = 'http://studio-north.sites.example.test';
+});
+
+function publishingDashboardUrl(string $name, Site|array $parameters): string
+{
+    return rtrim((string) config('app.url'), '/').route($name, $parameters, absolute: false);
+}
+
+function publicationInput(Site $site, Page $homepage, string $label = 'studio-north'): array
+{
+    $site->refresh();
+
+    return [
+        'subdomain' => $label,
+        'homepage' => $homepage->id,
+        'source' => SiteSnapshot::fingerprint($site, $site->pages()->oldest('id')->get()),
+        'version' => $site->publication_version,
+    ];
+}
+
+function addPublishedPage(Site $site, string $title, string $slug): Page
+{
+    return $site->pages()->create([
+        'title' => $title,
+        'slug' => $slug,
+        'content' => ['root' => [], 'content' => [[
+            'type' => 'Text',
+            'props' => ['id' => $slug, 'heading' => $title, 'body' => null],
+        ]]],
+    ]);
+}
+
+it('publishes an approved theme and homepage and leaves all later draft edits private', function () {
+    $about = addPublishedPage($this->site, 'Our studio', 'about');
+    $form = publishingDashboardUrl('publications.index', $this->site);
+    $publish = publishingDashboardUrl('publications.store', $this->site);
+    $this->get($form)->assertInertia(fn (Assert $view) => $view
+        ->component('sites/publishing')
+        ->where('domain', 'sites.example.test')
+        ->where('site.live_publication_id', null)
+        ->where('pages.1.id', $about->id));
+
+    $this->site->theme = ['accent' => '#214d42', 'surface' => '#f8efe0', 'headingFont' => 'sans', 'bodyFont' => 'serif'];
+    $this->site->save();
+    $this->post($publish, publicationInput($this->site, $about))->assertRedirect($form);
+
+    $this->putJson(publishingDashboardUrl('pages.draft', [$this->site, $about]), [
+        'version' => 1,
+        'document' => ['root' => [], 'content' => [[
+            'type' => 'Text',
+            'props' => ['id' => 'about', 'heading' => 'Unpublished changes', 'body' => null],
+        ]]],
+    ])->assertOk();
+    $this->put(publishingDashboardUrl('pages.update', [$this->site, $about]), ['title' => 'Renamed draft', 'slug' => 'renamed'])->assertRedirect();
+    addPublishedPage($this->site, 'Private page', 'private-page');
+    $this->site->theme = null;
+    $this->site->name = 'Private website name';
+    $this->site->save();
+
+    auth()->logout();
+    $response = $this->get($this->publicRoot.'/')
+        ->assertOk()->assertViewIs('published')->assertHeaderMissing('Set-Cookie');
+    expect($response->headers->get('Cache-Control'))->toContain('no-store');
+    $payload = $response->viewData('payload');
+    expect($payload['name'])->toBe('Studio North')
+        ->and($payload['document']['content'][0]['props']['heading'])->toBe('Our studio')
+        ->and($payload['navigation'][1])->toBe(['title' => 'Our studio', 'url' => '/', 'current' => true])
+        ->and($payload['design']['theme']['accent'])->toBe('#214d42')
+        ->and($payload)->not->toHaveKey('auth');
+
+    $this->get($this->publicRoot.'/home')->assertOk();
+    $this->get($this->publicRoot.'/renamed')->assertNotFound();
+    $this->get($this->publicRoot.'/private-page')->assertNotFound();
+    $this->get('http://unknown.sites.example.test/')->assertNotFound();
+});
+
+it('restores earlier snapshots without modifying drafts and takes public pages and assets offline', function () {
+    $image = $this->site->images()->create(['name' => 'studio.png', 'mime_type' => 'image/png']);
+    $private = $this->site->images()->create(['name' => 'private.png', 'mime_type' => 'image/png']);
+    Storage::disk('site-media')->put(SiteImageStorage::path($this->site, $image->id), 'published bytes');
+    Storage::disk('site-media')->put(SiteImageStorage::path($this->site, $private->id), 'private bytes');
+
+    $homeDocument = ['root' => [], 'content' => [[
+        'type' => 'ImageText',
+        'props' => [
+            'id' => 'studio-image', 'heading' => 'Our original studio', 'body' => null,
+            'assetId' => $image->id, 'alt' => 'Studio',
+        ],
+    ]]];
+    $this->home->update(['content' => $homeDocument]);
+    $this->post(publishingDashboardUrl('publications.store', $this->site), publicationInput($this->site, $this->home))->assertRedirect();
+    $original = $this->site->publications()->sole();
+
+    $imgUrl = $this->publicRoot.'/_media/'.$image->id;
+    $this->get($imgUrl)->assertOk()->assertHeader('Content-Type', 'image/png')->assertStreamedContent('published bytes');
+    $this->get($this->publicRoot.'/_media/'.$private->id)->assertNotFound();
+
+    $newHome = addPublishedPage($this->site, 'A second homepage', 'new-home');
+    $this->delete(publishingDashboardUrl('pages.destroy', [$this->site, $this->home]))->assertRedirect();
+    $this->post(publishingDashboardUrl('publications.store', $this->site), publicationInput($this->site, $newHome))->assertRedirect();
+    $this->get($this->publicRoot.'/')->assertSee('A second homepage');
+    $this->get($imgUrl)->assertNotFound();
+
+    $this->post(publishingDashboardUrl('publications.restore', [$this->site, $original]), ['version' => 1])
+        ->assertSessionHasErrors('version');
+    $this->post(publishingDashboardUrl('publications.restore', [$this->site, $original]), ['version' => 2])
+        ->assertRedirect(publishingDashboardUrl('publications.index', $this->site));
+    $this->get($this->publicRoot.'/')->assertSee('Our original studio');
+    $this->get($imgUrl)->assertOk();
+    expect($this->site->pages()->sole()->id)->toBe($newHome->id)
+        ->and($this->site->publications()->count())->toBe(2);
+
+    $this->delete(publishingDashboardUrl('publications.destroy', $this->site), ['version' => 3])->assertRedirect();
+    $this->get($this->publicRoot.'/')->assertNotFound();
+    $this->get($imgUrl)->assertNotFound();
+    expect($this->site->refresh()->public_subdomain)->toBe('studio-north')
+        ->and($this->site->live_publication_id)->toBeNull();
+});
+
+it('rejects stale reviews, invalid homepages and conflicting subdomains', function () {
+    $stale = publicationInput($this->site, $this->home);
+    $this->put(publishingDashboardUrl('pages.update', [$this->site, $this->home]), ['title' => 'Review this first', 'slug' => 'home'])
+        ->assertRedirect();
+
+    $endpoint = publishingDashboardUrl('publications.store', $this->site);
+    $this->post($endpoint, $stale)->assertSessionHasErrors('source');
+    $this->post($endpoint, [...publicationInput($this->site, $this->home), 'homepage' => 999])
+        ->assertSessionHasErrors('homepage');
+    $this->post($endpoint, [...publicationInput($this->site, $this->home), 'subdomain' => 'foo.bar'])
+        ->assertSessionHasErrors('subdomain');
+    expect($this->site->publications()->exists())->toBeFalse();
+    $this->post($endpoint, publicationInput($this->site, $this->home))->assertRedirect();
+
+    $other = $this->owner->sites()->create(['name' => 'Another studio']);
+    $otherHome = addPublishedPage($other, 'Workshop', 'workshop');
+    $this->post(publishingDashboardUrl('publications.store', $other), publicationInput($other, $otherHome))
+        ->assertSessionHasErrors('subdomain');
+    expect($other->refresh()->live_publication_id)->toBeNull()->and($other->publications()->exists())->toBeFalse();
+});
+
+it('protects publishing actions and prevents dashboard routes from running on customer hosts', function () {
+    $this->post(publishingDashboardUrl('publications.store', $this->site), publicationInput($this->site, $this->home))->assertRedirect();
+    $publication = $this->site->publications()->sole();
+    $sibling = $this->owner->sites()->create(['name' => 'Sibling']);
+    $this->post(publishingDashboardUrl('publications.restore', [$sibling, $publication]), ['version' => 0])->assertNotFound();
+
+    foreach (['/login', '/dashboard', '/up', "/sites/{$this->site->id}/publishing"] as $path) {
+        $this->get($this->publicRoot.$path)->assertNotFound();
+    }
+    $this->get('http://sites.example.test/login')->assertNotFound();
+    $this->get('http://nested.studio-north.sites.example.test/login')->assertNotFound();
+    $this->post($this->publicRoot."/sites/{$this->site->id}/publishing")->assertNotFound();
+
+    $this->actingAs(User::factory()->create());
+    foreach ([
+        ['GET', 'publications.index', [$this->site]],
+        ['POST', 'publications.store', [$this->site]],
+        ['DELETE', 'publications.destroy', [$this->site]],
+        ['POST', 'publications.restore', [$this->site, $publication]],
+    ] as [$method, $route, $params]) {
+        $this->json($method, publishingDashboardUrl($route, $params))->assertNotFound();
+    }
+});
+
+it('fails closed when hosting is unavailable and when a referenced image is missing', function () {
+    $image = $this->site->images()->create(['name' => 'missing.png', 'mime_type' => 'image/png']);
+    $this->home->update(['content' => ['root' => [], 'content' => [[
+        'type' => 'ImageText',
+        'props' => ['id' => 'hero', 'heading' => 'Studio', 'body' => null, 'assetId' => $image->id, 'alt' => null],
+    ]]]]);
+    $this->post(publishingDashboardUrl('publications.store', $this->site), publicationInput($this->site, $this->home))
+        ->assertSessionHasErrors('source');
+
+    config(['publishing.domain' => parse_url(config('app.url'), PHP_URL_HOST)]);
+    $this->post(publishingDashboardUrl('publications.store', $this->site), publicationInput($this->site, $this->home))
+        ->assertSessionHasErrors('publication');
+    expect($this->site->publications()->exists())->toBeFalse();
+});

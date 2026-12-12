@@ -13,11 +13,12 @@ export type SiteTheme = {
     bodyFont: keyof typeof fonts;
 };
 
-export type SiteDesign = {
-    siteId: number;
+export type RenderDesign = {
     theme: SiteTheme;
-    images: { id: string; name: string; archived: boolean; url: string }[];
+    images: { id: string; name?: string; archived?: boolean; url: string }[];
 };
+
+export type SiteDesign = RenderDesign & { siteId: number };
 
 function luminance(hex: string) {
     const channels = [1, 3, 5].map((position) => {

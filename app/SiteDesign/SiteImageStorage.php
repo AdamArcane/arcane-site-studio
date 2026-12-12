@@ -3,7 +3,6 @@
 namespace App\SiteDesign;
 
 use App\Models\Site;
-use App\Models\SiteImage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -15,9 +14,9 @@ class SiteImageStorage
         return $siteId === null ? "site-media/{$ownerId}" : "site-media/{$ownerId}/{$siteId}";
     }
 
-    public static function path(Site $site, SiteImage $image): string
+    public static function path(Site $site, string $imageId): string
     {
-        return self::directory($site->user_id, $site->id).'/'.$image->id;
+        return self::directory($site->user_id, $site->id).'/'.$imageId;
     }
 
     public static function purge(int $ownerId, ?int $siteId = null): void

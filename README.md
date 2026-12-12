@@ -1,6 +1,6 @@
 # Arcane Sites
 
-Arcane Sites is Arcane Tech’s website builder for small businesses. Create and manage websites, generate pages from a business brief, review proposals in Puck, request AI edits to saved pages, and preview private drafts. The app uses Laravel, React/Inertia, and Puck.
+Arcane Sites is Arcane Tech’s website builder for small businesses. Create and manage websites, generate pages from a business brief, review proposals in Puck, request AI edits to saved pages, preview private drafts, and publish approved versions. The app uses Laravel, React/Inertia, and Puck.
 
 ## Local setup
 
@@ -44,6 +44,14 @@ Open a website and select **Site theme**. Choose a brand color, page background,
 Open **Media library**, choose a JPEG, PNG, or WebP up to 5 MB, and upload it. In the page editor, add **Image and text**, select the upload under **Library image**, and enter a description if the image conveys information. Save the draft and open its preview to check the layout. You can reuse an image on any page of the website. Archiving hides the image from new selections and keeps existing sections working.
 
 Set PHP and your web server to accept a 5 MB file plus multipart request overhead. Back up the private media directory at `storage/app/site-media` alongside the database in hosted environments.
+
+## Publish a website
+
+Set `PUBLISHING_DOMAIN` to a dedicated hostname such as `sites.localhost` for local development. Open the website, select **Publishing**, and preview the saved pages. Choose the subdomain and homepage, then select **Publish website**. With the example local ports and domain, a site called `studio-north` opens at `http://studio-north.sites.localhost:8000/`.
+
+Publishing captures the saved pages, site theme, and the images they reference. Save and publish a new version when you want draft edits to go live. **Restore publication** makes an earlier snapshot live, and **Unpublish** takes the public pages and images offline. Both actions leave drafts available in the editor.
+
+For hosting, point wildcard DNS and TLS for the publishing domain at Laravel's public document root. Preserve the requested hostname and serve the compiled `/build` assets on customer hosts. Use a dashboard `APP_URL` outside the publishing domain and host-only session cookies. Public links use the scheme and port from `APP_URL`. Refresh Laravel's config and route caches after changing the publishing domain. Run the database migrations before enabling publishing.
 
 ## Checks
 

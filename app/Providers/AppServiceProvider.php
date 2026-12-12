@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Publishing\PublishingHost;
 use App\SiteGeneration\OpenAiSiteGenerator;
 use App\SiteGeneration\SiteGenerator;
 use Carbon\CarbonImmutable;
+use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -26,6 +29,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Event::listen(function (RouteMatched $event): void {
+            abort_if(
+                PublishingHost::isCustomerHost($event->request->getHost()) && ! $event->route->named('published.*'),
+                404,
+            );
+        });
     }
 
     /**

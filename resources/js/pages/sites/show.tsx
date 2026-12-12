@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
 import * as pages from '@/routes/pages';
 import { index as proposalsIndex } from '@/routes/proposals';
+import { index as publishing } from '@/routes/publications';
 import { index as mediaIndex } from '@/routes/site-media';
 import { edit as themeEdit } from '@/routes/site-theme';
 import * as sites from '@/routes/sites';
@@ -40,6 +41,9 @@ export default function Site({ site, pages: pageList }: Props) {
                 </Button>
                 <Button asChild variant="outline">
                     <Link href={mediaIndex(site.id)}>Media library</Link>
+                </Button>
+                <Button asChild variant="outline">
+                    <Link href={publishing(site.id)}>Publishing</Link>
                 </Button>
             </div>
             <section className="space-y-4">

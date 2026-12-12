@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * @phpstan-type PublishedPage array{title: string, slug: string, document: array<string, mixed>}
+ * @phpstan-type Snapshot array{name: string, theme: array<string, string>, homepage: string, pages: list<PublishedPage>, images: array<string, string>}
+ *
+ * @property int $id
+ * @property Snapshot $snapshot
+ */
+#[Fillable(['snapshot'])]
+class SitePublication extends Model
+{
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['snapshot' => 'array'];
+    }
+}

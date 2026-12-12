@@ -55,7 +55,7 @@ class SiteImageController extends Controller
                     'name' => mb_substr($file->getClientOriginalName(), 0, 255),
                     'mime_type' => $file->getMimeType(),
                 ]);
-                $path = SiteImageStorage::path($current, $image);
+                $path = SiteImageStorage::path($current, $image->id);
 
                 if ($disk->putFileAs(dirname($path), $file, basename($path)) === false) {
                     throw new RuntimeException('The image could not be stored.');
@@ -82,7 +82,7 @@ class SiteImageController extends Controller
     {
         Gate::authorize('view', $site);
         $disk = Storage::disk('site-media');
-        $path = SiteImageStorage::path($site, $image);
+        $path = SiteImageStorage::path($site, $image->id);
         abort_unless($disk->exists($path), 404);
 
         return $disk->response($path, $image->id, [

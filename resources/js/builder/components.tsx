@@ -1,6 +1,6 @@
 import type { Config, Data } from '@puckeditor/core';
 import { themeStyle } from './theme';
-import type { SiteDesign } from './theme';
+import type { RenderDesign } from './theme';
 import './site.css';
 
 type Copy = { heading: string; body: string | null };
@@ -23,7 +23,7 @@ function httpsLink(url: string): string | undefined {
     }
 }
 
-export function builderConfig(design?: SiteDesign): Config<Sections> {
+export function builderConfig(design?: RenderDesign): Config<Sections> {
     return {
         root: {
             fields: {},

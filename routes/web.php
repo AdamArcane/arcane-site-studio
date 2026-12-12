@@ -5,14 +5,22 @@ use App\Http\Controllers\PageEditController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SiteImageController;
 use App\Http\Controllers\SiteProposalController;
+use App\Http\Controllers\SitePublicationController;
 use App\Http\Controllers\SiteThemeController;
 use Illuminate\Support\Facades\Route;
+
+Route::withoutMiddleware('web')->group(__DIR__.'/published.php');
 
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('dashboard', [SiteController::class, 'index'])->name('dashboard');
     Route::resource('sites', SiteController::class)->only(['store', 'show', 'update', 'destroy']);
+
+    Route::get('sites/{site}/publishing', [SitePublicationController::class, 'index'])->name('publications.index');
+    Route::post('sites/{site}/publishing', [SitePublicationController::class, 'store'])->name('publications.store');
+    Route::delete('sites/{site}/publishing', [SitePublicationController::class, 'destroy'])->name('publications.destroy');
+    Route::post('sites/{site}/publishing/{publication}/restore', [SitePublicationController::class, 'restore'])->name('publications.restore');
 
     Route::get('sites/{site}/theme', [SiteThemeController::class, 'edit'])->name('site-theme.edit');
     Route::put('sites/{site}/theme', [SiteThemeController::class, 'update'])->name('site-theme.update');

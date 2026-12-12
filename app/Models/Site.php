@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property int $user_id
  * @property array<string, string>|null $theme
+ * @property string|null $public_subdomain
+ * @property int|null $live_publication_id
+ * @property int $publication_version
  */
 #[Fillable(['name'])]
 class Site extends Model
@@ -32,9 +35,19 @@ class Site extends Model
         return $this->hasMany(SiteImage::class);
     }
 
+    /** @return HasMany<SitePublication, $this> */
+    public function publications(): HasMany
+    {
+        return $this->hasMany(SitePublication::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['theme' => 'array'];
+        return [
+            'theme' => 'array',
+            'live_publication_id' => 'integer',
+            'publication_version' => 'integer',
+        ];
     }
 }

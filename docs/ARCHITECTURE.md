@@ -17,8 +17,14 @@ Laravel 13 serves HTTP routes, Fortify authentication, policies, and Eloquent pe
 - Image bytes live on the private `site-media` disk. An owner-authorized Laravel route serves uploads with their validated image type and private cache headers. Documents refer to image IDs. Draft and proposal saves verify that each image belongs to the website.
 - Archiving removes images from new selections while keeping references usable in drafts, proposals, and revisions. The website and account deletion flows remove media from the corresponding storage directory.
 
+## Publication
+
+- The publishing screen shows saved pages and records a fingerprint of the site name, theme, and page identities, metadata, and draft versions. The publish transaction locks the site and its pages, checks that fingerprint and the publication version, verifies referenced images, and activates a new immutable snapshot.
+- The public routes run without the dashboard's web middleware or Inertia session sharing. Customer hosts are under the configured publishing domain. A route-match guard rejects dashboard routes on those hosts. A separate Blade and React entry renders snapshots using the same component registry and theme styles as private previews.
+- Public images are authorized by the active snapshot's manifest and streamed from the private disk. Reference IDs resolve to the original immutable uploads. Public page and image responses use `no-store` so follow-up requests reflect unpublish and rollback. Unpublish clears the live pointer. Rollback moves it to a saved publication.
+
 ## Hosting direction
 
-Deploy the first hosted app through Ploi with HTTPS, real mail delivery, MySQL backups, and a restore procedure. Use a supervised database queue worker for generation. Move to Redis when queue volume calls for it. Back up the database and private media together. The current media disk is local, with R2 a candidate when deployment needs shared object storage. Laravel can initially serve published snapshots. Review Cloudflare delivery after publication has a stable contract and traffic justifies it.
+Deploy the first hosted app through Ploi with HTTPS, real mail delivery, MySQL backups, and a restore procedure. Use a supervised database queue worker for generation. Move to Redis when queue volume calls for it. Back up the database and private media together. The current media disk is local, with R2 a candidate when deployment needs shared object storage. Laravel serves published snapshots. Review Cloudflare delivery when traffic justifies it, while preserving unpublish and rollback behavior.
 
-Require explicit migrations, immutable publication snapshots, and a well-defined separation between the authenticated dashboard origin and customer websites before public hosting. Carry forward the page ownership invariant if team workspaces replace user ownership.
+Use wildcard DNS and TLS for the publishing domain and keep the dashboard host outside it. Keep session cookies host-only. Carry forward the page ownership invariant if team workspaces replace user ownership.

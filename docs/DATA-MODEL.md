@@ -16,10 +16,14 @@
 
 `site_images` belongs to a site and stores a UUID, display filename, validated MIME type, and optional archive timestamp. A document stores that UUID in its section props. The bytes live on the private media disk under the owner and site IDs. Archived images remain resolvable by existing documents.
 
-Site creation writes both a site and its initial Home page in one transaction. Page routes use numeric IDs and parent-scoped binding. Slugs are lower-case path segments reserved within each site. The initial Home page is an ordinary editable page. A routable homepage designation belongs to the publication milestone.
+Site creation writes both a site and its initial Home page in one transaction. Page routes use numeric IDs and parent-scoped binding. Slugs are lower-case path segments reserved within each site. The initial Home page is editable like any other page. Owners choose a homepage each time they publish. The chosen homepage slug is captured in the publication and serves the public root path.
 
 `draft_version` starts at 1. A full draft update matches the current version and increments it in the same database statement. A stale request receives HTTP 409. Updating a page’s title or slug leaves draft content and draft version intact.
 
 Content currently uses a flat Puck document with a root object and an ordered list of sections. Persisted component identifiers and field keys are compatibility boundaries. Add a document version and migration before introducing breaking schema changes.
 
-Future migrations can introduce public snapshots, domains, form submissions, and AI usage tracking when the corresponding workflows need them.
+`site_publications` belongs to a site. An immutable JSON snapshot stores the site name, theme, homepage slug, ordered page titles, slugs and documents, and an image manifest keyed by UUID. Image bytes remain in the private media disk and are immutable for the lifetime of the site.
+
+A site reserves its unique `public_subdomain` on first publish. `live_publication_id` identifies the active snapshot within the site's own publications. A null live pointer takes public routes offline and retains the subdomain reservation and publication history. The owner-side operations update this pointer under a site lock and increment `publication_version`. Site deletion cascades to snapshots.
+
+Future migrations can introduce custom domains, form submissions, and AI usage tracking when the corresponding workflows need them.

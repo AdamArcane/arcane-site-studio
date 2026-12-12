@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { builderConfig } from '@/builder/components';
 import type { BuilderDocument } from '@/builder/components';
 import type { SiteDesign } from '@/builder/theme';
+import { index as publishing } from '@/routes/publications';
 import { index as media } from '@/routes/site-media';
 import { edit as theme } from '@/routes/site-theme';
 import { EditorWorkspace } from './editor-workspace';
@@ -143,6 +144,7 @@ export function DraftCanvas({
                     aiEditsUrl={aiEditsUrl}
                     mediaUrl={media.url(design.siteId)}
                     themeUrl={theme.url(design.siteId)}
+                    publishingUrl={publishing.url(design.siteId)}
                     saveLabel={saveLabel}
                     onNavigate={confirmNavigation}
                     onSave={save}

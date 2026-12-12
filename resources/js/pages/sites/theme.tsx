@@ -127,7 +127,6 @@ export default function Theme({ site, theme }: Props) {
                 >
                     <Render
                         config={builderConfig({
-                            siteId: site.id,
                             theme: form.data,
                             images: [],
                         })}
