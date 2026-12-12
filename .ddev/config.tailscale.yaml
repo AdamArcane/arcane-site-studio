@@ -1,0 +1,2 @@
+# Keep the localhost-only DDEV port stable for this machine’s Tailscale Serve proxy.
+host_webserver_port: '23457'
