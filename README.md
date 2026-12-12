@@ -1,6 +1,6 @@
 # Arcane Sites
 
-Arcane Sites is Arcane Tech’s website builder for small businesses. Create and manage websites, generate pages from a business brief, review proposals in Puck, request AI edits to saved pages, preview private drafts, and publish approved versions. The app uses Laravel, React/Inertia, and Puck.
+Arcane Sites is Arcane Tech’s website builder for small businesses. Create and manage websites, generate pages from a business brief, review proposals in Puck, request AI edits to saved pages, preview private drafts, publish approved versions, and receive contact messages. The app uses Laravel, React/Inertia, and Puck.
 
 ## Local setup
 
@@ -52,6 +52,12 @@ Set `PUBLISHING_DOMAIN` to a dedicated hostname such as `sites.localhost` for lo
 In **Page settings**, you can set an optional search title and description. The publishing screen shows the saved search metadata before approval. Publishing captures the saved pages, search metadata, site theme, and the images they reference. Save and publish a new version when you want draft edits to go live. **Restore publication** makes an earlier snapshot live, and **Unpublish** takes the public pages and images offline. Both actions leave drafts available in the editor.
 
 For hosting, point wildcard DNS and TLS for the publishing domain at Laravel's public document root. Preserve the requested hostname and serve the compiled `/build` assets on customer hosts. Use a dashboard `APP_URL` outside the publishing domain and host-only session cookies. Public links use the scheme and port from `APP_URL`. Refresh Laravel's config and route caches after changing the publishing domain. Run the database migrations before enabling publishing.
+
+## Receive contact messages and review revisions
+
+In Puck, add **Contact form**, save the draft, and publish the website. Visitors can send their name, email, and message from the public page. Read submissions under **Contact inbox** on the website screen.
+
+Open **Revision history** from the page editor or website screen. Select an earlier version to preview its sections, compare it with the current draft, or restore it. Restoring creates a new saved draft and keeps the replaced version in history.
 
 ## Checks
 

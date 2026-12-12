@@ -11,7 +11,7 @@ Laravel 13 serves HTTP routes, Fortify authentication, policies, and Eloquent pe
 - The AI proposal job uses the Laravel queue and a provider interface. Generation and Puck review write to the proposal. An explicit apply checks current page versions and writes the affected drafts in one database transaction.
 
 - Page edit requests use a separate queue job and share the structured OpenAI client with site generation. Each request records the saved document and its version. Page-scoped proposal and revision routes inherit verified-session authorization and resolve through the parent page.
-- Applying a page edit locks the page and proposal, checks both versions, and saves the prior document and new draft together. Restoring locks the page, checks its current version, and also snapshots the replaced document. Both operations advance the draft version so an older editor or proposal receives a conflict.
+- Draft saves, proposal applies, and revision restores use the same snapshot writer while holding a page lock. The prior document, its replacement source, and the new version are written in one transaction. Owner-only history compares an earlier document with the current saved draft.
 
 - The site owns its theme. Puck and the preview renderer apply the same theme to the page root, and the Image and text section responds to the width of the rendered canvas.
 - Image bytes live on the private `site-media` disk. An owner-authorized Laravel route serves uploads with their validated image type and private cache headers. Documents refer to image IDs. Draft and proposal saves verify that each image belongs to the website.
@@ -24,6 +24,8 @@ Laravel 13 serves HTTP routes, Fortify authentication, policies, and Eloquent pe
 - Public images are authorized by the active snapshot's manifest and streamed from the private disk. Reference IDs resolve to the original immutable uploads. Public page and image responses use `no-store` so follow-up requests reflect unpublish and rollback. Unpublish clears the live pointer. Rollback moves it to a saved publication.
 
 - The publication fingerprint includes search metadata. The customer HTML head uses the active snapshot for the title and description and generates the canonical URL from the configured customer host and snapshot homepage. Earlier snapshots use their saved page and site names if they lack search metadata.
+
+- Public contact submissions resolve against the named contact section in the active snapshot. An origin check, request rate limit, and honeypot guard the stateless JSON route. The submission is stored under the owning site while holding the publication lock. Owners read messages through a separate authenticated inbox.
 
 ## Hosting direction
 

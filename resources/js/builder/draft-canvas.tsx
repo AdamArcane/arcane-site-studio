@@ -23,6 +23,7 @@ type Props = {
     backLabel: string;
     previewUrl?: string;
     aiEditsUrl?: string;
+    revisionsUrl?: string;
     saveLabel?: string;
 };
 
@@ -38,6 +39,7 @@ export function DraftCanvas({
     backLabel,
     previewUrl,
     aiEditsUrl,
+    revisionsUrl,
     saveLabel,
 }: Props) {
     const config = useMemo(() => builderConfig(design), [design]);
@@ -142,6 +144,7 @@ export function DraftCanvas({
                     backLabel={backLabel}
                     previewUrl={previewUrl}
                     aiEditsUrl={aiEditsUrl}
+                    revisionsUrl={revisionsUrl}
                     mediaUrl={media.url(design.siteId)}
                     themeUrl={theme.url(design.siteId)}
                     publishingUrl={publishing.url(design.siteId)}

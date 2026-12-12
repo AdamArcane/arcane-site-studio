@@ -10,7 +10,7 @@
 
 `page_edit_proposals` belongs to a page. It stores the edit instruction, per-page request key, queue status, source draft version and document, proposed document, and proposal review version.
 
-`page_revisions` belongs to a page. It stores an immutable document snapshot keyed by the replaced draft version within that page. Applying an AI edit or restoring a revision creates a snapshot. Restoring an earlier document advances the draft version and preserves the replaced content as another revision. Manual draft saves follow the existing current-document workflow. Deleting a page removes its proposals and revisions.
+`page_revisions` belongs to a page. It stores an immutable document snapshot keyed by the replaced draft version within that page. Every draft replacement creates a snapshot. New revision rows record the operation that superseded the version and the time it happened. Restoring an earlier document advances the same draft version and preserves the replaced content as another revision. Existing history entries keep their original versions and timestamps. Deleting a page removes its proposals and revisions.
 
 `sites.theme` stores the brand and page background colors as six-digit hex values and the heading and body font presets. A null theme uses the default burgundy and white palette and the existing serif headings and sans-serif body. Theme changes leave page documents and draft versions intact.
 
@@ -26,4 +26,6 @@ Content currently uses a flat Puck document with a root object and an ordered li
 
 A site reserves its unique `public_subdomain` on first publish. `live_publication_id` identifies the active snapshot within the site's own publications. A null live pointer takes public routes offline and retains the subdomain reservation and publication history. The owner-side operations update this pointer under a site lock and increment `publication_version`. Site deletion cascades to snapshots.
 
-Future migrations can introduce custom domains, form submissions, and AI usage tracking when the corresponding workflows need them.
+`contact_submissions` belongs to a site and records the publication ID, captured page title and form heading, the visitor's name, email and message, and the received timestamp. Messages remain available in the site inbox after a different publication goes live. Deleting the site cascades to its messages.
+
+Future migrations can introduce custom domains and AI usage tracking when the corresponding workflows need them.

@@ -110,6 +110,7 @@ it('queues one proposal per request and applies only the saved review after owne
     $this->post(route('proposals.apply', $params), ['version' => 2])->assertRedirect(route('proposals.show', $params));
     expect($home->refresh()->content['content'][0]['props']['heading'])->toBe('Review approved this heading')
         ->and($home->draft_version)->toBe(2)
+        ->and($home->revisions()->sole()->source)->toBe('site_proposal')
         ->and($site->pages()->where('slug', 'workshops')->count())->toBe(1)
         ->and($proposal->refresh()->status)->toBe(SiteProposal::APPLIED);
     $this->putJson($endpoint, ['version' => 2, 'document' => $document])->assertConflict();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Builder\DraftHistory;
 use App\Jobs\GeneratePageEdit;
 use App\Models\Page;
 use App\Models\PageEditProposal;
@@ -149,7 +150,7 @@ class PageEditController extends Controller
                 throw ValidationException::withMessages(['version' => 'The saved draft changed after this request. Request a new edit from the current draft.']);
             }
 
-            $this->replaceDraft($current, $proposal->document);
+            DraftHistory::replace($current, $proposal->document, PageRevision::PAGE_EDIT);
             $proposal->update(['status' => PageEditProposal::APPLIED]);
         }, 3);
 
@@ -161,9 +162,13 @@ class PageEditController extends Controller
         Gate::authorize('view', $page);
 
         return Inertia::render('page-edits/revision', $this->context($site, $page) + [
-            'revision' => $revision->only('id', 'version'),
+            'revision' => $revision->only('id', 'version', 'source', 'created_at'),
             'design' => SiteDesign::forDocument($site, $revision->document),
             'document' => PuckDocument::forEditor($revision->document),
+            'current' => [
+                'design' => SiteDesign::forDocument($site, $page->content),
+                'document' => PuckDocument::forEditor($page->content),
+            ],
         ]);
     }
 
@@ -178,19 +183,10 @@ class PageEditController extends Controller
                 throw ValidationException::withMessages(['version' => 'The saved draft changed. Review the current draft before restoring this revision.']);
             }
 
-            $this->replaceDraft($current, $revision->document);
+            DraftHistory::replace($current, $revision->document, PageRevision::RESTORE);
         }, 3);
 
         return to_route('pages.edit', [$site, $page]);
-    }
-
-    /** @param array<string, mixed> $document */
-    private function replaceDraft(Page $page, array $document): void
-    {
-        $page->revisions()->create(['version' => $page->draft_version, 'document' => $page->content]);
-        $page->content = PuckDocument::forEditor($document);
-        $page->draft_version++;
-        $page->save();
     }
 
     /** @return array<string, mixed> */

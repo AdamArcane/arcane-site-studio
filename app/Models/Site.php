@@ -35,6 +35,12 @@ class Site extends Model
         return $this->hasMany(SiteImage::class);
     }
 
+    /** @return HasMany<ContactSubmission, $this> */
+    public function contactSubmissions(): HasMany
+    {
+        return $this->hasMany(ContactSubmission::class);
+    }
+
     /** @return HasMany<SitePublication, $this> */
     public function publications(): HasMany
     {

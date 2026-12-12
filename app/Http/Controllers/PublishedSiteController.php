@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Site;
 use App\Models\SitePublication;
+use App\Publishing\LivePublication;
 use App\Publishing\PublishingHost;
 use App\Rules\PuckDocument;
 use App\SiteDesign\SiteDesign;
@@ -17,21 +17,21 @@ class PublishedSiteController extends Controller
 {
     public function home(Request $request, string $subdomain): Response
     {
-        [, $publication] = $this->active($request, $subdomain);
+        [, $publication] = LivePublication::resolve($request, $subdomain);
 
         return $this->render($publication, $publication->snapshot['homepage'], $subdomain);
     }
 
     public function page(Request $request, string $subdomain, string $slug): Response
     {
-        [, $publication] = $this->active($request, $subdomain);
+        [, $publication] = LivePublication::resolve($request, $subdomain);
 
         return $this->render($publication, $slug, $subdomain);
     }
 
     public function image(Request $request, string $subdomain, string $image): StreamedResponse
     {
-        [$site, $publication] = $this->active($request, $subdomain);
+        [$site, $publication] = LivePublication::resolve($request, $subdomain);
         $type = $publication->snapshot['images'][$image] ?? null;
         abort_if($type === null, 404);
 
@@ -44,19 +44,6 @@ class PublishedSiteController extends Controller
             'Cache-Control' => 'no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
-    }
-
-    /** @return array{Site, SitePublication} */
-    private function active(Request $request, string $subdomain): array
-    {
-        $domain = PublishingHost::domain();
-        abort_unless($domain !== null && $request->getHost() === $subdomain.'.'.$domain, 404);
-
-        $site = Site::query()->where('public_subdomain', $subdomain)
-            ->whereNotNull('live_publication_id')->firstOrFail();
-        $publication = $site->publications()->findOrFail($site->live_publication_id);
-
-        return [$site, $publication];
     }
 
     private function render(SitePublication $publication, string $slug, string $subdomain): Response
@@ -83,7 +70,11 @@ class PublishedSiteController extends Controller
                     'current' => $item['slug'] === $slug,
                 ])->all(),
                 'document' => PuckDocument::forEditor($page['document']),
-                'design' => ['theme' => $snapshot['theme'], 'images' => $images],
+                'design' => [
+                    'theme' => $snapshot['theme'],
+                    'images' => $images,
+                    'contact' => ['url' => '/_contact/'.$slug, 'publication' => $publication->id],
+                ],
             ],
         ], 200, ['Cache-Control' => 'no-store']);
     }

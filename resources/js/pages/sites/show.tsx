@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dashboard } from '@/routes';
+import { index as inbox } from '@/routes/contact-inbox';
 import * as pages from '@/routes/pages';
 import { index as proposalsIndex } from '@/routes/proposals';
 import { index as publishing } from '@/routes/publications';
@@ -52,6 +53,9 @@ export default function Site({ site, pages: pageList }: Props) {
                 </Button>
                 <Button asChild variant="outline">
                     <Link href={publishing(site.id)}>Publishing</Link>
+                </Button>
+                <Button asChild variant="outline">
+                    <Link href={inbox(site.id)}>Contact inbox</Link>
                 </Button>
             </div>
             <section className="space-y-4">
@@ -127,6 +131,13 @@ export default function Site({ site, pages: pageList }: Props) {
                                         <Button asChild>
                                             <Link href={pages.edit(params)}>
                                                 Edit design
+                                            </Link>
+                                        </Button>
+                                        <Button asChild variant="outline">
+                                            <Link
+                                                href={pages.revisions(params)}
+                                            >
+                                                Revision history
                                             </Link>
                                         </Button>
                                     </div>

@@ -3,7 +3,7 @@ import type { SiteDesign } from '@/builder/theme';
 import { DraftCanvas } from '@/builder/draft-canvas';
 import type { PageSummary, SavedPage, SiteSummary } from '@/builder/types';
 import { index as aiEdits } from '@/routes/page-edits';
-import { draft, edit, preview } from '@/routes/pages';
+import { draft, edit, preview, revisions } from '@/routes/pages';
 import { show } from '@/routes/sites';
 
 type Props = {
@@ -36,6 +36,7 @@ export default function Editor({ site, page, document, design, pages }: Props) {
             backLabel="Website pages"
             previewUrl={preview.url(params)}
             aiEditsUrl={aiEdits.url(params)}
+            revisionsUrl={revisions.url(params)}
         />
     );
 }

@@ -146,3 +146,48 @@ a.site-button:hover {
     font-size: 1.3rem;
     font-weight: 600;
 }
+
+.site-contact-form {
+    max-width: 38rem;
+    margin-top: 1.5rem;
+}
+
+.site-contact-form fieldset {
+    display: grid;
+    gap: 1rem;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.site-contact-form label:not([hidden]) {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.site-contact-form input,
+.site-contact-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    border: 1px solid currentColor;
+    border-radius: 0.4rem;
+    background: var(--site-surface, #fff);
+    color: inherit;
+    padding: 0.65rem 0.8rem;
+    font: inherit;
+}
+
+.site-contact-form button {
+    justify-self: start;
+    margin: 0;
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.site-contact-form button:disabled {
+    opacity: 0.65;
+    cursor: default;
+}

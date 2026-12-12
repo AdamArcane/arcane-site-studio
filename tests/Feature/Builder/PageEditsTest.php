@@ -140,7 +140,7 @@ it('generates against the requested snapshot and rejects apply after a newer dra
         ->assertSessionHasErrors('version');
 
     expect($this->draft->refresh()->content['content'][0]['props']['heading'])->toBe('A newer manual draft')
-        ->and($this->draft->revisions()->exists())->toBeFalse();
+        ->and($this->draft->revisions()->sole()->source)->toBe('manual');
 });
 
 it('rejects invalid generated sections and blocks new requests without a provider key', function () {

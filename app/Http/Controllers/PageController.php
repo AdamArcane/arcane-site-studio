@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Builder\DraftHistory;
 use App\Models\Page;
+use App\Models\PageRevision;
 use App\Models\Site;
 use App\Rules\PuckDocument;
 use App\SiteDesign\SiteDesign;
@@ -10,6 +12,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -88,18 +91,34 @@ class PageController extends Controller
         ]);
 
         $version = (int) $attributes['version'];
-        $updated = $site->pages()->whereKey($page->getKey())
-            ->where('draft_version', $version)
-            ->update([
-                'content' => json_encode(PuckDocument::forEditor($attributes['document']), JSON_THROW_ON_ERROR),
-                'draft_version' => $version + 1,
-            ]);
+        $updated = DB::transaction(function () use ($site, $page, $version, $attributes): bool {
+            $current = $site->pages()->whereKey($page->getKey())->lockForUpdate()->firstOrFail();
+            if ($current->draft_version !== $version) {
+                return false;
+            }
 
-        if ($updated === 0) {
+            DraftHistory::replace($current, $attributes['document'], PageRevision::MANUAL);
+
+            return true;
+        }, 3);
+
+        if (! $updated) {
             return response()->json(['message' => 'This draft changed in another editor. Copy any unsaved work before reloading.'], 409);
         }
 
         return response()->json(['version' => $version + 1]);
+    }
+
+    public function revisions(Site $site, Page $page): Response
+    {
+        Gate::authorize('view', $page);
+
+        return Inertia::render('builder/revisions', [
+            'site' => $site->only('id', 'name'),
+            'page' => $page->only('id', 'title', 'slug', 'draft_version'),
+            'revisions' => $page->revisions()->orderByDesc('version')
+                ->paginate(15, ['id', 'version', 'source', 'created_at']),
+        ]);
     }
 
     public function destroy(Site $site, Page $page): RedirectResponse

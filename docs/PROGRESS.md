@@ -11,7 +11,10 @@
 - Added publishing to hosted subdomains with owner approval, homepage selection, immutable snapshots, unpublish, and rollback. Public pages and referenced images use the separate customer host.
 - Verified the production build and full check command with 66 Pest tests on SQLite and 3 Vitest tests. The 5 publishing feature tests also passed with cached routes and on MariaDB. Chromium verified guest navigation and image access, draft isolation, republishing, rollback, and unpublishing across separate local hosts.
 - Added per-page search titles and descriptions, publishing review, and canonical URLs. Search metadata follows the approved snapshot and rolls back with it. The production build and full check command passed with 67 Pest tests and 3 Vitest tests.
-- Next are contact forms and expanded revision browsing.
+- Added a Contact form section for published pages and an owner-only contact inbox. Public submissions are validated against the active publication and rate limited. Messages remain in the inbox after a site is unpublished.
+- Added a dedicated page revision history with comparison and restore. Manual draft saves, AI applies, website proposal applies, and restores now preserve the prior document and record how it was replaced.
+- Verified the production build and full check command with 71 Pest tests and 3 Vitest tests. The four contact and revision feature tests also passed on MariaDB. Mobile Chromium verified adding a form in Puck, receiving a visitor submission in the owner inbox, comparing and restoring a prior draft, and keeping the active publication intact.
+- Next is private pilot preparation in staging, including restore, monitoring, mail delivery, account recovery, and abuse handling.
 
 ## 2026-12-10
 

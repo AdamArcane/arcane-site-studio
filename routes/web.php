@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ContactInboxController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageEditController;
 use App\Http\Controllers\SiteController;
@@ -22,6 +23,8 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::delete('sites/{site}/publishing', [SitePublicationController::class, 'destroy'])->name('publications.destroy');
     Route::post('sites/{site}/publishing/{publication}/restore', [SitePublicationController::class, 'restore'])->name('publications.restore');
 
+    Route::get('sites/{site}/contact-inbox', [ContactInboxController::class, 'index'])->name('contact-inbox.index');
+
     Route::get('sites/{site}/theme', [SiteThemeController::class, 'edit'])->name('site-theme.edit');
     Route::put('sites/{site}/theme', [SiteThemeController::class, 'update'])->name('site-theme.update');
     Route::get('sites/{site}/media', [SiteImageController::class, 'index'])->name('site-media.index');
@@ -33,6 +36,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
         ->only(['store', 'edit', 'update', 'destroy'])
         ->names('pages');
     Route::put('sites/{site}/pages/{page}/draft', [PageController::class, 'saveDraft'])->name('pages.draft');
+    Route::get('sites/{site}/pages/{page}/revisions', [PageController::class, 'revisions'])->name('pages.revisions');
     Route::get('sites/{site}/pages/{page}/preview', [PageController::class, 'preview'])->name('pages.preview');
 
     Route::prefix('sites/{site}/pages/{page}/ai-edits')->name('page-edits.')->group(function () {

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Builder\DraftHistory;
 use App\Jobs\GenerateSiteProposal;
+use App\Models\PageRevision;
 use App\Models\Site;
 use App\Models\SiteProposal;
 use App\Rules\PuckDocument;
@@ -182,13 +184,15 @@ class SiteProposalController extends Controller
                         throw ValidationException::withMessages(['version' => "The /{$page['slug']} draft changed after you requested this proposal. Generate a new proposal before applying changes."]);
                     }
 
-                    $content = PuckDocument::forEditor($page['document']);
                     if ($target === null) {
-                        $site->pages()->create(['title' => $page['title'], 'slug' => $page['slug'], 'content' => $content]);
+                        $site->pages()->create([
+                            'title' => $page['title'],
+                            'slug' => $page['slug'],
+                            'content' => PuckDocument::forEditor($page['document']),
+                        ]);
                     } else {
-                        $target->fill(['title' => $page['title'], 'content' => $content]);
-                        $target->draft_version++;
-                        $target->save();
+                        $target->title = $page['title'];
+                        DraftHistory::replace($target, $page['document'], PageRevision::SITE_PROPOSAL);
                     }
                 }
 

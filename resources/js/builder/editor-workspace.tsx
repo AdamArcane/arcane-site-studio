@@ -8,6 +8,7 @@ import {
     Eye,
     FileText,
     FolderOpen,
+    History,
     Languages,
     Layers3,
     Monitor,
@@ -44,6 +45,7 @@ type Props = {
     themeUrl: string;
     publishingUrl: string;
     aiEditsUrl?: string;
+    revisionsUrl?: string;
     saveLabel?: string;
     onNavigate: () => boolean;
     onSave: () => void;
@@ -77,6 +79,7 @@ export function EditorWorkspace({
     themeUrl,
     publishingUrl,
     aiEditsUrl,
+    revisionsUrl,
     saveLabel = 'Save draft',
     onNavigate,
     onSave,
@@ -231,8 +234,8 @@ export function EditorWorkspace({
                             <Link
                                 href={aiEditsUrl}
                                 onBefore={onNavigate}
-                                aria-label="AI edits and revision history"
-                                title="AI edits and revision history"
+                                aria-label="AI edits"
+                                title="AI edits"
                             >
                                 <Sparkles />
                                 <span className="hidden sm:inline">
@@ -240,6 +243,17 @@ export function EditorWorkspace({
                                 </span>
                             </Link>
                         </Button>
+                    )}
+                    {revisionsUrl && (
+                        <Link
+                            href={revisionsUrl}
+                            onBefore={onNavigate}
+                            className="editor-icon"
+                            aria-label="Revision history"
+                            title="Revision history"
+                        >
+                            <History size={16} />
+                        </Link>
                     )}
                     {previewUrl && (
                         <a

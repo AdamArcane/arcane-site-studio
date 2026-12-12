@@ -1,4 +1,5 @@
 import type { Config, Data } from '@puckeditor/core';
+import { ContactForm } from './contact-form';
 import { themeStyle } from './theme';
 import type { RenderDesign } from './theme';
 import './site.css';
@@ -7,6 +8,7 @@ type Copy = { heading: string; body: string | null };
 type Sections = {
     Hero: Copy;
     Text: Copy;
+    ContactForm: Copy;
     ImageText: Copy & { assetId: string | null; alt: string | null };
     CallToAction: Copy & { linkLabel: string; linkUrl: string };
 };
@@ -70,6 +72,23 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                         <div className="site-section-inner">
                             <h2>{heading}</h2>
                             {body && <p>{body}</p>}
+                        </div>
+                    </section>
+                ),
+            },
+            ContactForm: {
+                label: 'Contact form',
+                fields: {
+                    heading: { type: 'text', label: 'Heading' },
+                    body: { type: 'textarea', label: 'Body' },
+                },
+                defaultProps: { heading: 'Get in touch', body: null },
+                render: ({ id, heading, body }) => (
+                    <section className="site-section">
+                        <div className="site-section-inner">
+                            <h2>{heading}</h2>
+                            {body && <p>{body}</p>}
+                            <ContactForm id={id} target={design?.contact} />
                         </div>
                     </section>
                 ),

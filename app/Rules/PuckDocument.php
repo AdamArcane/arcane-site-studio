@@ -22,7 +22,7 @@ class PuckDocument implements ValidationRule
             'document.zones' => ['sometimes', 'array', 'size:0'],
             'document.content' => ['present', 'array', 'list', 'max:50'],
             'document.content.*' => ['required', 'array:type,props'],
-            'document.content.*.type' => ['required', 'in:Hero,Text,CallToAction,ImageText'],
+            'document.content.*.type' => ['required', 'in:Hero,Text,CallToAction,ImageText,ContactForm'],
             'document.content.*.props' => ['required', 'array:id,heading,body,linkLabel,linkUrl,assetId,alt'],
             'document.content.*.props.id' => ['required', 'string', 'max:100', 'distinct:strict'],
             'document.content.*.props.heading' => ['required', 'string', 'max:160'],

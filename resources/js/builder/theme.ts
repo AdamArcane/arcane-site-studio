@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import type { ContactTarget } from './contact-form';
 
 export const fonts = {
     serif: { label: 'Serif', family: 'Georgia, serif' },
@@ -15,6 +16,7 @@ export type SiteTheme = {
 
 export type RenderDesign = {
     theme: SiteTheme;
+    contact?: ContactTarget;
     images: { id: string; name?: string; archived?: boolean; url: string }[];
 };
 
