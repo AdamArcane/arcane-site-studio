@@ -3,6 +3,7 @@ import type { Config, CustomField, Data } from '@puckeditor/core';
 import { ChosenIcon, IconPicker } from '@/components/icon-picker';
 import type { LucideIconSelection } from '@/components/icon-picker';
 import { Button } from '@/components/ui/button';
+import { BlockPlaceholder } from './block-placeholder';
 import { pageLink, pictureFields } from './block-fields';
 import { PresentedBlock } from './block-presentation';
 import type { BlockPresentation, StyledBlocks } from './block-presentation';
@@ -136,13 +137,22 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                 },
                 defaultProps: {
                     heading: 'Tell your story',
-                    body: 'Give visitors a clear introduction to your business.',
+                    body: null,
                 },
-                render: ({ heading, body }) => (
+                render: ({ id, heading, body, puck }) => (
                     <section className="site-section site-hero">
                         <div className="site-section-inner">
                             <h1>{heading}</h1>
-                            {body && <p>{body}</p>}
+                            {body ? (
+                                <p>{body}</p>
+                            ) : (
+                                puck.isEditing && (
+                                    <BlockPlaceholder
+                                        kind="Hero"
+                                        blockId={id}
+                                    />
+                                )
+                            )}
                         </div>
                     </section>
                 ),
@@ -155,13 +165,22 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                 },
                 defaultProps: {
                     heading: 'About us',
-                    body: 'Share what makes your business different.',
+                    body: null,
                 },
-                render: ({ heading, body }) => (
+                render: ({ id, heading, body, puck }) => (
                     <section className="site-section">
                         <div className="site-section-inner">
                             <h2>{heading}</h2>
-                            {body && <p>{body}</p>}
+                            {body ? (
+                                <p>{body}</p>
+                            ) : (
+                                puck.isEditing && (
+                                    <BlockPlaceholder
+                                        kind="Text"
+                                        blockId={id}
+                                    />
+                                )
+                            )}
                         </div>
                     </section>
                 ),
@@ -173,11 +192,20 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                     body: { type: 'textarea', label: 'Body' },
                 },
                 defaultProps: { heading: 'Get in touch', body: null },
-                render: ({ id, heading, body }) => (
+                render: ({ id, heading, body, puck }) => (
                     <section className="site-section">
                         <div className="site-section-inner">
                             <h2>{heading}</h2>
-                            {body && <p>{body}</p>}
+                            {body ? (
+                                <p>{body}</p>
+                            ) : (
+                                puck.isEditing && (
+                                    <BlockPlaceholder
+                                        kind="ContactForm"
+                                        blockId={id}
+                                    />
+                                )
+                            )}
                             <ContactForm id={id} target={design?.contact} />
                         </div>
                     </section>
@@ -192,11 +220,11 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                 },
                 defaultProps: {
                     heading: 'Show what you do',
-                    body: 'Tell visitors about this part of your business.',
+                    body: null,
                     assetId: null,
                     alt: null,
                 },
-                render: ({ heading, body, assetId, alt, puck }) => {
+                render: ({ id, heading, body, assetId, alt, puck }) => {
                     const image = design?.images.find(
                         (item) => item.id === assetId,
                     );
@@ -216,10 +244,11 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                                     />
                                 ) : (
                                     puck.isEditing && (
-                                        <div className="site-image-placeholder">
-                                            Choose an image from the media
-                                            library
-                                        </div>
+                                        <BlockPlaceholder
+                                            kind="Image"
+                                            blockId={id}
+                                            image
+                                        />
                                     )
                                 )}
                             </div>
@@ -241,11 +270,12 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                 },
                 defaultProps: {
                     heading: 'Ready to get started?',
-                    body: 'Tell visitors what to do next.',
+                    body: null,
                     linkLabel: 'Learn more',
                     linkUrl: 'https://example.com/',
                 },
                 render: ({
+                    id,
                     heading,
                     body,
                     linkLabel,
@@ -266,7 +296,16 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                         >
                             <div className="site-section-inner">
                                 <h2>{heading}</h2>
-                                {body && <p>{body}</p>}
+                                {body ? (
+                                    <p>{body}</p>
+                                ) : (
+                                    puck.isEditing && (
+                                        <BlockPlaceholder
+                                            kind="CallToAction"
+                                            blockId={id}
+                                        />
+                                    )
+                                )}
                                 <div className="site-cta-action">
                                     <Tag
                                         className="site-button"

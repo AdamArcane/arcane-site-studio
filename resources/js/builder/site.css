@@ -184,8 +184,7 @@ a.site-button:hover {
     gap: clamp(1.5rem, 5cqi, 4rem);
 }
 
-.site-image-text img,
-.site-image-placeholder {
+.site-image-text img {
     width: 100%;
     border-radius: 0.5rem;
 }
@@ -197,13 +196,72 @@ a.site-button:hover {
     object-fit: contain;
 }
 
-.site-image-placeholder {
+.site-block-placeholder {
     display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 0.9rem 1rem;
+    border: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    text-align: start;
+}
+
+.site-section-inner > .site-block-placeholder {
+    margin-top: 1rem;
+}
+
+.site-widget-links > .site-block-placeholder {
+    flex-basis: 100%;
+}
+
+.site-block-placeholder-copy {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: start;
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.site-block-placeholder-copy strong {
+    font-size: 1rem;
+}
+
+.site-block-placeholder-action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.6rem;
+    margin-top: 0.25rem;
+    border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+    border-radius: 0.4rem;
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.site-block-placeholder-action:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.site-block-placeholder-action:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.site-block-placeholder.site-image-placeholder {
     aspect-ratio: 4 / 3;
-    place-items: center;
-    border: 1px dashed currentColor;
-    padding: 1rem;
-    text-align: center;
+    align-content: center;
+}
+
+.site-block-placeholder .site-column-insert {
+    min-height: 2.75rem;
+    margin-top: 0.2rem;
 }
 
 @container (min-width: 42rem) {
@@ -500,6 +558,7 @@ a.site-button:hover {
 }
 
 .site-social-link {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -635,6 +694,23 @@ a.site-social-link:hover {
 
 .site-social-link[data-configured='false'] {
     border-style: dashed;
+}
+
+.site-social-missing-link {
+    position: absolute;
+    top: -0.3rem;
+    right: -0.3rem;
+    display: grid;
+    width: 1.1rem;
+    height: 1.1rem;
+    place-items: center;
+    border: 2px solid white;
+    border-radius: 50%;
+    background: #9a3412;
+    color: white;
+    font:
+        700 0.7rem/1 system-ui,
+        sans-serif;
 }
 
 .site-presented-block {

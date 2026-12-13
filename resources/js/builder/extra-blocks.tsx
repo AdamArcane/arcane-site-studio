@@ -1,7 +1,8 @@
 import type { Config, Slot } from '@puckeditor/core';
 import type { StyledBlocks } from './block-presentation';
 import { usePuck } from '@puckeditor/core';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { BlockPlaceholder } from './block-placeholder';
 import {
     copyFields,
     httpsLink,
@@ -110,6 +111,28 @@ function Section({ heading, body, children }: Copy & { children: ReactNode }) {
     );
 }
 
+function BlockCollection({
+    id,
+    kind,
+    empty,
+    editing,
+    className = 'site-block-grid',
+    children,
+}: {
+    id: string;
+    kind: ComponentProps<typeof BlockPlaceholder>['kind'];
+    empty: boolean;
+    editing: boolean;
+    className?: string;
+    children: ReactNode;
+}) {
+    if (empty) {
+        return editing ? <BlockPlaceholder kind={kind} blockId={id} /> : null;
+    }
+
+    return <div className={className}>{children}</div>;
+}
+
 function FeedLink({
     label,
     href,
@@ -135,16 +158,25 @@ function FeedLink({
 }
 
 function OfferGrid({
+    id,
+    kind,
     items,
     design,
     editing,
 }: {
+    id: string;
+    kind: 'Services' | 'Pricing';
     items: (Offer & Partial<Picture>)[];
     design?: RenderDesign;
     editing: boolean;
 }) {
     return (
-        <div className="site-block-grid">
+        <BlockCollection
+            id={id}
+            kind={kind}
+            empty={!items.length}
+            editing={editing}
+        >
             {items.map((item, index) => (
                 <article className="site-block-card" key={index}>
                     <SitePicture
@@ -167,7 +199,7 @@ function OfferGrid({
                     )}
                 </article>
             ))}
-        </div>
+        </BlockCollection>
     );
 }
 
@@ -175,7 +207,7 @@ function ColumnInsert({ id, slot }: { id: string; slot: 'left' | 'right' }) {
     const { dispatch, getItemById } = usePuck();
     const content: unknown = getItemById(id)?.props[slot];
     const length = Array.isArray(content) ? content.length : 0;
-    return (
+    const menu = (
         <select
             aria-label={`Add widget to ${slot} column`}
             className="site-column-insert"
@@ -200,6 +232,11 @@ function ColumnInsert({ id, slot }: { id: string; slot: 'left' | 'right' }) {
             ))}
         </select>
     );
+    return length === 0 ? (
+        <BlockPlaceholder kind={slot}>{menu}</BlockPlaceholder>
+    ) : (
+        menu
+    );
 }
 
 export function extraBlocks(
@@ -223,10 +260,11 @@ export function extraBlocks(
         label,
         fields: { ...copyFields, url: text(linkLabel) },
         defaultProps: { heading: label, body: null, url: null },
-        render: ({ heading, body, url, puck }) => (
+        render: ({ id, heading, body, url, puck }) => (
             <Section heading={heading} body={body}>
                 <ProviderEmbed
                     type={type}
+                    blockId={id}
                     title={heading}
                     url={url}
                     editing={puck.isEditing}
@@ -254,9 +292,11 @@ export function extraBlocks(
                 },
             },
             defaultProps: { heading: 'Our services', body: null, items: [] },
-            render: ({ heading, body, items, puck }) => (
+            render: ({ id, heading, body, items, puck }) => (
                 <Section heading={heading} body={body}>
                     <OfferGrid
+                        id={id}
+                        kind="Services"
                         items={items}
                         design={design}
                         editing={puck.isEditing}
@@ -279,23 +319,32 @@ export function extraBlocks(
                 },
             },
             defaultProps: { heading: 'Gallery', body: null, items: [] },
-            render: ({ heading, body, items, puck }) => (
+            render: ({ id, heading, body, items, puck }) => (
                 <Section heading={heading} body={body}>
-                    <div className="site-block-grid site-gallery">
+                    <BlockCollection
+                        id={id}
+                        kind="Gallery"
+                        empty={!items.length}
+                        editing={puck.isEditing}
+                        className="site-block-grid site-gallery"
+                    >
                         {items.map(
                             (item, index) =>
                                 (item.assetId || puck.isEditing) && (
                                     <figure key={index}>
-                                        {item.assetId ? (
-                                            <SitePicture
-                                                {...item}
-                                                design={design}
-                                            />
-                                        ) : (
-                                            <div className="site-image-placeholder">
-                                                Choose an image
-                                            </div>
-                                        )}
+                                        <SitePicture
+                                            {...item}
+                                            design={design}
+                                            fallback={
+                                                puck.isEditing && (
+                                                    <BlockPlaceholder
+                                                        kind="Image"
+                                                        blockId={id}
+                                                        image
+                                                    />
+                                                )
+                                            }
+                                        />
                                         {item.caption && (
                                             <figcaption>
                                                 {item.caption}
@@ -304,7 +353,7 @@ export function extraBlocks(
                                     </figure>
                                 ),
                         )}
-                    </div>
+                    </BlockCollection>
                 </Section>
             ),
         },
@@ -330,9 +379,14 @@ export function extraBlocks(
                 body: null,
                 items: [],
             },
-            render: ({ heading, body, items }) => (
+            render: ({ id, heading, body, items, puck }) => (
                 <Section heading={heading} body={body}>
-                    <div className="site-block-grid">
+                    <BlockCollection
+                        id={id}
+                        kind="Testimonials"
+                        empty={!items.some((item) => item.quote || item.name)}
+                        editing={puck.isEditing}
+                    >
                         {items.map((item, index) => (
                             <figure className="site-block-card" key={index}>
                                 <blockquote>{item.quote}</blockquote>
@@ -344,7 +398,7 @@ export function extraBlocks(
                                 </figcaption>
                             </figure>
                         ))}
-                    </div>
+                    </BlockCollection>
                 </Section>
             ),
         },
@@ -369,16 +423,24 @@ export function extraBlocks(
                 body: null,
                 items: [],
             },
-            render: ({ heading, body, items }) => (
+            render: ({ id, heading, body, items, puck }) => (
                 <Section heading={heading} body={body}>
-                    <div className="site-faq">
+                    <BlockCollection
+                        id={id}
+                        kind="Faq"
+                        empty={
+                            !items.some((item) => item.question || item.answer)
+                        }
+                        editing={puck.isEditing}
+                        className="site-faq"
+                    >
                         {items.map((item, index) => (
                             <details key={index}>
                                 <summary>{item.question}</summary>
                                 <p>{item.answer}</p>
                             </details>
                         ))}
-                    </div>
+                    </BlockCollection>
                 </Section>
             ),
         },
@@ -400,6 +462,7 @@ export function extraBlocks(
                 directions: null,
             },
             render: ({
+                id,
                 heading,
                 body,
                 address,
@@ -409,7 +472,12 @@ export function extraBlocks(
                 puck,
             }) => (
                 <Section heading={heading} body={body}>
-                    <div className="site-block-grid">
+                    <BlockCollection
+                        id={id}
+                        kind="BusinessInfo"
+                        empty={!address && !directions && !hours && !phone}
+                        editing={puck.isEditing}
+                    >
                         {(address || directions) && (
                             <div className="site-block-card">
                                 <h3>Location</h3>
@@ -439,7 +507,7 @@ export function extraBlocks(
                                 />
                             </div>
                         )}
-                    </div>
+                    </BlockCollection>
                 </Section>
             ),
         },
@@ -457,9 +525,11 @@ export function extraBlocks(
                 },
             },
             defaultProps: { heading: 'Pricing', body: null, items: [] },
-            render: ({ heading, body, items, puck }) => (
+            render: ({ id, heading, body, items, puck }) => (
                 <Section heading={heading} body={body}>
                     <OfferGrid
+                        id={id}
+                        kind="Pricing"
                         items={items}
                         design={design}
                         editing={puck.isEditing}
@@ -491,9 +561,22 @@ export function extraBlocks(
                 },
             },
             defaultProps: { heading: 'Meet the team', body: null, items: [] },
-            render: ({ heading, body, items }) => (
+            render: ({ id, heading, body, items, puck }) => (
                 <Section heading={heading} body={body}>
-                    <div className="site-block-grid">
+                    <BlockCollection
+                        id={id}
+                        kind="Team"
+                        empty={
+                            !items.some(
+                                (item) =>
+                                    item.name ||
+                                    item.assetId ||
+                                    item.role ||
+                                    item.body,
+                            )
+                        }
+                        editing={puck.isEditing}
+                    >
                         {items.map((item, index) => (
                             <article className="site-block-card" key={index}>
                                 <SitePicture {...item} design={design} />
@@ -502,7 +585,7 @@ export function extraBlocks(
                                 {item.body && <p>{item.body}</p>}
                             </article>
                         ))}
-                    </div>
+                    </BlockCollection>
                 </Section>
             ),
         },
@@ -510,21 +593,22 @@ export function extraBlocks(
             label: 'Image',
             fields: caption,
             defaultProps: { ...emptyPicture, caption: null },
-            render: ({ assetId, alt, caption, puck }) => (
+            render: ({ id, assetId, alt, caption, puck }) => (
                 <figure className="site-widget site-widget-image">
-                    {assetId ? (
-                        <SitePicture
-                            assetId={assetId}
-                            alt={alt}
-                            design={design}
-                        />
-                    ) : (
-                        puck.isEditing && (
-                            <div className="site-image-placeholder">
-                                Choose an image from the media library
-                            </div>
-                        )
-                    )}
+                    <SitePicture
+                        assetId={assetId}
+                        alt={alt}
+                        design={design}
+                        fallback={
+                            puck.isEditing && (
+                                <BlockPlaceholder
+                                    kind="Image"
+                                    blockId={id}
+                                    image
+                                />
+                            )
+                        }
+                    />
                     {caption && <figcaption>{caption}</figcaption>}
                 </figure>
             ),
@@ -533,7 +617,7 @@ export function extraBlocks(
             label: 'Button group',
             fields: { items: links },
             defaultProps: { items: [] },
-            render: ({ items, puck }) => (
+            render: ({ id, items, puck }) => (
                 <div className="site-widget site-widget-links">
                     {items.map((item, index) => (
                         <FeedLink
@@ -544,9 +628,12 @@ export function extraBlocks(
                             button
                         />
                     ))}
-                    {puck.isEditing && !items.length && (
-                        <span>Add a button in the block settings.</span>
-                    )}
+                    {puck.isEditing &&
+                        !items.some(
+                            (item) => item.label && pageLink(item.url, design),
+                        ) && (
+                            <BlockPlaceholder kind="ButtonGroup" blockId={id} />
+                        )}
                 </div>
             ),
         },
@@ -567,9 +654,10 @@ export function extraBlocks(
                 },
             },
             defaultProps: { items: defaultSocialLinks() },
-            render: ({ puck, ...props }) => (
+            render: ({ id, puck, ...props }) => (
                 <SocialLinks
                     {...props}
+                    blockId={id}
                     design={design}
                     editing={puck.isEditing}
                 />
@@ -579,14 +667,18 @@ export function extraBlocks(
             label: 'Click to call',
             fields: { phone: text('Phone'), label: text('Button label') },
             defaultProps: { phone: null, label: 'Call us' },
-            render: ({ phone, label, puck }) => (
+            render: ({ id, phone, label, puck }) => (
                 <div className="site-widget">
-                    <FeedLink
-                        label={label}
-                        href={phoneLink(phone)}
-                        editing={puck.isEditing}
-                        button
-                    />
+                    {puck.isEditing && !phoneLink(phone) ? (
+                        <BlockPlaceholder kind="ClickToCall" blockId={id} />
+                    ) : (
+                        <FeedLink
+                            label={label}
+                            href={phoneLink(phone)}
+                            editing={puck.isEditing}
+                            button
+                        />
+                    )}
                 </div>
             ),
         },

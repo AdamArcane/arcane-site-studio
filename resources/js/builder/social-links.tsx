@@ -360,17 +360,17 @@ export function SocialLinks({
     labelDisplay = defaultSocialAppearance.labelDisplay,
     design,
     editing,
-}: SocialLinksProps & { design?: RenderDesign; editing: boolean }) {
+}: SocialLinksProps & {
+    blockId?: string;
+    design?: RenderDesign;
+    editing: boolean;
+}) {
     const links = items
         .map((item) => ({ item, href: pageLink(item.url, design) }))
         .filter(({ href }) => Boolean(href) || editing);
 
-    if (links.length === 0) {
-        return editing ? (
-            <div className="site-widget">
-                Add a social profile in the block settings.
-            </div>
-        ) : null;
+    if (!editing && links.length === 0) {
+        return null;
     }
 
     const shapeColor =
@@ -405,7 +405,11 @@ export function SocialLinks({
                         key={index}
                         className="site-social-link"
                         href={editing ? undefined : href}
-                        aria-label={!editing && iconOnly ? label : undefined}
+                        aria-label={
+                            iconOnly
+                                ? `${label}${editing && !href ? ', no link added' : ''}`
+                                : undefined
+                        }
                         title={iconOnly ? label : undefined}
                         data-icon={key}
                         data-configured={editing ? Boolean(href) : undefined}
@@ -414,6 +418,16 @@ export function SocialLinks({
                             <SocialIcon item={item} size={18} />
                         </span>
                         {!iconOnly && label}
+                        {editing && !href && (
+                            <span
+                                className="site-social-missing-link"
+                                role="img"
+                                aria-label="No link added"
+                                title="No link added"
+                            >
+                                !
+                            </span>
+                        )}
                     </Tag>
                 );
             })}

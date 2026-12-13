@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BlockPlaceholder } from './block-placeholder';
 
 export type EmbedType = 'Video' | 'Booking' | 'Map';
 
@@ -43,11 +44,13 @@ function embedSource(
 
 export function ProviderEmbed({
     type,
+    blockId,
     url,
     title,
     editing,
 }: {
     type: EmbedType;
+    blockId: string;
     url: string | null;
     title: string;
     editing: boolean;
@@ -56,7 +59,7 @@ export function ProviderEmbed({
     const source = embedSource(type, url);
     if (!source) {
         return editing ? (
-            <p>Add a supported {label[type]} link in the block settings.</p>
+            <BlockPlaceholder kind={type} blockId={blockId} />
         ) : null;
     }
 

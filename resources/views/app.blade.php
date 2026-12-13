@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'light') == 'dark'])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,19 @@
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
-                const appearance = '{{ $appearance ?? "system" }}';
+                let appearance = '{{ $appearance ?? "light" }}';
+
+                try {
+                    if (!localStorage.getItem('appearance-light-default-v1')) {
+                        localStorage.setItem('appearance', 'light');
+                        localStorage.setItem('appearance-light-default-v1', '1');
+                        document.cookie = 'appearance=light;path=/;max-age=31536000;SameSite=Lax';
+                        appearance = 'light';
+                        document.documentElement.classList.remove('dark');
+                    }
+                } catch (_) {
+                    // Keep the cookie preference if browser storage is unavailable.
+                }
 
                 if (appearance === 'system') {
                     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;

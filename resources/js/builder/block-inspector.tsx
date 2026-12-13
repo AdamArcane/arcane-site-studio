@@ -1,7 +1,6 @@
 import { Puck, usePuck } from '@puckeditor/core';
 import { AlignCenter, AlignLeft, AlignRight, RotateCcw } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
 import {
     screenOptions,
     screensFor,
@@ -17,6 +16,7 @@ import type { SocialAppearance } from './social-links';
 import type { SiteTheme } from './theme';
 
 const tabs = ['Content', 'Style', 'Block Style', 'Settings'] as const;
+export type InspectorTab = (typeof tabs)[number];
 
 const columnWidths = {
     equal: 'Equal',
@@ -104,8 +104,15 @@ function InspectorSelect<T extends string>({
     );
 }
 
-export function BlockInspector({ theme }: { theme: SiteTheme }) {
-    const [tab, setTab] = useState<(typeof tabs)[number]>('Content');
+export function BlockInspector({
+    theme,
+    tab,
+    onTabChange,
+}: {
+    theme: SiteTheme;
+    tab: InspectorTab;
+    onTabChange: (tab: InspectorTab) => void;
+}) {
     const { selectedItem, getSelectorForId, getPermissions, dispatch } =
         usePuck();
     const canEdit = selectedItem && getPermissions({ item: selectedItem }).edit;
@@ -170,7 +177,7 @@ export function BlockInspector({ theme }: { theme: SiteTheme }) {
                         type="button"
                         aria-pressed={tab === name}
                         disabled={!selectedItem}
-                        onClick={() => setTab(name)}
+                        onClick={() => onTabChange(name)}
                     >
                         {name}
                     </button>
@@ -183,10 +190,10 @@ export function BlockInspector({ theme }: { theme: SiteTheme }) {
             ) : tab === 'Content' ? (
                 <Puck.Fields />
             ) : tab === 'Style' ? (
-                <div className="editor-inspector-controls">
+                <div key="style" className="editor-inspector-controls">
                     {isSocialLinks && (
                         <SocialLinkStyle
-                            key={selectedItem.props.id}
+                            key={`social-${selectedItem.props.id}`}
                             value={selectedItem.props}
                             onChange={updateProps}
                             readOnly={!canEdit}
@@ -202,7 +209,7 @@ export function BlockInspector({ theme }: { theme: SiteTheme }) {
                         />
                     )}
                     <AppearancePanel
-                        key={selectedItem.props.id}
+                        key={`appearance-${selectedItem.props.id}`}
                         type={selectedItem.type}
                         value={
                             selectedItem.type === 'CallToAction'
@@ -242,7 +249,7 @@ export function BlockInspector({ theme }: { theme: SiteTheme }) {
                     />
                 </div>
             ) : tab === 'Block Style' ? (
-                <div className="editor-inspector-controls">
+                <div key="block-style" className="editor-inspector-controls">
                     <InspectorSelect
                         label={styleLabels.tone}
                         options={styleOptions.tone}
@@ -302,7 +309,7 @@ export function BlockInspector({ theme }: { theme: SiteTheme }) {
                     />
                 </div>
             ) : (
-                <div className="editor-inspector-controls">
+                <div key="settings" className="editor-inspector-controls">
                     <IconOptions
                         label="Visibility"
                         options={screenOptions}

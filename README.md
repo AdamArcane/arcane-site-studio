@@ -51,13 +51,15 @@ Select a block on the canvas and tap its pencil icon to open the inspector. Open
 
 In **Edit design**, open **Add blocks** to browse sections, widgets, embeds, and layouts. Use **Two columns** to arrange text, images, and buttons side by side. The columns stack on phones. Image fields use the website’s media library. Video, map, and booking embeds accept supported provider links and load after a visitor chooses to open them.
 
+When a block needs content, its canvas placeholder shows what to add. Select **Edit content** on the placeholder to open the block’s fields, or use **Add widget** in an empty column. Placeholder guidance appears only on the edit canvas.
+
 In a **Call to action** block, open **Content → Button icon** to browse Lucide icons. The selected icon appears before the button label by default. Choose **Remove icon** to return to a text-only button.
 
 Open the CTA’s **Style** tab to customize heading, body, and button typography, spacing, button width and alignment, colors and hover states, borders, corners, and icon placement. Clear a number field or choose **Default** to inherit the original setting. Colors accept six-digit hex values. **Reset content style** restores the CTA’s defaults, and **Block Style** controls its section background, outer spacing, and content width.
 
 The **Style** tab adapts to the selected block. For example, customize image crop and captions in Gallery, card appearance in Pricing, fields in Contact form, and the gap and vertical alignment in Two columns. Use **Block Style** for the whole block’s background, width, alignment, padding, border, and corners. Each tab resets its own settings.
 
-In a **Social links** block, expand a profile under **Content** to choose its icon or search the Lucide library. Under **Style**, choose the shape, size in pixels, icon color, and shape color for every link. Use the color swatch or enter a six-digit hex code in the field beside it. Choose **Icons only** under **Labels** to hide visible labels and button frames. With labels shown, **Button style** offers outlines, solid theme color, or platform colors. **Button layout** arranges links in a row or a vertical stack, or places each icon above its label.
+In a **Social links** block, an exclamation mark identifies each profile without a link on the edit canvas. Select the block and expand a profile under **Content** to add its URL, choose its icon, or search the Lucide library. Under **Style**, choose the shape, size in pixels, icon color, and shape color for every link. Use the color swatch or enter a six-digit hex code in the field beside it. Choose **Icons only** under **Labels** to hide visible labels and button frames. With labels shown, **Button style** offers outlines, solid theme color, or platform colors. **Button layout** arranges links in a row or a vertical stack, or places each icon above its label.
 
 On the website screen, open **Header and footer** to choose a logo and set navigation, footer links, and contact details. Preview the result before publishing. Publishing and rollback include the shared header and footer.
 
@@ -86,15 +88,16 @@ The check command runs frontend formatting, linting, TypeScript and Vitest, foll
 
 ## Repository guide
 
-| Document                             | Contents                                      |
-| ------------------------------------ | --------------------------------------------- |
-| [AGENTS.md](AGENTS.md)               | Contribution and handoff conventions          |
-| [Product](docs/PRODUCT.md)           | Audience, workflows, and release scope        |
-| [Architecture](docs/ARCHITECTURE.md) | Runtime boundaries and deployment direction   |
-| [Roadmap](docs/ROADMAP.md)           | Implementation order and acceptance criteria  |
-| [Data model](docs/DATA-MODEL.md)     | Tables, invariants, and draft lifecycle       |
-| [AI engine](docs/AI-ENGINE.md)       | Proposed generation and editing contracts     |
-| [Components](docs/COMPONENTS.md)     | Supported sections and stored data rules      |
-| [Progress](docs/PROGRESS.md)         | Implemented work, verification, and next step |
+| Document                                     | Contents                                      |
+| -------------------------------------------- | --------------------------------------------- |
+| [AGENTS.md](AGENTS.md)                       | Contribution and handoff conventions          |
+| [Product](docs/PRODUCT.md)                   | Audience, workflows, and release scope        |
+| [Architecture](docs/ARCHITECTURE.md)         | Runtime boundaries and deployment direction   |
+| [Roadmap](docs/ROADMAP.md)                   | Implementation order and acceptance criteria  |
+| [Data model](docs/DATA-MODEL.md)             | Tables, invariants, and draft lifecycle       |
+| [AI engine](docs/AI-ENGINE.md)               | Proposed generation and editing contracts     |
+| [Components](docs/COMPONENTS.md)             | Supported sections and stored data rules      |
+| [Progress](docs/PROGRESS.md)                 | Implemented work, verification, and next step |
+| [Pilot operations](docs/PILOT-OPERATIONS.md) | Staging readiness and recovery checklist      |
 
 The application is based on the [official Laravel React starter kit](https://github.com/laravel/react-starter-kit) at `528c23be248f19a316048a1f8fbe3f74d6c73807`.

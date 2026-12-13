@@ -24,7 +24,7 @@ Each request creates a private proposal with the same queue status lifecycle as 
 
 Site generation starts with Hero, Text, and Call to action. During a page edit, the provider can revise a retained Image and text section’s heading and body. The server carries its saved image reference and alternative text forward. Image IDs, descriptions, URLs, and files stay in the app. Owners can add or change images manually during Puck review. Conversational edits can update the copy on an existing contact form while retaining its identity. Owners add new forms in Puck.
 
-The expanded block library is available in Puck. AI edit requests send a placeholder for each additional block and preserve its stored fields and nested widgets when building the proposal. Providers receive the original five section types for editable copy and do not receive image IDs or embeds.
+AI edits can also revise the text fields of the expanded block library, including list entries and widgets inside columns. The provider receives explicitly allowlisted text with block IDs and field paths; the server applies only valid, unique field edits to the captured document and validates the result. List membership and layout stay unchanged. Image IDs and descriptions, embed and item URLs, phone numbers, addresses, hours, and appearance settings remain in the app and are preserved. Owners can change those fields and add or remove items in Puck review.
 
 AI copy edits retain presentation settings from matched section IDs. When a section retains its ID and type, the server carries its content appearance forward, including the CTA button icon. Owners change those settings in Puck.
 

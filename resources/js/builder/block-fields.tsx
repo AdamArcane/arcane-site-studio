@@ -1,4 +1,5 @@
 import type { CustomField } from '@puckeditor/core';
+import type { ReactNode } from 'react';
 import type { RenderDesign } from './theme';
 
 export type Copy = { heading: string; body: string | null };
@@ -97,9 +98,12 @@ export function SitePicture({
     assetId,
     alt,
     design,
-}: Picture & { design?: RenderDesign }) {
+    fallback = null,
+}: Picture & { design?: RenderDesign; fallback?: ReactNode }) {
     const image = design?.images.find((item) => item.id === assetId);
     return image ? (
         <img src={image.url} alt={alt ?? ''} loading="lazy" decoding="async" />
-    ) : null;
+    ) : (
+        fallback
+    );
 }

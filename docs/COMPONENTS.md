@@ -9,6 +9,8 @@
 
 Every block has a unique ID within the document. Existing section IDs and props keep their original shapes. A document can contain up to 50 blocks including the contents of columns. Two columns supports equal or asymmetric widths and stacks at phone widths. Each column can contain up to eight text, image, button group, social link, or click-to-call blocks. Slots live in block props. Existing documents with only top-level blocks use the same root and content fields.
 
+On the edit canvas, empty text areas, lists, media, links, and embeds show prompts with an **Edit content** action. Empty columns label the slot and offer **Add widget**. Prompts disappear as owners supply the corresponding content. The renderer derives them from the current block data, so they never enter the saved document or appear in previews and publications.
+
 All copy is plain text. Headings can contain up to 160 characters and section bodies up to 4,000. Repeated items have per-block limits. Images use IDs from the website’s media library and may include up to 250 characters of alternative text. A blank description marks an image as decorative. Site paths such as `/about` resolve to private previews while reviewing and to the corresponding page in the active publication. The business information, click-to-call, and shared footer phone fields accept a formatted telephone number.
 
 Call to action accepts an optional `linkIcon` with a `lucide:Name` identifier from the installed Lucide catalog. The decorative icon appears before the visible button label by default. Use **Content → Button icon** to select it or **Remove icon** to clear it to null. Missing and null values render a text-only button.
@@ -39,4 +41,4 @@ The **Style** tab stores block-specific overrides in optional `contentStyle` pro
 
 The website’s **Header and footer** tool controls its logo, navigation, phone, and footer text and links. Navigation uses the website’s page list when the custom list is empty. These settings follow publication snapshots and rollbacks along with the theme and pages.
 
-The React registry lives in `resources/js/builder`. PHP validation lives in `app/Rules/PuckDocument.php` and `app/Builder/BlockSchema.php`. Keep field keys, defaults, and tests aligned with the stored format. AI page edits preserve the additional blocks verbatim, including column contents. Owners edit their fields in Puck.
+The React registry lives in `resources/js/builder`. PHP validation lives in `app/Rules/PuckDocument.php` and `app/Builder/BlockSchema.php`. Keep field keys, defaults, and tests aligned with the stored format. AI page edits can revise allowlisted copy across the library, including column widgets, while preserving other properties and list structure. Owners edit all fields in Puck.

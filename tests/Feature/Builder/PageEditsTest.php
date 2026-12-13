@@ -32,7 +32,7 @@ beforeEach(function () {
     $this->input = ['instruction' => 'Shorten the headline.', 'version' => 1, 'request_key' => (string) Str::uuid()];
 });
 
-function fakePageEdit(?array $sections = null): void
+function fakePageEdit(?array $sections = null, array $fieldEdits = []): void
 {
     $sections ??= [[
         'type' => 'Hero',
@@ -48,7 +48,7 @@ function fakePageEdit(?array $sections = null): void
         'output' => [
             ['type' => 'message', 'content' => [[
                 'type' => 'output_text',
-                'text' => json_encode(['sections' => $sections], JSON_THROW_ON_ERROR),
+                'text' => json_encode(['sections' => $sections, 'field_edits' => $fieldEdits], JSON_THROW_ON_ERROR),
             ]]],
         ],
     ])]);
@@ -81,6 +81,7 @@ it('reviews a queued edit privately, applies the saved review once and restores 
         && json_decode($request['input'], true) === [
             'edit_request' => 'Shorten the headline.',
             'saved_sections' => $this->draft->content['content'],
+            'editable_fields' => [],
         ]);
 
     $this->get($show)->assertInertia(fn (Assert $view) => $view
@@ -231,7 +232,7 @@ it('preserves an existing image reference without sending its metadata to the ed
         ->and($proposal->document['content'][0]['props']['heading'])->toBe('Learn ceramics');
 });
 
-it('keeps additional blocks intact in an AI edit and sends only preservation placeholders', function () {
+it('edits nested copy while preserving additional blocks and their settings', function () {
     $block = ['type' => 'Columns', 'props' => [
         'id' => 'custom-layout',
         'width' => 'right',
@@ -255,7 +256,7 @@ it('keeps additional blocks intact in an AI edit and sends only preservation pla
         ['type' => 'Hero', 'existingId' => 'hero-1', 'heading' => 'Learn ceramics', 'body' => null, 'linkLabel' => null, 'linkUrl' => null],
         ['type' => 'Preserve', 'existingId' => 'custom-layout', 'heading' => 'Columns', 'body' => null, 'linkLabel' => null, 'linkUrl' => null],
         ['type' => 'CallToAction', 'existingId' => 'book', 'heading' => 'Book a ceramics class', 'body' => null, 'linkLabel' => 'Book', 'linkUrl' => '/classes'],
-    ]);
+    ], [['blockId' => 'opening', 'field' => 'heading', 'value' => 'Updated layout text']]);
 
     runPageEdit($proposal);
     Http::assertSent(fn (Request $request) => ! array_key_exists('contentStyle', json_decode($request['input'], true)['saved_sections'][0]['props']));
@@ -270,8 +271,51 @@ it('keeps additional blocks intact in an AI edit and sends only preservation pla
     expect($proposal->refresh()->status)->toBe(PageEditProposal::READY)
         ->and($proposal->document['content'][0]['props']['presentation'])->toBe(['tone' => 'accent', 'anchor' => 'studio'])
         ->and($proposal->document['content'][0]['props']['contentStyle'])->toBe(['headingSize' => 64, 'bodyColor' => '#ffffff'])
-        ->and($proposal->document['content'][1])->toBe($block)
+        ->and($proposal->document['content'][1]['props']['left'][0]['props']['heading'])->toBe('Updated layout text')
+        ->and($proposal->document['content'][1]['props']['width'])->toBe('right')
         ->and($proposal->document['content'][2]['props']['heading'])->toBe('Book a ceramics class')
         ->and($proposal->document['content'][2]['props']['linkIcon'])->toBe('lucide:Calendar')
         ->and($proposal->document['content'][2]['props']['ctaStyle'])->toBe(['buttonRadius' => 20, 'iconDirection' => 'row-reverse']);
+});
+
+it('edits list copy without exposing or modifying image references and destinations', function () {
+    $image = $this->site->images()->create(['name' => 'studio.webp', 'mime_type' => 'image/webp']);
+    $block = ['type' => 'Services', 'props' => [
+        'id' => 'services', 'heading' => 'Our services', 'body' => null,
+        'items' => [['title' => 'Pottery', 'body' => 'Classes', 'price' => '$20', 'url' => '/classes', 'linkLabel' => 'Learn more', 'assetId' => $image->id, 'alt' => 'Studio']],
+    ]];
+    $this->draft->update(['content' => ['root' => [], 'content' => [$block]]]);
+    $this->post(route('page-edits.store', $this->params), $this->input);
+    $proposal = $this->draft->editProposals()->sole();
+    fakePageEdit([['type' => 'Preserve', 'existingId' => 'services', 'heading' => 'Services', 'body' => null, 'linkLabel' => null, 'linkUrl' => null]], [
+        ['blockId' => 'services', 'field' => 'items.0.title', 'value' => 'Ceramics'],
+    ]);
+    runPageEdit($proposal);
+    Http::assertSent(function (Request $request) use ($image) {
+        $input = json_decode($request['input'], true);
+
+        return ! str_contains($request['input'], $image->id)
+            && ! str_contains($request['input'], '/classes')
+            && collect($input['editable_fields'])->contains(fn ($field) => $field['field'] === 'items.0.title' && $field['value'] === 'Pottery');
+    });
+    $item = $proposal->refresh()->document['content'][0]['props']['items'][0];
+    expect($proposal->status)->toBe(PageEditProposal::READY)
+        ->and($item['title'])->toBe('Ceramics')
+        ->and($item['assetId'])->toBe($image->id)
+        ->and($item['url'])->toBe('/classes')
+        ->and($item['alt'])->toBe('Studio');
+});
+
+it('rejects attempts to edit protected fields', function () {
+    $this->draft->update(['content' => ['root' => [], 'content' => [[
+        'type' => 'ClickToCall', 'props' => ['id' => 'call', 'label' => 'Call us', 'phone' => '555-123-4567'],
+    ]]]]);
+    $this->post(route('page-edits.store', $this->params), $this->input);
+    $proposal = $this->draft->editProposals()->sole();
+    fakePageEdit([['type' => 'Preserve', 'existingId' => 'call', 'heading' => 'ClickToCall', 'body' => null, 'linkLabel' => null, 'linkUrl' => null]], [
+        ['blockId' => 'call', 'field' => 'phone', 'value' => '555-999-9999'],
+    ]);
+    runPageEdit($proposal);
+    expect($proposal->refresh()->status)->toBe(PageEditProposal::FAILED)
+        ->and($proposal->document)->toBeNull();
 });

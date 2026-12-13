@@ -3,9 +3,29 @@ import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { appearanceGroups } from './appearance';
 import { screensFor, toggleScreen } from './block-presentation';
+import { OpenBlockInspector } from './block-placeholder';
 import { builderConfig } from './components';
 import type { BuilderDocument } from './components';
 import { SocialLinks } from './social-links';
+
+it('marks unlinked social profiles only on the editor canvas', () => {
+    const items = [
+        { label: 'Instagram', url: null },
+        { label: 'Facebook', url: 'https://facebook.com/example' },
+    ];
+    const editor = renderToStaticMarkup(
+        <SocialLinks items={items} editing labelDisplay="hide" />,
+    );
+    const preview = renderToStaticMarkup(
+        <SocialLinks items={items} editing={false} labelDisplay="hide" />,
+    );
+
+    expect(editor.match(/No link added/g)).toHaveLength(2);
+    expect(editor).not.toContain('Connect a social profile');
+    expect(preview).not.toContain('No link added');
+    expect(preview).not.toContain('Instagram');
+    expect(preview).toContain('Facebook');
+});
 
 describe('website rendering', () => {
     it('renders the saved section order and escapes plain text', () => {
@@ -117,6 +137,54 @@ describe('website rendering', () => {
         expect(html).toContain('--cta-icon-direction:column');
         expect(html).toContain('--cta-icon-size:30px');
     });
+});
+
+it('renders content prompts only on the editing canvas', () => {
+    const config = builderConfig();
+    const blocks = Object.entries(config.components).filter(
+        ([type]) => type !== 'Columns' && type !== 'SocialLinks',
+    );
+    const document = {
+        root: { props: {} },
+        content: blocks.map(([type, component]) => ({
+            type,
+            props: { ...component.defaultProps, id: type },
+        })),
+    } as BuilderDocument;
+
+    for (const [type, component] of blocks) {
+        const props = {
+            ...component.defaultProps,
+            id: type,
+            puck: { isEditing: true },
+        } as never;
+        const markup = renderToStaticMarkup(
+            <OpenBlockInspector.Provider value={() => {}}>
+                {component.render(props)}
+            </OpenBlockInspector.Provider>,
+        );
+        expect(markup, type).toContain('site-block-placeholder');
+        expect(markup, type).toContain('Edit content');
+    }
+
+    expect(
+        renderToStaticMarkup(<Render config={config} data={document} />),
+    ).not.toContain('site-block-placeholder');
+});
+
+it('replaces an empty widget prompt when the owner enters its content', () => {
+    const block = builderConfig().components.ClickToCall;
+    const markup = renderToStaticMarkup(
+        block.render({
+            id: 'phone',
+            label: 'Call the studio',
+            phone: '+1 212 555 0123',
+            puck: { isEditing: true },
+        } as never),
+    );
+
+    expect(markup).toContain('Call the studio');
+    expect(markup).not.toContain('Set a phone number');
 });
 
 it('offers block-specific appearance controls for every registered block', () => {

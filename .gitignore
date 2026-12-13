@@ -31,6 +31,8 @@ yarn-error.log
 /.amp
 /.claude
 /.codex
+/.codex-attachments
+/.ddev/laptop-transfer.sql.gz
 /.cursor
 /.factory
 /.grok

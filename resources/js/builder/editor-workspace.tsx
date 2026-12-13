@@ -23,9 +23,11 @@ import {
     Undo2,
     X,
 } from 'lucide-react';
-import { createContext, useContext, useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { BlockInspector } from './block-inspector';
+import type { InspectorTab } from './block-inspector';
+import { OpenBlockInspector } from './block-placeholder';
 import { PreviewScreen, screenOptions } from './block-presentation';
 import type { SiteTheme } from './theme';
 import './editor-workspace.css';
@@ -72,8 +74,6 @@ const devices = [
     { name: 'Phone', ...screenOptions[2] },
 ] as const;
 
-const OpenBlockInspector = createContext<(() => void) | null>(null);
-
 export const editorOverrides = {
     actionBar: function BlockActions({
         label,
@@ -95,7 +95,7 @@ export const editorOverrides = {
                         <ActionBar.Action
                             label={editLabel}
                             aria-label={editLabel}
-                            onClick={openInspector}
+                            onClick={() => openInspector()}
                         >
                             <Pencil size={16} aria-hidden="true" />
                         </ActionBar.Action>
@@ -133,9 +133,17 @@ export function EditorWorkspace({
     const [panel, setPanel] = useState<'tools' | 'canvas' | 'inspector'>(
         'canvas',
     );
+    const [inspectorTab, setInspectorTab] = useState<InspectorTab>('Content');
     const inspectorHeading = useRef<HTMLHeadingElement>(null);
     const inspectorToggle = useRef<HTMLButtonElement>(null);
-    const { appState, selectedItem, config, dispatch, history } = usePuck();
+    const {
+        appState,
+        selectedItem,
+        config,
+        dispatch,
+        getSelectorForId,
+        history,
+    } = usePuck();
     const previewing = appState.ui.previewMode === 'interactive';
     const selection =
         selectedItem &&
@@ -159,7 +167,15 @@ export function EditorWorkspace({
         setPanel('canvas');
     }
 
-    function openBlockInspector() {
+    function openBlockInspector(contentBlockId?: string) {
+        if (contentBlockId) {
+            const itemSelector = getSelectorForId(contentBlockId);
+            if (!itemSelector) {
+                return;
+            }
+            dispatch({ type: 'setUi', ui: { itemSelector } });
+            setInspectorTab('Content');
+        }
         setPanel('inspector');
         requestAnimationFrame(() => inspectorHeading.current?.focus());
     }
@@ -487,7 +503,11 @@ export function EditorWorkspace({
                             Close
                         </Button>
                     </div>
-                    <BlockInspector theme={theme} />
+                    <BlockInspector
+                        theme={theme}
+                        tab={inspectorTab}
+                        onTabChange={setInspectorTab}
+                    />
                 </aside>
             </div>
         </div>
