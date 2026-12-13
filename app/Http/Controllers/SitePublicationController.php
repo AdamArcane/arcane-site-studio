@@ -55,6 +55,9 @@ class SitePublicationController extends Controller
                 if ($subdomain === null) {
                     throw ValidationException::withMessages(['subdomain' => 'Choose a subdomain for this website.']);
                 }
+                if (PublishingHost::url($subdomain) === null) {
+                    throw ValidationException::withMessages(['subdomain' => 'That subdomain is reserved. Choose another subdomain.']);
+                }
 
                 $pages = $current->pages()->oldest('id')->lockForUpdate()->get();
                 if (! hash_equals(SiteSnapshot::fingerprint($current, $pages), $input['source'])) {

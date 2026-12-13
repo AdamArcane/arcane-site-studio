@@ -50,6 +50,17 @@ function addPublishedPage(Site $site, string $title, string $slug): Page
     ]);
 }
 
+it('reserves the dashboard and infrastructure hostnames on the publishing domain', function () {
+    $endpoint = publishingDashboardUrl('publications.store', $this->site);
+    $this->post($endpoint, publicationInput($this->site, $this->home, 'studio'))->assertSessionHasErrors('subdomain');
+    $this->post($endpoint, publicationInput($this->site, $this->home, 'www'))->assertSessionHasErrors('subdomain');
+    expect($this->site->publications()->exists())->toBeFalse();
+
+    auth()->logout();
+    $this->get('http://studio.sites.example.test/login')->assertOk();
+    $this->get('http://www.sites.example.test/login')->assertNotFound();
+});
+
 it('publishes an approved theme and homepage and leaves all later draft edits private', function () {
     $about = addPublishedPage($this->site, 'Our studio', 'about');
     $form = publishingDashboardUrl('publications.index', $this->site);
