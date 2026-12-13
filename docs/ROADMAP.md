@@ -13,6 +13,8 @@
 | 9. Complete core workflows | Functional hosted application               | Verify and fix the end-to-end editing, AI, media, publishing, account, and contact workflows on the current staging site. |
 | 10. Commercial features    | Domains, billing, and usage limits          | Verify domain ownership, manage subscriptions, and enforce entitlements server-side.                                      |
 
+Commercial plans apply to the Arcane Tech hosted service. Keep shared workflows independently deployable throughout this work. See [Deployment models](ARCHITECTURE.md#deployment-models).
+
 See [Progress](PROGRESS.md) for the latest implementation status.
 
 The existing Ploi site at `arcanesites.com` is the staging environment for now; there are no live customers. A separate staging site or pilot is not a prerequisite for continuing product development. Use test accounts and preserve existing data while exercising workflows. Operational checks remain in [operations](PILOT-OPERATIONS.md); the owner handles alerts and backups.

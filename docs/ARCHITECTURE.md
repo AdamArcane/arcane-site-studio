@@ -43,6 +43,12 @@ Laravel 13 serves HTTP routes, Fortify authentication, policies, and Eloquent pe
 - The React inspector and Laravel validator read the same `style-registry.json`. It defines which controls each block offers, along with their permitted units, ranges, and values. Blocks store internal overrides in `contentStyle`, with CTA retaining `ctaStyle`. Shared outer overrides live in `presentation.container`. The common renderer applies the stored values in the editor, preview, and published page.
 - Social links color fields pair the browser swatch picker with a hex input. The editor keeps incomplete text in the field and writes a valid six-digit color to Puck when the user presses Enter or leaves the field. Reset restores the automatic color.
 
+## Deployment models
+
+Use the same Laravel application, Puck document format, and publication snapshots for self-hosted installations and the Arcane Tech hosted service. Operators configure their own app and publishing hostnames, database, storage, queue, and mail. AI workflows use credentials configured by the operator. Manual building, previewing, publishing, and the contact inbox must work independently of Arcane Tech accounts, billing, and infrastructure.
+
+Apply the hosted service’s plans, quotas, and managed provisioning at the boundary of the operations they govern. Keep those policies out of stored site documents and the shared editor and renderer. When adding a hosted integration, document how the affected workflow behaves on a self-hosted installation and which services the operator configures.
+
 ## Hosting direction
 
 Deploy the first hosted app through Ploi with HTTPS, real mail delivery, MySQL backups, and a restore procedure. Use a supervised database queue worker for generation. Move to Redis when queue volume calls for it. Back up the database and private media together. The current media disk is local, with R2 a candidate when deployment needs shared object storage. Laravel serves published snapshots. Review Cloudflare delivery when traffic justifies it, while preserving unpublish and rollback behavior.

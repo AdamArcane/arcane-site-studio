@@ -10,6 +10,7 @@ Start with [README.md](README.md) and [docs/PROGRESS.md](docs/PROGRESS.md). Use 
 
 ## Development and handoff
 
+- Evaluate design and feature changes for both independent self-hosting and Arcane Tech’s paid hosted service. Keep core workflows deployable with operator-configured infrastructure. Keep hosted billing, plan limits, and managed provisioning outside the core editing and publishing workflows. See [Deployment models](docs/ARCHITECTURE.md#deployment-models).
 - Keep the Laravel monolith and React/Inertia application deployable after each increment. Use existing Fortify, Eloquent, Inertia, and shadcn/ui conventions.
 - Treat UI and UX quality as equally important as functionality. For user-facing changes, review the actual workflow on desktop and mobile. Check visual hierarchy, spacing, typography, keyboard use, and feedback for loading, empty, error, and success states where applicable. A change is ready when it works and the experience looks intentional and feels polished.
 - Scope site data to the authenticated owner. Authorize every site and page operation server-side. Resolve nested pages through their parent site. Cover new access paths with cross-account tests.
