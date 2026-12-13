@@ -1,11 +1,12 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { imageOptions } from '@/builder/block-fields';
 import type { LinkItem } from '@/builder/block-fields';
 import type { ChromeSettings } from '@/builder/site-chrome';
+import { SiteMediaProvider } from '@/builder/site-media';
 import type { SiteDesign } from '@/builder/theme';
 import type { SiteSummary } from '@/builder/types';
+import { AssetPicker } from '@/components/asset-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -102,7 +103,15 @@ function LinkFields({
     );
 }
 
-export default function Chrome({ site, chrome, design }: Props) {
+export default function Chrome(props: Props) {
+    return (
+        <SiteMediaProvider key={props.design.siteId} design={props.design}>
+            <ChromeForm site={props.site} chrome={props.chrome} />
+        </SiteMediaProvider>
+    );
+}
+
+function ChromeForm({ site, chrome }: Omit<Props, 'design'>) {
     const form = useForm(chrome);
     function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -129,29 +138,12 @@ export default function Chrome({ site, chrome, design }: Props) {
                         </h2>
                         <div className="grid gap-2">
                             <Label htmlFor="site-logo">Logo</Label>
-                            <select
+                            <AssetPicker
                                 id="site-logo"
-                                className="h-10 rounded-md border bg-background px-3 text-sm"
-                                value={form.data.logoId ?? ''}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'logoId',
-                                        event.target.value || null,
-                                    )
-                                }
-                            >
-                                <option value="">No logo</option>
-                                {imageOptions(design, form.data.logoId).map(
-                                    (image) => (
-                                        <option key={image.id} value={image.id}>
-                                            {image.name}
-                                            {image.archived
-                                                ? ' (archived)'
-                                                : ''}
-                                        </option>
-                                    ),
-                                )}
-                            </select>
+                                label="Logo"
+                                value={form.data.logoId}
+                                onChange={(id) => form.setData('logoId', id)}
+                            />
                             <InputError message={form.errors.logoId} />
                         </div>
                         {form.data.logoId && (

@@ -3,6 +3,7 @@ import { Puck } from '@puckeditor/core';
 import { useMemo, useRef, useState } from 'react';
 import { builderConfig } from '@/builder/components';
 import type { BuilderDocument } from '@/builder/components';
+import { SiteMediaProvider } from '@/builder/site-media';
 import type { SiteDesign } from '@/builder/theme';
 import { index as publishing } from '@/routes/publications';
 import { index as media } from '@/routes/site-media';
@@ -113,7 +114,7 @@ export function DraftCanvas({
     }
 
     return (
-        <>
+        <SiteMediaProvider key={design.siteId} design={design}>
             <Head title={`Edit ${title}`} />
             <Puck
                 config={config}
@@ -157,6 +158,6 @@ export function DraftCanvas({
                     status={status}
                 />
             </Puck>
-        </>
+        </SiteMediaProvider>
     );
 }

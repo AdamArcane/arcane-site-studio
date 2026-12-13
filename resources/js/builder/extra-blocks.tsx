@@ -242,7 +242,7 @@ function ColumnInsert({ id, slot }: { id: string; slot: 'left' | 'right' }) {
 export function extraBlocks(
     design?: RenderDesign,
 ): Config<ExtraBlocks>['components'] {
-    const picture = pictureFields(design);
+    const picture = pictureFields();
     const caption = { ...picture, caption: text('Caption') };
     const links = {
         type: 'array',

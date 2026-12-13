@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Site;
 use App\Models\SiteImage;
 use App\SiteDesign\SiteImageStorage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ class SiteImageController extends Controller
         ]);
     }
 
-    public function store(Request $request, Site $site): RedirectResponse
+    public function store(Request $request, Site $site): RedirectResponse|JsonResponse
     {
         Gate::authorize('update', $site);
         $request->validate([
@@ -49,7 +50,7 @@ class SiteImageController extends Controller
         $path = null;
 
         try {
-            DB::transaction(function () use ($site, $file, $disk, &$path): void {
+            $image = DB::transaction(function () use ($site, $file, $disk, &$path): SiteImage {
                 $current = Site::query()->lockForUpdate()->findOrFail($site->id);
                 $image = $current->images()->create([
                     'name' => mb_substr($file->getClientOriginalName(), 0, 255),
@@ -60,6 +61,8 @@ class SiteImageController extends Controller
                 if ($disk->putFileAs(dirname($path), $file, basename($path)) === false) {
                     throw new RuntimeException('The image could not be stored.');
                 }
+
+                return $image;
             });
         } catch (Throwable $exception) {
             if ($path === null) {
@@ -73,6 +76,15 @@ class SiteImageController extends Controller
             }
 
             throw ValidationException::withMessages(['image' => 'The image could not be saved. Please try again.']);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $image->id,
+                'name' => $image->name,
+                'archived' => false,
+                'url' => route('site-media.show', [$site, $image], absolute: false),
+            ], 201);
         }
 
         return to_route('site-media.index', $site);

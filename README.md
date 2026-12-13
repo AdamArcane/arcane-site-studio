@@ -41,7 +41,7 @@ Open a page in the editor and select **AI edits**. Enter a request such as “Sh
 
 Open a website and select **Site theme**. Choose a brand color, page background, and fonts, then save. The editor and saved previews use the same theme across the website.
 
-Open **Media library**, choose a JPEG, PNG, or WebP up to 5 MB, and upload it. In the page editor, add **Image and text**, select the upload under **Library image**, and enter a description if the image conveys information. Save the draft and open its preview to check the layout. You can reuse an image on any page of the website. Archiving hides the image from new selections and keeps existing sections working.
+In the page editor, add **Image and text** and open **Choose library image**. Browse the thumbnails, select an image to preview it, and choose **Use image**. You can upload a JPEG, PNG, or WebP up to 5 MB directly from the picker. Enter a description if the image conveys information, then save the draft and open its preview to check the layout. Images are reusable across the website. Use **Media library** to manage uploads and archive images. Archiving hides them from new selections and keeps existing sections working.
 
 Set PHP and your web server to accept a 5 MB file plus multipart request overhead. With local storage, back up the private media directory at `storage/app/site-media` alongside the database.
 
@@ -63,7 +63,7 @@ The **Style** tab adapts to the selected block. For example, customize image cro
 
 In a **Social links** block, an exclamation mark identifies each profile without a link on the edit canvas. Select the block and expand a profile under **Content** to add its URL, choose its icon, or search the Lucide library. Under **Style**, choose the shape, size in pixels, icon color, and shape color for every link. Use the color swatch or enter a six-digit hex code in the field beside it. Choose **Icons only** under **Labels** to hide visible labels and button frames. With labels shown, **Button style** offers outlines, solid theme color, or platform colors. **Button layout** arranges links in a row or a vertical stack, or places each icon above its label.
 
-On the website screen, open **Header and footer** to choose a logo and set navigation, footer links, and contact details. Preview the result before publishing. Publishing and rollback include the shared header and footer.
+On the website screen, open **Header and footer** and select **Choose logo** to use the same image picker. Set navigation, footer links, and contact details, then preview the result before publishing. Publishing and rollback include the shared header and footer.
 
 ## Publish a website
 

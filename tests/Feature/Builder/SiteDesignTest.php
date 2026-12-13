@@ -106,6 +106,34 @@ it('streams owner images and keeps archived references usable in saved previews'
     Storage::disk('site-media')->assertMissing(SiteImageStorage::path($this->site, $image->id));
 });
 
+it('returns an immediately usable private image for uploads from the asset picker', function () {
+    $upload = route('site-media.store', $this->site);
+    $this->postJson($upload, [
+        'image' => UploadedFile::fake()->createWithContent('image.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+    ])->assertUnprocessable()->assertJsonValidationErrors('image');
+
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMBAAZbF+sAAAAASUVORK5CYII=');
+    $response = $this->postJson($upload, [
+        'image' => UploadedFile::fake()->createWithContent('new-logo.png', $png),
+    ])->assertCreated();
+
+    $image = $this->site->images()->sole();
+    $url = route('site-media.show', [$this->site, $image], absolute: false);
+    $response->assertExactJson([
+        'id' => $image->id,
+        'name' => 'new-logo.png',
+        'archived' => false,
+        'url' => $url,
+    ]);
+    $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png');
+
+    $this->actingAs(User::factory()->create())->getJson($url)->assertNotFound();
+    $this->postJson($upload, [
+        'image' => UploadedFile::fake()->createWithContent('other.png', $png),
+    ])->assertNotFound();
+    expect($this->site->images()->count())->toBe(1);
+});
+
 it('rejects unsupported files and prevents accounts or sibling sites from reaching media and theme routes', function () {
     $this->post(route('site-media.store', $this->site), [
         'image' => UploadedFile::fake()->createWithContent('image.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'),

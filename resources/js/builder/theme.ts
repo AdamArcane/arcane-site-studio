@@ -15,12 +15,19 @@ export type SiteTheme = {
     bodyFont: keyof typeof fonts;
 };
 
+export type SiteImage = {
+    id: string;
+    name?: string;
+    archived?: boolean;
+    url: string;
+};
+
 export type RenderDesign = {
     theme: SiteTheme;
     contact?: ContactTarget;
     pageLinks?: Record<string, string>;
     chrome?: ChromeDesign | null;
-    images: { id: string; name?: string; archived?: boolean; url: string }[];
+    images: SiteImage[];
 };
 
 export type SiteDesign = RenderDesign & { siteId: number };

@@ -1,5 +1,7 @@
 import type { CustomField } from '@puckeditor/core';
 import type { ReactNode } from 'react';
+import { AssetPicker } from '@/components/asset-picker';
+import { useSiteImage } from './site-media';
 import type { RenderDesign } from './theme';
 
 export type Copy = { heading: string; body: string | null };
@@ -16,38 +18,18 @@ export const linkFields = {
     url: { type: 'text', label: 'HTTPS link or page path' },
 } as const;
 
-export function imageOptions(
-    design: RenderDesign | undefined,
-    selected: string | null,
-) {
-    return (
-        design?.images.filter(
-            (image) => !image.archived || image.id === selected,
-        ) ?? []
-    );
-}
-
-export function pictureFields(design?: RenderDesign) {
+export function pictureFields() {
     const assetId: CustomField<string | null> = {
         type: 'custom',
         label: 'Library image',
         render: ({ id, value, onChange, readOnly }) => (
-            <select
+            <AssetPicker
                 id={id}
-                aria-label="Library image"
-                className="w-full min-w-0 rounded-md border bg-background p-2 text-sm"
-                value={value ?? ''}
+                label="Library image"
+                value={value}
+                onChange={onChange}
                 disabled={readOnly}
-                onChange={(event) => onChange(event.target.value || null)}
-            >
-                <option value="">No image</option>
-                {imageOptions(design, value).map((image) => (
-                    <option key={image.id} value={image.id}>
-                        {image.name}
-                        {image.archived ? ' (archived)' : ''}
-                    </option>
-                ))}
-            </select>
+            />
         ),
     };
 
@@ -100,7 +82,7 @@ export function SitePicture({
     design,
     fallback = null,
 }: Picture & { design?: RenderDesign; fallback?: ReactNode }) {
-    const image = design?.images.find((item) => item.id === assetId);
+    const image = useSiteImage(assetId, design);
     return image ? (
         <img src={image.url} alt={alt ?? ''} loading="lazy" decoding="async" />
     ) : (

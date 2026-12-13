@@ -4,7 +4,7 @@ import { ChosenIcon, IconPicker } from '@/components/icon-picker';
 import type { LucideIconSelection } from '@/components/icon-picker';
 import { Button } from '@/components/ui/button';
 import { BlockPlaceholder } from './block-placeholder';
-import { pageLink, pictureFields } from './block-fields';
+import { pageLink, pictureFields, SitePicture } from './block-fields';
 import { PresentedBlock } from './block-presentation';
 import type { BlockPresentation, StyledBlocks } from './block-presentation';
 import type { Copy } from './block-fields';
@@ -216,7 +216,7 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                 fields: {
                     heading: { type: 'text', label: 'Heading' },
                     body: { type: 'textarea', label: 'Body' },
-                    ...pictureFields(design),
+                    ...pictureFields(),
                 },
                 defaultProps: {
                     heading: 'Show what you do',
@@ -224,25 +224,18 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                     assetId: null,
                     alt: null,
                 },
-                render: ({ id, heading, body, assetId, alt, puck }) => {
-                    const image = design?.images.find(
-                        (item) => item.id === assetId,
-                    );
-
-                    return (
-                        <section className="site-section site-image-text">
-                            <div className="site-section-inner">
-                                <div className="site-image-text-copy">
-                                    <h2>{heading}</h2>
-                                    {body && <p>{body}</p>}
-                                </div>
-                                {image ? (
-                                    <img
-                                        src={image.url}
-                                        alt={alt ?? ''}
-                                        decoding="async"
-                                    />
-                                ) : (
+                render: ({ id, heading, body, assetId, alt, puck }) => (
+                    <section className="site-section site-image-text">
+                        <div className="site-section-inner">
+                            <div className="site-image-text-copy">
+                                <h2>{heading}</h2>
+                                {body && <p>{body}</p>}
+                            </div>
+                            <SitePicture
+                                assetId={assetId}
+                                alt={alt}
+                                design={design}
+                                fallback={
                                     puck.isEditing && (
                                         <BlockPlaceholder
                                             kind="Image"
@@ -250,11 +243,11 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                                             image
                                         />
                                     )
-                                )}
-                            </div>
-                        </section>
-                    );
-                },
+                                }
+                            />
+                        </div>
+                    </section>
+                ),
             },
             CallToAction: {
                 label: 'Call to action',
