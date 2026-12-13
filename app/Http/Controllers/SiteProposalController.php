@@ -84,6 +84,32 @@ class SiteProposalController extends Controller
         return to_route('proposals.show', [$site, $proposal]);
     }
 
+    public function brief(Request $request, Site $site): JsonResponse
+    {
+        Gate::authorize('update', $site);
+        $data = $request->validate([
+            'kind' => ['required', 'in:Business,Personal,Other'],
+            'name' => ['required', 'string', 'max:120'],
+            'description' => ['required', 'string', 'min:20', 'max:1000'],
+            'goal' => ['nullable', 'string', 'max:400'],
+            'audience' => ['nullable', 'string', 'max:300'],
+            'pages' => ['nullable', 'string', 'max:400'],
+            'tone' => ['nullable', 'in:Friendly,Professional,Creative,Warm and conversational,Clear and direct'],
+            'appearance' => ['nullable', 'string', 'max:600'],
+        ]);
+
+        $labels = ['kind' => 'Website type', 'name' => 'Name', 'description' => 'About', 'goal' => 'Goal', 'audience' => 'Audience', 'pages' => 'Requested pages', 'tone' => 'Tone', 'appearance' => 'Style and additional notes'];
+        $lines = [];
+        foreach ($labels as $key => $label) {
+            $value = trim($data[$key] ?? '');
+            if ($value !== '') {
+                $lines[] = $label.': '.$value;
+            }
+        }
+
+        return response()->json(['brief' => implode("\n", $lines)]);
+    }
+
     public function show(Site $site, SiteProposal $proposal): Response
     {
         Gate::authorize('view', $site);

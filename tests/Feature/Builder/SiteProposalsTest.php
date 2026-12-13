@@ -44,6 +44,18 @@ function proposalInput(): array
     return ['brief' => 'Studio North offers ceramics workshops and private lessons.', 'request_key' => (string) Str::uuid()];
 }
 
+it('assembles a personal website brief for its owner without inventing optional details', function () {
+    $owner = User::factory()->create();
+    $this->actingAs($owner)->post(route('sites.store'), ['name' => 'Alex']);
+    $site = $owner->sites()->sole();
+    $answers = ['kind' => 'Personal', 'name' => 'Alex', 'description' => 'A portfolio of my nature photography.', 'pages' => 'Home, About, Projects'];
+
+    $this->actingAs($owner)->postJson(route('proposals.brief', $site), $answers)
+        ->assertOk()->assertJsonPath('brief', "Website type: Personal\nName: Alex\nAbout: A portfolio of my nature photography.\nRequested pages: Home, About, Projects");
+    $this->actingAs(User::factory()->create())->postJson(route('proposals.brief', $site), $answers)->assertNotFound();
+    $this->actingAs($owner)->postJson(route('proposals.brief', $site), array_replace($answers, ['kind' => 'invalid']))->assertUnprocessable();
+});
+
 function makeProposal(Site $site): SiteProposal
 {
     test()->post(route('proposals.store', $site), proposalInput())->assertRedirect();

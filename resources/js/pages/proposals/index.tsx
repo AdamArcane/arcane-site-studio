@@ -1,10 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { WebsiteWizard } from './wizard';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { show, store } from '@/routes/proposals';
+import { show } from '@/routes/proposals';
 import { show as showSite } from '@/routes/sites';
 import { proposalStatus } from '@/builder/proposal-status';
 import type { ProposalStatus } from '@/builder/proposal-status';
@@ -36,42 +34,11 @@ export default function Proposals({
                 back={{ href: showSite(site.id), label: site.name }}
             />
             {generationAvailable ? (
-                <Form
-                    {...store.form(site.id)}
-                    className="space-y-3 rounded-xl border bg-card p-5"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <input
-                                type="hidden"
-                                name="request_key"
-                                value={requestKey}
-                            />
-                            <Label htmlFor="brief">Business brief</Label>
-                            <p
-                                id="brief-hint"
-                                className="text-sm text-muted-foreground"
-                            >
-                                Describe your business, customers, services, and
-                                the pages you want. Your brief and website name
-                                are sent to OpenAI to generate the proposal.
-                            </p>
-                            <textarea
-                                id="brief"
-                                name="brief"
-                                aria-describedby="brief-hint"
-                                className="block min-h-40 w-full rounded-md border bg-background p-3 focus-visible:outline-2 focus-visible:outline-ring"
-                                minLength={20}
-                                maxLength={4000}
-                                required
-                            />
-                            <InputError message={errors.brief} />
-                            <Button disabled={processing}>
-                                Generate proposal
-                            </Button>
-                        </>
-                    )}
-                </Form>
+                <WebsiteWizard
+                    siteId={site.id}
+                    siteName={site.name}
+                    requestKey={requestKey}
+                />
             ) : (
                 <p role="status" className="rounded-xl border p-4 text-sm">
                     AI generation is unavailable until an OpenAI API key is

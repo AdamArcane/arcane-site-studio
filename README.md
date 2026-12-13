@@ -31,7 +31,7 @@ Set `OPENAI_API_KEY` in `.env`. Keep `QUEUE_CONNECTION=database` and start the w
 php artisan queue:work --timeout=75
 ```
 
-Open a website and select **Generate pages with AI**. Write a business brief, submit it, then use **Review in Puck** to edit and save each proposed page. The review lists which drafts will be replaced and which pages will be added. **Apply proposed pages** saves the changes to the website's drafts. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
+Open a website and select **Generate pages with AI**. Follow the walkthrough for a business, personal, or other website. Review and edit the assembled brief before submitting, then use **Review in Puck** to edit and save each proposed page. The review lists which drafts will be replaced and which pages will be added. **Apply proposed pages** saves the changes to the website's drafts. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
 
 ## Request an AI edit
 

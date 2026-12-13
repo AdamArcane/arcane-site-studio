@@ -139,7 +139,7 @@ export default function ReviewProposal({ site, proposal, pages }: Props) {
             )}
             <details className="rounded-xl border p-4">
                 <summary className="cursor-pointer font-medium">
-                    Business brief
+                    Website brief
                 </summary>
                 <p className="mt-3 text-sm wrap-anywhere whitespace-pre-wrap">
                     {proposal.brief}

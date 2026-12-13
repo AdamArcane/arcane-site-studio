@@ -1,6 +1,6 @@
 # AI drafts and edits
 
-A website owner submits a business brief from the site's proposal screen. Arcane Sites records the brief, a request ID, and the current page titles, slugs, IDs, and draft versions. A Laravel queue worker sends the brief and website name to OpenAI's Responses API and requests strict structured output. The request sets `store: false`. Existing page content and owner information stay in the app.
+A website owner follows a business, personal, or other website walkthrough. An owner-authorized endpoint validates the answers and assembles a brief for review; the owner can edit it before submission. Arcane Sites records the submitted brief, a request ID, and the current page titles, slugs, IDs, and draft versions. Answers are held in the browser until brief review and are not stored separately. A Laravel queue worker sends the brief and website name to OpenAI's Responses API and requests strict structured output. The request sets `store: false`. Existing page content and other owner information stay in the app.
 
 ## Runtime
 
