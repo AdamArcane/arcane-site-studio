@@ -5,6 +5,7 @@ use App\Models\Site;
 use App\Models\SiteProposal;
 use App\Models\User;
 use App\SiteGeneration\OpenAiSiteGenerator;
+use App\SiteGeneration\ProposalPages;
 use App\SiteGeneration\SiteGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -209,4 +210,30 @@ it('sends a strict schema to OpenAI and decodes the Responses API output', funct
         && $request['text']['format']['strict'] === true
         && $request['text']['format']['schema']['additionalProperties'] === false
         && json_decode($request['input'], true) === ['website_name' => 'Studio North', 'business_brief' => 'Ceramics workshops.']);
+});
+
+it('turns generated service and FAQ items into editable validated blocks', function () {
+    $output = proposalFixture();
+    $output['pages'][0]['sections'][] = [
+        'type' => 'Services', 'heading' => 'Our services', 'body' => 'Explore our work.',
+        'linkLabel' => null, 'linkUrl' => null,
+        'items' => [['title' => 'Roofing', 'body' => 'Discuss your roofing needs.']],
+    ];
+    $output['pages'][1]['sections'][] = [
+        'type' => 'Faq', 'heading' => 'Common questions', 'body' => null,
+        'linkLabel' => null, 'linkUrl' => null,
+        'items' => [['title' => 'What should I ask?', 'body' => 'Ask about the scope of the work.']],
+    ];
+    $output['pages'][1]['sections'][] = [
+        'type' => 'ContactForm', 'heading' => 'Get in touch', 'body' => 'Tell us about your project.',
+        'linkLabel' => null, 'linkUrl' => null, 'items' => [],
+    ];
+
+    $pages = ProposalPages::fromProvider($output);
+
+    expect($pages[0]['document']['content'][1]['props']['items'][0]['title'])->toBe('Roofing')
+        ->and($pages[1]['document']['content'][1]['props']['items'][0])->toBe([
+            'question' => 'What should I ask?', 'answer' => 'Ask about the scope of the work.',
+        ])
+        ->and($pages[1]['document']['content'][2]['type'])->toBe('ContactForm');
 });

@@ -90,16 +90,16 @@ The check command runs frontend formatting, linting, TypeScript and Vitest, foll
 
 ## Repository guide
 
-| Document                                     | Contents                                      |
-| -------------------------------------------- | --------------------------------------------- |
-| [AGENTS.md](AGENTS.md)                       | Contribution and handoff conventions          |
-| [Product](docs/PRODUCT.md)                   | Audience, workflows, and release scope        |
-| [Architecture](docs/ARCHITECTURE.md)         | Runtime boundaries and deployment direction   |
-| [Roadmap](docs/ROADMAP.md)                   | Implementation order and acceptance criteria  |
-| [Data model](docs/DATA-MODEL.md)             | Tables, invariants, and draft lifecycle       |
-| [AI engine](docs/AI-ENGINE.md)               | Proposed generation and editing contracts     |
-| [Components](docs/COMPONENTS.md)             | Supported sections and stored data rules      |
-| [Progress](docs/PROGRESS.md)                 | Implemented work, verification, and next step |
-| [Pilot operations](docs/PILOT-OPERATIONS.md) | Staging readiness and recovery checklist      |
+| Document                                       | Contents                                      |
+| ---------------------------------------------- | --------------------------------------------- |
+| [AGENTS.md](AGENTS.md)                         | Contribution and handoff conventions          |
+| [Product](docs/PRODUCT.md)                     | Audience, workflows, and release scope        |
+| [Architecture](docs/ARCHITECTURE.md)           | Runtime boundaries and deployment direction   |
+| [Roadmap](docs/ROADMAP.md)                     | Implementation order and acceptance criteria  |
+| [Data model](docs/DATA-MODEL.md)               | Tables, invariants, and draft lifecycle       |
+| [AI engine](docs/AI-ENGINE.md)                 | Proposed generation and editing contracts     |
+| [Components](docs/COMPONENTS.md)               | Supported sections and stored data rules      |
+| [Progress](docs/PROGRESS.md)                   | Implemented work, verification, and next step |
+| [Staging operations](docs/PILOT-OPERATIONS.md) | Deployment and recovery checklist             |
 
 The application is based on the [official Laravel React starter kit](https://github.com/laravel/react-starter-kit) at `528c23be248f19a316048a1f8fbe3f74d6c73807`.

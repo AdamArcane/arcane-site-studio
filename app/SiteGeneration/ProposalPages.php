@@ -21,7 +21,11 @@ class ProposalPages
             'pages.*.title' => ['required', 'string', 'max:120'],
             'pages.*.slug' => ['required', 'string', 'max:120', 'distinct:strict', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D'],
             'pages.*.sections' => ['required', 'array', 'list', 'max:6'],
-            'pages.*.sections.*' => ['required', 'array:type,heading,body,linkLabel,linkUrl'],
+            'pages.*.sections.*' => ['required', 'array:type,heading,body,linkLabel,linkUrl,items'],
+            'pages.*.sections.*.items' => ['sometimes', 'array', 'list', 'max:16'],
+            'pages.*.sections.*.items.*' => ['required', 'array:title,body'],
+            'pages.*.sections.*.items.*.title' => ['required', 'string', 'max:160'],
+            'pages.*.sections.*.items.*.body' => ['required', 'string', 'max:1600'],
         ])->validate();
 
         $pages = [];
@@ -38,6 +42,15 @@ class ProposalPages
                 if ($type === 'CallToAction') {
                     $props['linkLabel'] = $section['linkLabel'] ?? null;
                     $props['linkUrl'] = $section['linkUrl'] ?? null;
+                }
+
+                if ($type === 'Services') {
+                    $props['items'] = $section['items'] ?? [];
+                } elseif ($type === 'Faq') {
+                    $props['items'] = array_map(fn (array $item) => [
+                        'question' => $item['title'],
+                        'answer' => $item['body'],
+                    ], $section['items'] ?? []);
                 }
 
                 $sections[] = ['type' => $type, 'props' => $props];

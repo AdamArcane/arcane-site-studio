@@ -1,13 +1,13 @@
-# Private pilot preparation
+# Staging operations
 
-The pilot is not ready until these checks pass in a separate staging environment. Record the environment, date, result, and owner for each exercise. Do not restore test data over an active database or send test email to real customers.
+The existing Ploi `arcanesites.com` deployment is staging for now, and the owner reports that nothing is live. Continue making the application fully functional there. A separate staging site or pilot is not required before product development. Record the environment, date, result, and owner for operational exercises. Do not restore test data over an active database or send test email to real customers. The owner handles backups and alerts.
 
 ## Deployment
 
-- Use an isolated database, private media directory, application key, mail configuration, and hostname for staging. Restrict access to the intended pilot team.
+- Keep staging data, credentials, and media separate from any future production environment. Restrict access as appropriate before introducing real customer data.
 - Deploy a reviewed revision with a script that stops on the first failure. Run migrations before caching routes or generating frontend route bindings; build the locked dependencies and restart the supervised queue worker after deployment.
 - Verify the dashboard and `/up` over HTTPS. Check the configured application URL, publishing domain, wildcard DNS and TLS, proxy headers, and session cookie scope before testing customer subdomains.
-- The existing Ploi `arcanesites.com` site reported failed deployments on 2026-12-12. Its last recorded build could not find generated `routes/proposals`; the Ploi deploy script did not stop after errors and ran migrations after the build. It has no staging site, configured site queue worker, or health URL. Investigate and correct the actual staging configuration before deploying.
+- The existing Ploi site has since deployed successfully, uses MySQL and private R2 media, and has a supervised queue worker and health URL. Its deployment script stops on errors and restarts the worker, but still runs migrations after the frontend build; correct that ordering.
 
 ## Backup and restore
 
@@ -22,7 +22,7 @@ The pilot is not ready until these checks pass in a separate staging environment
 
 ## Mail and account recovery
 
-- Configure a staging mail transport and sender. Verify delivery to a controlled test mailbox and confirm verification and password-reset links use the staging HTTPS origin. Complete registration, email verification, password reset, and sign-in with a test account.
+- Postmark delivered a test message to the owner, who also reported that verification and password reset work. Verify the full registration and account recovery workflow on the staging HTTPS origin when exercising the app.
 - Local DDEV uses a local environment and is not evidence of external mail delivery. Review the configured `APP_URL` for background-generated links.
 
 ## Abuse and support
