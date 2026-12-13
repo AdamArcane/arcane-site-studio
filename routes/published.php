@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 $domain = PublishingHost::domain();
 
 if ($domain !== null) {
-    Route::domain('{subdomain}.'.$domain)->where(['subdomain' => PublishingHost::LABEL])->group(function () {
+    Route::domain('{subdomain}.'.$domain)->where(['subdomain' => PublishingHost::routeLabel($domain)])->group(function () {
         Route::get('/', [PublishedSiteController::class, 'home'])->name('published.home');
         Route::get('_media/{image}', [PublishedSiteController::class, 'image'])->whereUuid('image')->name('published.image');
         Route::post('_contact/{slug}', [PublishedContactController::class, 'store'])
