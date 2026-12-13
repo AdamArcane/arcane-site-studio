@@ -23,17 +23,25 @@ php artisan serve
 
 Open [the app](http://localhost:8000). Register and verify your email. The default local mailer writes verification and password-reset links to `storage/logs/laravel.log`. When using Vite hot reload, run `npm run dev` in a second terminal.
 
-From **Your websites**, create a site. It starts with a Home page. Open **Edit design**, add or rearrange sections, and select **Save draft**. **Preview saved draft** opens the persisted draft in a separate tab. The signed-in owner can access it.
+After signing in, open or create a site in **Your websites**. The site opens to **Pages** and starts with a Home page. Select **Edit page** to work on Home, or **Add page** to start a blank draft. Enter a title and adjust the suggested URL path if needed. The new page opens in the page editor, where you can add blocks and select **Save draft**. **Preview draft** on the Pages list opens the persisted draft in a separate tab. The signed-in owner can access it.
+
+The website sidebar links to Pages, AI generation, site theme, header and footer, the media library, publishing, the contact inbox, and website settings. Use **View site** at the bottom of the sidebar to open the live website. On a phone, open the sidebar with **Toggle Sidebar**. In the page editor, use the back arrow to return to the website’s Pages list.
+
+## Sign in with a passkey
+
+Open **Settings → Security → Passkeys**, confirm your identity, and choose **Add passkey**. Give it a name you’ll recognize, then follow your browser’s prompts. On your next visit, select **Sign in with a passkey**. You can also use an enrolled passkey to confirm your identity in account settings or remove it from the Passkeys list. Password sign-in and email recovery remain available.
+
+Serve the dashboard over HTTPS and set `APP_URL` to its canonical URL. List any other trusted dashboard URLs in `PASSKEYS_ADDITIONAL_URLS` as comma-separated values, including any non-default ports. This supports access through both DDEV and a Tailscale Serve proxy that preserves the browser’s Host header. For local development, `http://localhost:8000` also works. Enroll a passkey on each hostname you use. Include the passkeys table and the configured user-handle secret in recovery material. The secret defaults to `APP_KEY` unless `PASSKEYS_USER_HANDLE_SECRET` is set.
 
 ## Generate a website proposal
 
-Set `OPENAI_API_KEY` in `.env`. Keep `QUEUE_CONNECTION=database` and start the worker in a second terminal.
+Set `OPENAI_API_KEY` in `.env`. DDEV starts the queue worker with the project. For other local setups, keep `QUEUE_CONNECTION=database` and start the worker in a second terminal.
 
 ```sh
 php artisan queue:work --timeout=75
 ```
 
-Open a website and select **Generate pages with AI**. Follow the walkthrough for a business, personal, or other website. Review and edit the assembled brief before submitting, then use **Review in Puck** to edit and save each proposed page. The review lists which drafts will be replaced and which pages will be added. **Apply proposed pages** saves the changes to the website's drafts. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
+Answer the questions in the **Site type**, **About**, **Goals**, and **Style** tabs under **Website settings**. Saving generates the brief once the site type and description are filled in. Open **Generate pages with AI**, check the brief, and select the pages to generate. New pages appear under **Pages** as drafts. Use **Review in Puck** and **Apply reviewed changes** to update an existing draft with generated content. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
 
 ## Request an AI edit
 
@@ -53,7 +61,11 @@ For Cloudflare R2, install the locked Composer dependencies and set `SITE_MEDIA_
 
 Select a block on the canvas and tap its pencil icon to open the inspector. Open **Block Style** for the block’s background, alignment, spacing, and content width. **Style** contains controls specific to the block’s contents, such as the relative widths in Two columns. Under **Settings**, toggle the desktop, tablet, and mobile icons to choose where the block appears, or give it an anchor name. For example, the name `faq` lets a button link to `#section-faq`. Save the draft and preview it at phone and desktop sizes before publishing.
 
-In **Edit design**, open **Add blocks** to browse sections, widgets, embeds, and layouts. Use **Two columns** to arrange text, images, and buttons side by side. The columns stack on phones. Image fields use the website’s media library. Video, map, and booking embeds accept supported provider links and load after a visitor chooses to open them.
+Click or tap the heading or body of a **Hero**, **Rich text**, or **Call to action** block to edit it directly on the canvas. The **Call to action** button label also supports inline editing. You can tab to these fields or edit them under **Content**, where you can also change the button URL. On the canvas, click or tap a block to select it, then drag from the **Drag to reorder** grip in its action bar. The grip also works on widgets inside **Two columns**.
+
+Find **Rich text** under **Add blocks** or a column’s **Add widget** menu. Click its body to show the formatting toolbar. Select text to make it bold or italic, or use the toolbar to start a bulleted or numbered list. **Content → Body** also offers underline and strikethrough.
+
+In **Edit page**, open **Add blocks** to browse sections, widgets, embeds, and layouts. Use **Two columns** to arrange text, images, and buttons side by side. The columns stack on phones. Image fields use the website’s media library. Video, map, and booking embeds accept supported provider links and load after a visitor chooses to open them.
 
 When a block needs content, its canvas placeholder shows what to add. Select **Edit content** on the placeholder to open the block’s fields, or use **Add widget** in an empty column. Placeholder guidance appears only on the edit canvas.
 
@@ -73,7 +85,7 @@ Set `PUBLISHING_DOMAIN` to a dedicated hostname such as `sites.localhost` for lo
 
 In **Page settings**, you can set an optional search title and description. The publishing screen shows the saved search metadata before approval. Publishing captures the saved pages, search metadata, site theme, and the images they reference. Save and publish a new version when you want draft edits to go live. **Restore publication** makes an earlier snapshot live, and **Unpublish** takes the public pages and images offline. Both actions leave drafts available in the editor.
 
-For hosting, point wildcard DNS and TLS for the publishing domain at Laravel's public document root. Preserve the requested hostname and serve the compiled `/build` assets on customer hosts. Use a dashboard `APP_URL` outside the publishing domain and host-only session cookies. Public links use the scheme and port from `APP_URL`. Refresh Laravel's config and route caches after changing the publishing domain. Run the database migrations before enabling publishing.
+For hosting, point wildcard DNS and TLS for the publishing domain at Laravel's public document root. Preserve the requested hostname and serve the compiled `/build` assets on customer hosts. For Arcane Sites, set `APP_URL=https://studio.arcanesites.com`, `PUBLISHING_DOMAIN=arcanesites.com`, and `PUBLISHING_RESERVED_SUBDOMAINS=www`. Laravel reserves the dashboard hostname automatically. List other infrastructure names in `PUBLISHING_RESERVED_SUBDOMAINS` as comma-separated labels. Keep session cookies host-only by leaving `SESSION_DOMAIN` unset. Public links use the scheme and port from `APP_URL`. Refresh Laravel's config and route caches after changing these settings. Run the database migrations before enabling publishing.
 
 ## Receive contact messages and review revisions
 

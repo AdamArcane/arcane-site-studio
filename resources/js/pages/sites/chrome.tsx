@@ -12,8 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
+import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { update } from '@/routes/site-chrome';
-import { show } from '@/routes/sites';
 
 type Props = { site: SiteSummary; chrome: ChromeSettings; design: SiteDesign };
 
@@ -121,10 +121,7 @@ function ChromeForm({ site, chrome }: Omit<Props, 'design'>) {
     return (
         <WorkspacePage>
             <Head title={`Header and footer · ${site.name}`} />
-            <WorkspaceHeader
-                title="Header and footer"
-                back={{ href: show(site.id), label: site.name }}
-            >
+            <WorkspaceHeader title="Header and footer">
                 <p className="text-sm">
                     These settings apply across your website. Publish a new
                     version to make them live.
@@ -257,3 +254,5 @@ function ChromeForm({ site, chrome }: Omit<Props, 'design'>) {
         </WorkspacePage>
     );
 }
+
+Chrome.layout = siteToolLayout;

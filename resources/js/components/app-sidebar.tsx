@@ -1,5 +1,17 @@
-import { Link } from '@inertiajs/react';
-import { LayoutGrid } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    Circle,
+    ExternalLink,
+    FileText,
+    Image,
+    Inbox,
+    LayoutGrid,
+    PanelsTopLeft,
+    Palette,
+    Rocket,
+    Settings,
+    Sparkles,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -13,7 +25,15 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import type { NavItem } from '@/types';
+import { index as inbox } from '@/routes/contact-inbox';
+import { index as proposals } from '@/routes/proposals';
+import { index as publishing } from '@/routes/publications';
+import { edit as chrome } from '@/routes/site-chrome';
+import { index as media } from '@/routes/site-media';
+import { edit as theme } from '@/routes/site-theme';
+import { settings, show } from '@/routes/sites';
+import { useCurrentUrl } from '@/hooks/use-current-url';
+import type { AppLayoutProps, NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     {
@@ -23,7 +43,7 @@ const mainNavItems: NavItem[] = [
     },
 ];
 
-export function AppSidebar() {
+export function AppSidebar({ site }: Pick<AppLayoutProps, 'site'>) {
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -38,13 +58,107 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent>
+            <SidebarContent className="gap-4">
                 <NavMain items={mainNavItems} />
+                {site && <WebsiteNavigation site={site} />}
             </SidebarContent>
 
             <SidebarFooter>
+                {site && <SitePublicationFooter />}
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
+    );
+}
+
+function SitePublicationFooter() {
+    const { sitePublication } = usePage<{
+        sitePublication: { published: boolean; url: string | null } | null;
+    }>().props;
+
+    if (!sitePublication) {
+        return null;
+    }
+
+    const { published, url } = sitePublication;
+    const status = published ? 'Published' : 'Unpublished';
+
+    return (
+        <SidebarMenu className="border-b border-sidebar-border pb-2">
+            <SidebarMenuItem>
+                {url ? (
+                    <SidebarMenuButton
+                        asChild
+                        tooltip={{ children: 'View site' }}
+                    >
+                        <a href={url} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink aria-hidden="true" />
+                            <span>
+                                View site
+                                <span className="sr-only">
+                                    {' '}
+                                    (opens in a new tab)
+                                </span>
+                            </span>
+                        </a>
+                    </SidebarMenuButton>
+                ) : (
+                    <div
+                        className="flex h-8 items-center gap-2 px-2 text-sm text-sidebar-foreground/70"
+                        title={status}
+                    >
+                        <Circle
+                            className="size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span className="group-data-[collapsible=icon]:sr-only">
+                            {status}
+                        </span>
+                    </div>
+                )}
+            </SidebarMenuItem>
+        </SidebarMenu>
+    );
+}
+
+function WebsiteNavigation({
+    site,
+}: {
+    site: NonNullable<AppLayoutProps['site']>;
+}) {
+    const { currentUrl } = useCurrentUrl();
+    const siteUrl = show.url(site.id);
+    const proposalsUrl = proposals.url(site.id);
+    const items: NavItem[] = [
+        { title: 'Pages', href: show(site.id), icon: FileText },
+        {
+            title: 'Generate pages with AI',
+            href: proposals(site.id),
+            icon: Sparkles,
+        },
+        { title: 'Site theme', href: theme(site.id), icon: Palette },
+        {
+            title: 'Header and footer',
+            href: chrome(site.id),
+            icon: PanelsTopLeft,
+        },
+        { title: 'Media library', href: media(site.id), icon: Image },
+        { title: 'Publishing', href: publishing(site.id), icon: Rocket },
+        { title: 'Contact inbox', href: inbox(site.id), icon: Inbox },
+        { title: 'Website settings', href: settings(site.id), icon: Settings },
+    ];
+    const activeItem = currentUrl.startsWith(`${siteUrl}/pages/`)
+        ? 'Pages'
+        : currentUrl.startsWith(`${proposalsUrl}/`)
+          ? 'Generate pages with AI'
+          : undefined;
+
+    return (
+        <NavMain
+            label={site.name}
+            items={items}
+            activeItem={activeItem}
+            cacheTag={`site:${site.id}`}
+        />
     );
 }

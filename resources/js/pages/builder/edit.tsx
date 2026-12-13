@@ -33,7 +33,7 @@ export default function Editor({ site, page, document, design, pages }: Props) {
             initialVersion={page.draft_version}
             saveUrl={draft.url(params)}
             backUrl={show.url(site.id)}
-            backLabel="Website pages"
+            backLabel="Back to website pages"
             previewUrl={preview.url(params)}
             aiEditsUrl={aiEdits.url(params)}
             revisionsUrl={revisions.url(params)}

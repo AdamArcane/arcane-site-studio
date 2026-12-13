@@ -4,6 +4,7 @@ import { revisionSources } from '@/builder/revision-source';
 import type { RevisionEntry } from '@/builder/revision-source';
 import type { Paginated, SavedPage, SiteSummary } from '@/builder/types';
 import { Button } from '@/components/ui/button';
+import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { revision } from '@/routes/page-edits';
 import { edit, preview } from '@/routes/pages';
 
@@ -19,7 +20,7 @@ export default function Revisions({ site, page, revisions }: Props) {
     const params = { site: site.id, page: page.id };
 
     return (
-        <WorkspacePage compact standalone>
+        <WorkspacePage compact>
             <Head title={`Revision history · ${page.title}`} />
             <WorkspaceHeader
                 title="Revision history"
@@ -88,3 +89,5 @@ export default function Revisions({ site, page, revisions }: Props) {
         </WorkspacePage>
     );
 }
+
+Revisions.layout = siteToolLayout;

@@ -10,7 +10,7 @@ type Props = {
     page: { index: number; title: string };
     document: BuilderDocument;
     design: SiteDesign;
-    pages: { title: string; slug: string }[];
+    pages: { index: number; title: string; slug: string }[];
 };
 
 export default function ProposalEditor({
@@ -27,8 +27,10 @@ export default function ProposalEditor({
         <DraftCanvas
             key={`${proposal.id}-${page.index}`}
             title={page.title}
+            editorLabel="Generated draft review"
+            saveLabel="Save review edits"
             workspaceName={site.name}
-            pages={pages.map((item, index) => ({
+            pages={pages.map(({ index, ...item }) => ({
                 ...item,
                 href: edit.url({ ...params, index }),
                 current: index === page.index,
@@ -38,7 +40,7 @@ export default function ProposalEditor({
             initialVersion={proposal.version}
             saveUrl={draft.url({ ...params, index: page.index })}
             backUrl={show.url(params)}
-            backLabel="Back to proposal"
+            backLabel="Back to generated pages"
         />
     );
 }

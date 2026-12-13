@@ -11,20 +11,29 @@ import {
 } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
 import PasskeyVerify from '@/components/passkey-verify';
 
-export default function ConfirmPassword() {
+export default function ConfirmPassword({
+    canUsePasskeys,
+    passkeyOrigins,
+}: {
+    canUsePasskeys: boolean;
+    passkeyOrigins: string[];
+}) {
     return (
         <>
             <Head title="Confirm password" />
 
-            <PasskeyVerify
-                routes={{
-                    options: confirmOptions(),
-                    submit: confirmStore(),
-                }}
-                label="Confirm with passkey"
-                loadingLabel="Confirming..."
-                separator="Or confirm with password"
-            />
+            {canUsePasskeys && (
+                <PasskeyVerify
+                    origins={passkeyOrigins}
+                    routes={{
+                        options: confirmOptions(),
+                        submit: confirmStore(),
+                    }}
+                    label="Confirm with a passkey"
+                    loadingLabel="Confirming..."
+                    separator="Or confirm with password"
+                />
+            )}
 
             <Form {...store.form()} resetOnSuccess={['password']}>
                 {({ processing, errors }) => (
@@ -60,7 +69,6 @@ export default function ConfirmPassword() {
 }
 
 ConfirmPassword.layout = {
-    title: 'Confirm password',
-    description:
-        'This is a secure area of the application. Please confirm your password before continuing.',
+    title: 'Confirm it’s you',
+    description: 'Confirm your identity to continue.',
 };

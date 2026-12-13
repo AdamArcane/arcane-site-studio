@@ -62,29 +62,14 @@
     gap: 0.5rem;
 }
 
-.editor-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    flex-shrink: 0;
+.editor-project {
+    color: var(--editor-muted);
+    font-size: 0.75rem;
+}
+
+.editor-title {
     font-size: 1rem;
     font-weight: 700;
-}
-
-.editor-brand svg {
-    box-sizing: content-box;
-    padding: 0.35rem;
-    border-radius: 0.45rem 0.45rem 0.45rem 0.15rem;
-    background: var(--editor-accent);
-    color: white;
-}
-
-.editor-project {
-    margin-left: 0.35rem;
-    padding-left: 0.9rem;
-    border-left: 1px solid var(--editor-line);
-    color: var(--editor-muted);
-    max-width: 26ch;
 }
 
 .editor-project,
@@ -363,6 +348,11 @@
     box-shadow: 0 4px 20px #35243112;
 }
 
+.editor-artboard[data-empty='true'] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
 .editor-artboard[data-device='Tablet'] {
     max-width: 48rem;
 }
@@ -377,6 +367,17 @@
     width: 100%;
     height: 100%;
     border: 0;
+}
+
+[data-puck-entry][data-puck-preview-mode='edit'] [data-puck-component] {
+    cursor: pointer;
+}
+
+@media (max-width: 30rem) {
+    [data-puck-overlay]:has(.editor-inline-formatting)
+        .editor-action-block-label {
+        display: none;
+    }
 }
 
 .editor-inspector {
@@ -482,15 +483,6 @@
     overflow-wrap: anywhere;
 }
 
-.editor-soon {
-    padding: 0.12rem 0.25rem;
-    border-radius: 0.2rem;
-    background: #f2e9ee;
-    color: #65515b;
-    font-size: 0.6rem;
-    font-weight: 600;
-}
-
 .editor-placeholder {
     margin: 0.8rem;
     color: var(--editor-muted);
@@ -562,8 +554,19 @@
         max-width: 100%;
     }
 
-    .editor-actions .editor-publish,
-    .editor-actions .editor-export,
+    .editor-toolbar {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+
+    .editor-context,
+    .editor-utilities {
+        gap: 0.125rem;
+    }
+
+    .editor-toolbar .editor-icon {
+        width: 1.75rem;
+    }
+
     .editor-history,
     .editor-context-icon,
     .editor-devices span {

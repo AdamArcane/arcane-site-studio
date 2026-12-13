@@ -18,6 +18,7 @@ Route::inertia('/', 'welcome')->name('home');
 Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('dashboard', [SiteController::class, 'index'])->name('dashboard');
     Route::resource('sites', SiteController::class)->only(['store', 'show', 'update', 'destroy']);
+    Route::get('sites/{site}/settings', [SiteController::class, 'settings'])->name('sites.settings');
 
     Route::get('sites/{site}/publishing', [SitePublicationController::class, 'index'])->name('publications.index');
     Route::post('sites/{site}/publishing', [SitePublicationController::class, 'store'])->name('publications.store');
@@ -56,7 +57,6 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     Route::prefix('sites/{site}/proposals')->name('proposals.')->group(function () {
         Route::get('/', [SiteProposalController::class, 'index'])->name('index');
-        Route::post('brief', [SiteProposalController::class, 'brief'])->name('brief');
         Route::post('/', [SiteProposalController::class, 'store'])->middleware('throttle:10,10')->name('store');
         Route::get('{proposal}', [SiteProposalController::class, 'show'])->name('show');
         Route::get('{proposal}/pages/{index}', [SiteProposalController::class, 'edit'])->where('index', '[0-4]')->name('edit');

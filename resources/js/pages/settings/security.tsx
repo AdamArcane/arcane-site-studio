@@ -133,6 +133,7 @@ export default function Security(props: Props) {
             <ManagePasskeys
                 canManagePasskeys={props.canManagePasskeys}
                 passkeys={props.passkeys}
+                passkeyOrigins={props.passkeyOrigins}
             />
         </>
     );

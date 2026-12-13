@@ -22,6 +22,8 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class PageController extends Controller
 {
+    private const PATH_IN_USE = 'This URL path is already in use.';
+
     public function store(Request $request, Site $site): RedirectResponse
     {
         Gate::authorize('update', $site);
@@ -32,8 +34,10 @@ class PageController extends Controller
                 'content' => ['root' => (object) [], 'content' => []],
             ]);
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['slug' => 'This page slug is already in use.']);
+            throw ValidationException::withMessages(['slug' => self::PATH_IN_USE]);
         }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Page created.']);
 
         return to_route('pages.edit', [$site, $page]);
     }
@@ -56,6 +60,7 @@ class PageController extends Controller
         Gate::authorize('view', $page);
 
         $response = Inertia::render('builder/preview', [
+            'site' => $site->only('id', 'name'),
             'page' => $page->only('title'),
             'design' => SiteDesign::forDocument($site, $page->content),
             'document' => PuckDocument::forEditor($page->content),
@@ -75,8 +80,10 @@ class PageController extends Controller
         try {
             $page->update($attributes);
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['slug' => 'This page slug is already in use.']);
+            throw ValidationException::withMessages(['slug' => self::PATH_IN_USE]);
         }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Page settings saved.']);
 
         return to_route('sites.show', $site);
     }
@@ -142,6 +149,6 @@ class PageController extends Controller
             'slug' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug],
             'seo_title' => ['sometimes', 'nullable', 'string', 'max:120'],
             'seo_description' => ['sometimes', 'nullable', 'string', 'max:320'],
-        ]);
+        ], ['slug.unique' => self::PATH_IN_USE], ['slug' => 'page URL path']);
     }
 }

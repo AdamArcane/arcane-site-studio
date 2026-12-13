@@ -1,6 +1,6 @@
 import type { Config, Slot } from '@puckeditor/core';
 import type { StyledBlocks } from './block-presentation';
-import { usePuck } from '@puckeditor/core';
+import { registerOverlayPortal, usePuck } from '@puckeditor/core';
 import type { ComponentProps, ReactNode } from 'react';
 import { BlockPlaceholder } from './block-placeholder';
 import {
@@ -22,6 +22,7 @@ import {
     SocialLinkSummary,
 } from './social-links';
 import type { SocialLinkItem, SocialLinksProps } from './social-links';
+import type { TextCopy } from './text-body';
 import type { RenderDesign } from './theme';
 
 type Offer = {
@@ -49,7 +50,7 @@ type Embed = Copy & { url: string | null };
 export type ColumnWidth = 'equal' | 'left' | 'right';
 
 type ColumnWidgets = StyledBlocks<{
-    Text: Copy;
+    Text: TextCopy;
     Image: Slide;
     ButtonGroup: { items: LinkItem[] };
     SocialLinks: SocialLinksProps;
@@ -92,7 +93,7 @@ const emptyOffer = {
     linkLabel: null,
 };
 const widgetLabels = {
-    Text: 'Text',
+    Text: 'Rich text',
     Image: 'Image',
     ButtonGroup: 'Button group',
     SocialLinks: 'Social links',
@@ -211,8 +212,12 @@ function ColumnInsert({ id, slot }: { id: string; slot: 'left' | 'right' }) {
         <select
             aria-label={`Add widget to ${slot} column`}
             className="site-column-insert"
+            ref={(element) =>
+                registerOverlayPortal(element, { disableDrag: true })
+            }
             value=""
             disabled={length >= 8}
+            onClick={(event) => event.stopPropagation()}
             onChange={(event) => {
                 if (event.target.value) {
                     dispatch({

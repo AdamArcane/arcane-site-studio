@@ -6,9 +6,9 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { preview } from '@/routes/pages';
 import { destroy, restore, store } from '@/routes/publications';
-import { show } from '@/routes/sites';
 
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
@@ -39,6 +39,7 @@ export default function Publishing({
     publications,
 }: Props) {
     const live = site.live_publication_id !== null;
+    const siteCacheTag = `site:${site.id}`;
     const defaultHome =
         pages.find((page) => page.slug === homepage) ??
         pages.find((page) => page.slug === 'home') ??
@@ -47,10 +48,7 @@ export default function Publishing({
     return (
         <WorkspacePage>
             <Head title={`Publishing · ${site.name}`} />
-            <WorkspaceHeader
-                title="Publishing"
-                back={{ href: show(site.id), label: site.name }}
-            />
+            <WorkspaceHeader title="Publishing" />
 
             <section className="space-y-3 rounded-xl border bg-card p-5">
                 <div className="flex items-center gap-3">
@@ -78,6 +76,7 @@ export default function Publishing({
                 {live && (
                     <Form
                         {...destroy.form(site.id)}
+                        invalidateCacheTags={siteCacheTag}
                         errorBag="unpublish"
                         onBefore={() =>
                             window.confirm('Take this website offline?')
@@ -162,6 +161,7 @@ export default function Publishing({
                     </ul>
                     <Form
                         {...store.form(site.id)}
+                        invalidateCacheTags={siteCacheTag}
                         errorBag="publish"
                         onBefore={() =>
                             window.confirm('Make these saved pages public?')
@@ -290,6 +290,7 @@ export default function Publishing({
                                                 site: site.id,
                                                 publication: publication.id,
                                             })}
+                                            invalidateCacheTags={siteCacheTag}
                                             errorBag={`publication-${publication.id}`}
                                             onBefore={() =>
                                                 window.confirm(
@@ -331,3 +332,5 @@ export default function Publishing({
         </WorkspacePage>
     );
 }
+
+Publishing.layout = siteToolLayout;

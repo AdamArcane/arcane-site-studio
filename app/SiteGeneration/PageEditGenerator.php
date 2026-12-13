@@ -22,7 +22,7 @@ class PageEditGenerator
         $savedSections = [];
         foreach ($source['content'] as $section) {
             $existing[$section['props']['id']] = $section;
-            if (! in_array($section['type'], BlockSchema::AI_EDITABLE, true)) {
+            if ($this->managedInEditor($section)) {
                 $savedSections[] = [
                     'type' => 'Preserve',
                     'props' => ['id' => $section['props']['id'], 'heading' => $section['props']['heading'] ?? $section['type'], 'body' => null],
@@ -82,7 +82,7 @@ class PageEditGenerator
 
             $type = $section['type'];
             $original = $id === null ? null : $existing[$id];
-            $managed = $original !== null && ! in_array($original['type'], BlockSchema::AI_EDITABLE, true);
+            $managed = $original !== null && $this->managedInEditor($original);
             if ($type === 'Preserve' && $managed) {
                 $content[] = $original;
                 $preserved[] = $id;
@@ -130,7 +130,7 @@ class PageEditGenerator
         }
 
         foreach ($existing as $original) {
-            if (! in_array($original['type'], BlockSchema::AI_EDITABLE, true) && ! in_array($original['props']['id'], $preserved, true)) {
+            if ($this->managedInEditor($original) && ! in_array($original['props']['id'], $preserved, true)) {
                 throw new RuntimeException('The proposal omitted a section managed in the editor.');
             }
         }
@@ -190,7 +190,7 @@ class PageEditGenerator
     /** @param array<string, mixed> $block
      * @param  list<array{blockId: string, field: string, value: mixed}>  $fields
      */
-    private function collectFields(array $block, array &$fields): void
+    private function collectFields(array $block, array &$fields, bool $nested = false): void
     {
         $type = $block['type'];
         $props = $block['props'];
@@ -199,6 +199,7 @@ class PageEditGenerator
         }
         // The original five blocks already expose their top-level copy through sections.
         $copy = match ($type) {
+            'Text' => isset($props['bodyHtml']) ? ['heading'] : ($nested ? ['heading', 'body'] : []),
             'Services', 'Gallery', 'Testimonials', 'Faq', 'BusinessInfo', 'Pricing', 'Team', 'Video', 'Booking', 'Map' => ['heading', 'body'],
             'Image' => ['caption'],
             'ClickToCall' => ['label'],
@@ -227,20 +228,16 @@ class PageEditGenerator
         }
         if ($type === 'Columns') {
             foreach ([...$props['left'], ...$props['right']] as $child) {
-                // Nested Text is not included in the top-level section list.
-                if ($child['type'] === 'Text') {
-                    if (! is_string($child['props']['id'] ?? null)) {
-                        throw new RuntimeException('The source block has an invalid ID.');
-                    }
-                    foreach (['heading', 'body'] as $key) {
-                        if (array_key_exists($key, $child['props'])) {
-                            $fields[] = ['blockId' => $child['props']['id'], 'field' => $key, 'value' => $child['props'][$key]];
-                        }
-                    }
-                }
-                $this->collectFields($child, $fields);
+                $this->collectFields($child, $fields, nested: true);
             }
         }
+    }
+
+    /** @param array<string, mixed> $block */
+    private function managedInEditor(array $block): bool
+    {
+        return ! in_array($block['type'], BlockSchema::AI_EDITABLE, true)
+            || ($block['type'] === 'Text' && isset($block['props']['bodyHtml']));
     }
 
     /** @param array<string, mixed> $block

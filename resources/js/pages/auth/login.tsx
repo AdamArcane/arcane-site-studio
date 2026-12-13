@@ -16,9 +16,16 @@ import { request } from '@/routes/password';
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    canUsePasskeys: boolean;
+    passkeyOrigins: string[];
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    canUsePasskeys,
+    passkeyOrigins,
+}: Props) {
     return (
         <>
             <Head title="Log in" />
@@ -31,9 +38,11 @@ export default function Login({ status, canResetPassword }: Props) {
                 </p>
             )}
 
-            <div className="arcane-login-passkeys">
-                <PasskeyVerify />
-            </div>
+            {canUsePasskeys && (
+                <div className="arcane-login-passkeys">
+                    <PasskeyVerify origins={passkeyOrigins} />
+                </div>
+            )}
 
             <Form
                 {...store.form()}

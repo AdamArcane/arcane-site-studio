@@ -1,17 +1,17 @@
 # Puck components
 
-| Category | Blocks                                                                                                                                      |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sections | Hero, Text, Image and text, Services grid, Gallery, Testimonials, FAQ accordion, Business info, Pricing, Team, Contact form, Call to action |
-| Widgets  | Image, Button group, Social links, Click to call                                                                                            |
-| Embeds   | Video, Booking calendar, Map                                                                                                                |
-| Layout   | Two columns                                                                                                                                 |
+| Category | Blocks                                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sections | Hero, Rich text, Image and text, Services grid, Gallery, Testimonials, FAQ accordion, Business info, Pricing, Team, Contact form, Call to action |
+| Widgets  | Image, Button group, Social links, Click to call                                                                                                 |
+| Embeds   | Video, Booking calendar, Map                                                                                                                     |
+| Layout   | Two columns                                                                                                                                      |
 
 Every block has a unique ID within the document. Existing section IDs and props keep their original shapes. A document can contain up to 50 blocks including the contents of columns. Two columns supports equal or asymmetric widths and stacks at phone widths. Each column can contain up to eight text, image, button group, social link, or click-to-call blocks. Slots live in block props. Existing documents with only top-level blocks use the same root and content fields.
 
-On the edit canvas, empty text areas, lists, media, links, and embeds show prompts with an **Edit content** action. Empty columns label the slot and offer **Add widget**. Prompts disappear as owners supply the corresponding content. The renderer derives them from the current block data, so they never enter the saved document or appear in previews and publications.
+On the edit canvas, the Hero, Text, and Call to action heading and body fields can be edited directly. An empty body offers an inline prompt. The Call to action button label can also be edited on the canvas. Other blocks use an **Edit content** prompt for missing text, lists, media, links, or embeds. Each column offers **Add widget**, and empty columns also label the slot. These prompts derive from the current block data and appear only while editing.
 
-All copy is plain text. Headings can contain up to 160 characters and section bodies up to 4,000. Repeated items have per-block limits. Images use IDs from the website’s media library and may include up to 250 characters of alternative text. A blank description marks an image as decorative. Site paths such as `/about` resolve to private previews while reviewing and to the corresponding page in the active publication. The business information, click-to-call, and shared footer phone fields accept a formatted telephone number.
+Headings use plain text and can contain up to 160 characters. The **Rich text** block offers bold, italic, underline, strikethrough, and bulleted or numbered lists, including inside columns. Its stored identifier is `Text`, and the editor opens older plain Text bodies in the same field. Section bodies can contain up to 4,000 text characters. Repeated items have per-block limits. Images use IDs from the website’s media library and may include up to 250 characters of alternative text. A blank description marks an image as decorative. Site paths such as `/about` resolve to private previews while reviewing and to the corresponding page in the active publication. The business information, click-to-call, and shared footer phone fields accept a formatted telephone number.
 
 Call to action accepts an optional `linkIcon` with a `lucide:Name` identifier from the installed Lucide catalog. The decorative icon appears before the visible button label by default. Use **Content → Button icon** to select it or **Remove icon** to clear it to null. Missing and null values render a text-only button.
 

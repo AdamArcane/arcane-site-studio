@@ -6,6 +6,7 @@ import type { Paginated, SavedPage, SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { revision, show, store } from '@/routes/page-edits';
 import { edit } from '@/routes/pages';
 
@@ -160,3 +161,5 @@ export default function PageEdits({
         </WorkspacePage>
     );
 }
+
+PageEdits.layout = siteToolLayout;

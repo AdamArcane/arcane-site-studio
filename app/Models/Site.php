@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property int $user_id
+ * @property string|null $website_brief
+ * @property array<string, mixed>|null $website_details
  *
  * @phpstan-type SiteLink array{label: string, url: string}
  * @phpstan-type Chrome array{logoId: string|null, logoAlt: string|null, showNavigation: bool, navigation: list<SiteLink>, footerText: string|null, footerLinks: list<SiteLink>, phone: string|null}
@@ -19,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $live_publication_id
  * @property int $publication_version
  */
-#[Fillable(['name'])]
+#[Fillable(['name', 'website_brief', 'website_details'])]
 class Site extends Model
 {
     /** @return HasMany<Page, $this> */
@@ -58,6 +60,7 @@ class Site extends Model
         return [
             'theme' => 'array',
             'chrome' => 'array',
+            'website_details' => 'array',
             'live_publication_id' => 'integer',
             'publication_version' => 'integer',
         ];

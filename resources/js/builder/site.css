@@ -59,6 +59,48 @@
     white-space: pre-wrap;
 }
 
+.site-rich-text {
+    margin-top: var(--content-body-gap, 1.25rem);
+    max-width: 42rem;
+    color: var(--content-body-color, inherit);
+    font-family: var(--content-body-font, inherit);
+    font-size: var(--content-body-size, clamp(1rem, 2.5vw, 1.25rem));
+    font-weight: var(--content-body-weight, inherit);
+    line-height: var(--content-body-line-height, 1.65);
+    letter-spacing: var(--content-body-letter-spacing, inherit);
+}
+
+.site-rich-text .rich-text :is(p, ul, ol) {
+    margin: 0;
+    font: inherit;
+}
+
+.site-rich-text .rich-text :is(p, ul, ol) + :is(p, ul, ol) {
+    margin-top: 0.65em;
+}
+
+.site-rich-text .rich-text :is(ul, ol) {
+    padding-inline-start: 1.5em;
+}
+
+.site-rich-text .rich-text ul {
+    list-style: disc;
+}
+
+.site-rich-text .rich-text ol {
+    list-style: decimal;
+}
+
+.site-rich-text
+    .rich-text
+    [contenteditable='true']:not(:focus)
+    > p:only-child:has(> br:only-child)::before {
+    content: 'Add rich text';
+    position: absolute;
+    opacity: 0.7;
+    pointer-events: none;
+}
+
 .site-button {
     display: inline-block;
     margin-top: 1.75rem;
@@ -470,6 +512,11 @@ a.site-button:hover {
 
 .site-column-grid > div {
     min-width: 0;
+}
+
+.site-column-grid > div > [data-puck-dropzone] {
+    /* Leave room for the widget picker below each slot. */
+    height: auto;
 }
 
 .site-column-insert {

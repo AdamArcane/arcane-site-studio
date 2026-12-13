@@ -6,8 +6,8 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { index, show as showImage, store, update } from '@/routes/site-media';
-import { show as showSite } from '@/routes/sites';
 
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
@@ -21,10 +21,7 @@ export default function Media({ site, archived, images }: Props) {
     return (
         <WorkspacePage>
             <Head title={`Media library · ${site.name}`} />
-            <WorkspaceHeader
-                title="Media library"
-                back={{ href: showSite(site.id), label: site.name }}
-            />
+            <WorkspaceHeader title="Media library" />
             {!archived && (
                 <Form
                     {...store.form(site.id)}
@@ -186,3 +183,5 @@ export default function Media({ site, archived, images }: Props) {
         </WorkspacePage>
     );
 }
+
+Media.layout = siteToolLayout;

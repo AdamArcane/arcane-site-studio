@@ -278,6 +278,37 @@ it('edits nested copy while preserving additional blocks and their settings', fu
         ->and($proposal->document['content'][2]['props']['ctaStyle'])->toBe(['buttonRadius' => 20, 'iconDirection' => 'row-reverse']);
 });
 
+it('preserves formatted bodies while allowing AI edits to their headings', function () {
+    $html = '<p><strong>Formatted studio copy</strong></p>';
+    $text = fn (string $id) => ['type' => 'Text', 'props' => ['id' => $id, 'heading' => 'Studio', 'body' => null, 'bodyHtml' => $html]];
+    $this->draft->update(['content' => ['root' => [], 'content' => [
+        $text('section'),
+        ['type' => 'Columns', 'props' => ['id' => 'columns', 'width' => 'equal', 'left' => [$text('widget')], 'right' => []]],
+    ]]]);
+    $this->post(route('page-edits.store', $this->params), $this->input)->assertRedirect();
+    $proposal = $this->draft->editProposals()->sole();
+    fakePageEdit([
+        ['type' => 'Preserve', 'existingId' => 'section', 'heading' => 'Studio', 'body' => null, 'linkLabel' => null, 'linkUrl' => null],
+        ['type' => 'Preserve', 'existingId' => 'columns', 'heading' => 'Columns', 'body' => null, 'linkLabel' => null, 'linkUrl' => null],
+    ], [
+        ['blockId' => 'section', 'field' => 'heading', 'value' => 'About the studio'],
+        ['blockId' => 'widget', 'field' => 'heading', 'value' => 'Visit us'],
+    ]);
+
+    runPageEdit($proposal);
+    Http::assertSent(function (Request $request) {
+        $input = json_decode($request['input'], true);
+
+        return ! str_contains($request['input'], 'Formatted studio copy')
+            && array_column($input['editable_fields'], 'field') === ['heading', 'heading'];
+    });
+    expect($proposal->refresh()->status)->toBe(PageEditProposal::READY)
+        ->and($proposal->document['content'][0]['props']['heading'])->toBe('About the studio')
+        ->and($proposal->document['content'][0]['props']['bodyHtml'])->toBe($html)
+        ->and($proposal->document['content'][1]['props']['left'][0]['props']['heading'])->toBe('Visit us')
+        ->and($proposal->document['content'][1]['props']['left'][0]['props']['bodyHtml'])->toBe($html);
+});
+
 it('edits list copy without exposing or modifying image references and destinations', function () {
     $image = $this->site->images()->create(['name' => 'studio.webp', 'mime_type' => 'image/webp']);
     $block = ['type' => 'Services', 'props' => [

@@ -9,8 +9,8 @@ import type { SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { update } from '@/routes/site-theme';
-import { show } from '@/routes/sites';
 
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
@@ -53,10 +53,7 @@ export default function Theme({ site, theme }: Props) {
     return (
         <WorkspacePage>
             <Head title={`Site theme · ${site.name}`} />
-            <WorkspaceHeader
-                title="Site theme"
-                back={{ href: show(site.id), label: site.name }}
-            >
+            <WorkspaceHeader title="Site theme">
                 <p className="text-sm">
                     These colors and fonts apply to every page on this website.
                 </p>
@@ -136,3 +133,5 @@ export default function Theme({ site, theme }: Props) {
         </WorkspacePage>
     );
 }
+
+Theme.layout = siteToolLayout;

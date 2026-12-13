@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Site;
 use App\SiteDesign\SiteImageStorage;
+use App\SiteGeneration\WebsiteBrief;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -62,12 +65,59 @@ class SiteController extends Controller
         ]);
     }
 
+    public function settings(Site $site): Response
+    {
+        Gate::authorize('update', $site);
+        $hasGeneratedBrief = WebsiteBrief::generate($site->website_details ?? [], $site->name) !== null;
+        $previousBrief = ! $hasGeneratedBrief
+            ? ($site->website_brief ?? $site->proposals()->latest('id')->value('brief'))
+            : null;
+
+        return Inertia::render('sites/settings', [
+            'site' => $site->only('id', 'name', 'website_brief') + [
+                'website_details' => $site->website_details === null
+                    ? null
+                    : Arr::except($site->website_details, ['pages', 'public_name']),
+            ],
+            'previousDetails' => is_string($previousBrief) ? WebsiteBrief::import($previousBrief) : null,
+            'kinds' => WebsiteBrief::KINDS,
+            'tones' => WebsiteBrief::TONES,
+        ]);
+    }
+
     public function update(Request $request, Site $site): RedirectResponse
     {
         Gate::authorize('update', $site);
-        $site->update($request->validate(['name' => ['required', 'string', 'max:120']]));
+        $attributes = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'website_details' => ['sometimes', 'array:kind,description,goal,audience,tone,appearance'],
+            'website_details.kind' => ['nullable', Rule::in(WebsiteBrief::KINDS)],
+            'website_details.description' => ['nullable', 'string', 'min:20', 'max:4000'],
+            'website_details.goal' => ['nullable', 'string', 'max:400'],
+            'website_details.audience' => ['nullable', 'string', 'max:300'],
+            'website_details.tone' => ['nullable', Rule::in(WebsiteBrief::TONES)],
+            'website_details.appearance' => ['nullable', 'string', 'max:600'],
+        ], attributes: [
+            'website_details.kind' => 'website type',
+            'website_details.description' => 'website description',
+            'website_details.appearance' => 'style notes',
+        ]);
 
-        return to_route('sites.show', $site);
+        DB::transaction(function () use ($site, $attributes): void {
+            $current = Site::query()->lockForUpdate()->findOrFail($site->getKey());
+            $savedDetails = $current->website_details ?? [];
+            $details = $attributes['website_details'] ?? $savedDetails;
+            $brief = WebsiteBrief::generate($details, $attributes['name']);
+            if ($brief !== null || WebsiteBrief::generate($savedDetails, $current->name) !== null) {
+                $attributes['website_brief'] = $brief;
+            }
+
+            $current->update($attributes);
+        }, 3);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Website settings saved.']);
+
+        return to_route('sites.settings', $site);
     }
 
     public function destroy(Site $site): RedirectResponse

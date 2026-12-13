@@ -25,7 +25,8 @@ export default function PageEditProposal({
     return (
         <DraftCanvas
             key={proposal.id}
-            title={`Proposed edit · ${page.title}`}
+            title={page.title}
+            editorLabel="Proposed edit"
             workspaceName={site.name}
             pages={[
                 {

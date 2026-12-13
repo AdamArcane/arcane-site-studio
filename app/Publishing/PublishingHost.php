@@ -9,10 +9,9 @@ class PublishingHost
     public static function domain(): ?string
     {
         $domain = strtolower(trim((string) config('publishing.domain')));
-        $dashboard = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
         $pattern = '/^(?:'.self::LABEL.'\.)+'.self::LABEL.'$/D';
 
-        if (strlen($domain) > 189 || ! preg_match($pattern, $domain) || self::matches($dashboard, $domain)) {
+        if (strlen($domain) > 189 || ! preg_match($pattern, $domain) || self::dashboard() === $domain) {
             return null;
         }
 
@@ -22,14 +21,23 @@ class PublishingHost
     public static function isCustomerHost(string $host): bool
     {
         $domain = self::domain();
+        $host = rtrim(strtolower($host), '.');
 
-        return $domain !== null && self::matches(rtrim(strtolower($host), '.'), $domain);
+        return $domain !== null && $host !== self::dashboard()
+            && ($host === $domain || str_ends_with($host, '.'.$domain));
+    }
+
+    public static function routeLabel(string $domain): string
+    {
+        $reserved = self::reservedLabels($domain);
+
+        return $reserved === [] ? self::LABEL : '(?!(?:'.implode('|', $reserved).')\.)'.self::LABEL;
     }
 
     public static function url(string $subdomain): ?string
     {
         $domain = self::domain();
-        if ($domain === null) {
+        if ($domain === null || in_array($subdomain, self::reservedLabels($domain), true)) {
             return null;
         }
 
@@ -40,8 +48,24 @@ class PublishingHost
         return "{$scheme}://{$subdomain}.{$domain}{$port}/";
     }
 
-    private static function matches(string $host, string $domain): bool
+    private static function dashboard(): string
     {
-        return $host === $domain || str_ends_with($host, '.'.$domain);
+        return rtrim(strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST)), '.');
+    }
+
+    /** @return list<string> */
+    private static function reservedLabels(string $domain): array
+    {
+        $labels = explode(',', strtolower((string) config('publishing.reserved_subdomains')));
+        $suffix = '.'.$domain;
+        $dashboard = self::dashboard();
+        if (str_ends_with($dashboard, $suffix)) {
+            $labels[] = substr($dashboard, 0, -strlen($suffix));
+        }
+
+        return array_values(array_filter(
+            array_map(trim(...), $labels),
+            static fn (string $label): bool => preg_match('/^'.self::LABEL.'$/D', $label) === 1,
+        ));
     }
 }

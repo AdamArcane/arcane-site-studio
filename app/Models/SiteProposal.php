@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $status
  * @property int $version
  * @property array<string, array{id: int, title: string, version: int}> $source_pages
- * @property list<array{title: string, slug: string, document: array<string, mixed>}>|null $pages
+ * @property list<array{title: string, slug: string, document: array<string, mixed>, saved_page_id?: int}>|null $pages
  */
 #[Fillable(['idempotency_key', 'brief', 'status', 'source_pages', 'pages', 'version'])]
 class SiteProposal extends Model

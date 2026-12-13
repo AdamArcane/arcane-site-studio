@@ -4,6 +4,12 @@ import type { BreadcrumbItem } from '@/types/navigation';
 export type AppLayoutProps = {
     children: ReactNode;
     breadcrumbs?: BreadcrumbItem[];
+    site?: { id: number; name: string };
+    headerBack?: {
+        href: BreadcrumbItem['href'];
+        label: string;
+        destination?: string;
+    };
 };
 
 export type AppVariant = 'header' | 'sidebar';

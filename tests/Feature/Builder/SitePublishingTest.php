@@ -50,6 +50,17 @@ function addPublishedPage(Site $site, string $title, string $slug): Page
     ]);
 }
 
+it('reserves the dashboard and infrastructure hostnames on the publishing domain', function () {
+    $endpoint = publishingDashboardUrl('publications.store', $this->site);
+    $this->post($endpoint, publicationInput($this->site, $this->home, 'studio'))->assertSessionHasErrors('subdomain');
+    $this->post($endpoint, publicationInput($this->site, $this->home, 'www'))->assertSessionHasErrors('subdomain');
+    expect($this->site->publications()->exists())->toBeFalse();
+
+    auth()->logout();
+    $this->get('http://studio.sites.example.test/login')->assertOk();
+    $this->get('http://www.sites.example.test/login')->assertNotFound();
+});
+
 it('publishes an approved theme and homepage and leaves all later draft edits private', function () {
     $about = addPublishedPage($this->site, 'Our studio', 'about');
     $form = publishingDashboardUrl('publications.index', $this->site);
@@ -58,11 +69,14 @@ it('publishes an approved theme and homepage and leaves all later draft edits pr
         ->component('sites/publishing')
         ->where('domain', 'sites.example.test')
         ->where('site.live_publication_id', null)
+        ->where('sitePublication', ['published' => false, 'url' => null])
         ->where('pages.1.id', $about->id));
 
     $this->site->theme = ['accent' => '#214d42', 'surface' => '#f8efe0', 'headingFont' => 'sans', 'bodyFont' => 'serif'];
     $this->site->save();
     $this->post($publish, publicationInput($this->site, $about))->assertRedirect($form);
+    $this->get(publishingDashboardUrl('sites.show', $this->site))->assertInertia(fn (Assert $view) => $view
+        ->where('sitePublication', ['published' => true, 'url' => $this->publicRoot.'/']));
 
     $this->putJson(publishingDashboardUrl('pages.draft', [$this->site, $about]), [
         'version' => 1,
@@ -133,6 +147,8 @@ it('restores earlier snapshots without modifying drafts and takes public pages a
     $this->delete(publishingDashboardUrl('publications.destroy', $this->site), ['version' => 3])->assertRedirect();
     $this->get($this->publicRoot.'/')->assertNotFound();
     $this->get($imgUrl)->assertNotFound();
+    $this->get(publishingDashboardUrl('site-theme.edit', $this->site))->assertInertia(fn (Assert $view) => $view
+        ->where('sitePublication', ['published' => false, 'url' => null]));
     expect($this->site->refresh()->public_subdomain)->toBe('studio-north')
         ->and($this->site->live_publication_id)->toBeNull();
 });
@@ -173,6 +189,7 @@ it('protects publishing actions and prevents dashboard routes from running on cu
 
     $this->actingAs(User::factory()->create());
     foreach ([
+        ['GET', 'sites.show', [$this->site]],
         ['GET', 'publications.index', [$this->site]],
         ['POST', 'publications.store', [$this->site]],
         ['DELETE', 'publications.destroy', [$this->site]],

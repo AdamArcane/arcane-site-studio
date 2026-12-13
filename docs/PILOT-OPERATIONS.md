@@ -1,6 +1,6 @@
 # Staging operations
 
-The existing Ploi `arcanesites.com` deployment is staging for now, and the owner reports that nothing is live. Continue making the application fully functional there. A separate staging site or pilot is not required before product development. Record the environment, date, result, and owner for operational exercises. Do not restore test data over an active database or send test email to real customers. The owner handles backups and alerts.
+The existing Ploi deployment is staging. The dashboard is at `https://studio.arcanesites.com`, its direct health endpoint is `https://studio.arcanesites.com/up`, and published sites use `https://<site>.arcanesites.com`. Record the environment, date, result, and owner for operational exercises. Do not restore test data over an active database or send test email to real customers. The owner handles backups and alerts.
 
 ## Deployment
 

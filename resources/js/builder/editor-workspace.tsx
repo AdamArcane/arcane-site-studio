@@ -5,15 +5,11 @@ import {
     ArrowLeft,
     ArrowUpRight,
     Check,
-    CloudUpload,
     Eye,
     FileText,
-    FolderOpen,
     History,
-    Languages,
     Layers3,
     PanelLeft,
-    PanelsTopLeft,
     Pencil,
     Plus,
     Redo2,
@@ -23,7 +19,7 @@ import {
     Undo2,
     X,
 } from 'lucide-react';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { BlockInspector } from './block-inspector';
 import type { InspectorTab } from './block-inspector';
@@ -41,15 +37,13 @@ export type EditorPage = {
 
 type Props = {
     title: string;
+    editorLabel: string;
     workspaceName: string;
     pages: EditorPage[];
     backUrl: string;
     backLabel: string;
     previewUrl?: string;
-    mediaUrl: string;
-    themeUrl: string;
     theme: SiteTheme;
-    publishingUrl: string;
     aiEditsUrl?: string;
     revisionsUrl?: string;
     saveLabel?: string;
@@ -63,9 +57,6 @@ const rail = [
     { name: 'Pages', icon: FileText },
     { name: 'Layers', icon: Layers3 },
     { name: 'Add', icon: Plus },
-    { name: 'Assets', icon: FolderOpen },
-    { name: 'Theme', icon: SlidersHorizontal },
-    { name: 'Languages', icon: Languages },
 ] as const;
 
 const devices = [
@@ -75,6 +66,40 @@ const devices = [
 ] as const;
 
 export const editorOverrides = {
+    iframe: function CanvasFrame({ children, document }) {
+        useEffect(() => {
+            if (!document) {
+                return;
+            }
+
+            function requireDragHandle(event: PointerEvent) {
+                const target = event.target;
+                if (
+                    target &&
+                    'closest' in target &&
+                    typeof target.closest === 'function' &&
+                    target.closest('[data-puck-component]') &&
+                    !target.closest(
+                        '[data-puck-drag-handle], [data-puck-overlay-portal]',
+                    )
+                ) {
+                    // Puck attaches a drag sensor to the block as well as its grip.
+                    event.stopPropagation();
+                }
+            }
+
+            document.addEventListener('pointerdown', requireDragHandle, true);
+            return () => {
+                document.removeEventListener(
+                    'pointerdown',
+                    requireDragHandle,
+                    true,
+                );
+            };
+        }, [document]);
+
+        return <>{children}</>;
+    },
     actionBar: function BlockActions({
         label,
         parentAction,
@@ -88,17 +113,23 @@ export const editorOverrides = {
             <ActionBar>
                 <ActionBar.Group>
                     {parentAction}
-                    {label && <ActionBar.Label label={label} />}
+                    {label && (
+                        <div className="editor-action-block-label">
+                            <ActionBar.Label label={label} />
+                        </div>
+                    )}
                 </ActionBar.Group>
                 <ActionBar.Group>
                     {openInspector && (
-                        <ActionBar.Action
-                            label={editLabel}
-                            aria-label={editLabel}
-                            onClick={() => openInspector()}
-                        >
-                            <Pencil size={16} aria-hidden="true" />
-                        </ActionBar.Action>
+                        <div onPointerDown={(event) => event.preventDefault()}>
+                            <ActionBar.Action
+                                label={editLabel}
+                                aria-label={editLabel}
+                                onClick={() => openInspector()}
+                            >
+                                <Pencil size={16} aria-hidden="true" />
+                            </ActionBar.Action>
+                        </div>
                     )}
                     {children}
                 </ActionBar.Group>
@@ -110,15 +141,13 @@ export const editorOverrides = {
 
 export function EditorWorkspace({
     title,
+    editorLabel,
     workspaceName,
     pages,
     backUrl,
     backLabel,
     previewUrl,
-    mediaUrl,
-    themeUrl,
     theme,
-    publishingUrl,
     aiEditsUrl,
     revisionsUrl,
     saveLabel = 'Save draft',
@@ -127,13 +156,14 @@ export function EditorWorkspace({
     isSaving,
     status,
 }: Props) {
-    const [tool, setTool] = useState<(typeof rail)[number]['name']>('Pages');
+    const [tool, setTool] = useState<(typeof rail)[number]['name']>('Layers');
     const [device, setDevice] =
         useState<(typeof devices)[number]['name']>('Desktop');
     const [panel, setPanel] = useState<'tools' | 'canvas' | 'inspector'>(
         'canvas',
     );
     const [inspectorTab, setInspectorTab] = useState<InspectorTab>('Content');
+    const toolHeading = useRef<HTMLHeadingElement>(null);
     const inspectorHeading = useRef<HTMLHeadingElement>(null);
     const inspectorToggle = useRef<HTMLButtonElement>(null);
     const {
@@ -145,6 +175,7 @@ export function EditorWorkspace({
         history,
     } = usePuck();
     const previewing = appState.ui.previewMode === 'interactive';
+    const emptyDraft = !previewing && appState.data.content.length === 0;
     const selection =
         selectedItem &&
         (config.components[selectedItem.type]?.label ?? selectedItem.type);
@@ -197,12 +228,14 @@ export function EditorWorkspace({
                     >
                         <ArrowLeft size={17} />
                     </Link>
-                    <span className="editor-brand">
-                        <PanelsTopLeft size={17} /> Arcane Sites
-                    </span>
-                    <span className="editor-project" title={workspaceName}>
-                        {workspaceName}
-                    </span>
+                    <div className="min-w-0">
+                        <p className="editor-project" title={workspaceName}>
+                            {workspaceName}
+                        </p>
+                        <h1 className="editor-title" title={title}>
+                            {title}
+                        </h1>
+                    </div>
                 </div>
                 <div className="editor-actions">
                     <p role="status" className="editor-status">
@@ -228,28 +261,6 @@ export function EditorWorkspace({
                         <Check />
                         {saveLabel}
                     </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="editor-export"
-                        disabled
-                        title="Export is coming later"
-                    >
-                        <ArrowUpRight />
-                        Export <span className="editor-soon">Soon</span>
-                    </Button>
-                    <Button
-                        asChild
-                        size="sm"
-                        variant="outline"
-                        className="editor-publish"
-                    >
-                        <Link href={publishingUrl} onBefore={onNavigate}>
-                            <CloudUpload />
-                            Publishing
-                        </Link>
-                    </Button>
                 </div>
             </header>
             <div className="editor-toolbar">
@@ -257,7 +268,7 @@ export function EditorWorkspace({
                     <button
                         type="button"
                         className="editor-icon editor-mobile-toggle"
-                        aria-label="Toggle tools"
+                        aria-label="Toggle page tools"
                         aria-pressed={panel === 'tools'}
                         onClick={() =>
                             setPanel(panel === 'tools' ? 'canvas' : 'tools')
@@ -266,9 +277,7 @@ export function EditorWorkspace({
                         <PanelLeft size={16} />
                     </button>
                     <FileText size={15} className="editor-context-icon" />
-                    <span className="editor-title" title={title}>
-                        {title}
-                    </span>
+                    <span className="truncate">{editorLabel}</span>
                 </div>
                 <div
                     className="editor-devices"
@@ -369,8 +378,11 @@ export function EditorWorkspace({
             </div>
 
             <div className="editor-body">
-                <aside className="editor-sidebar" aria-label="Builder tools">
-                    <nav className="editor-rail" aria-label="Workspace tools">
+                <aside
+                    className="editor-sidebar"
+                    aria-label="Page editing tools"
+                >
+                    <nav className="editor-rail" aria-label="Page tools">
                         {rail.map(({ name, icon: Icon }) => (
                             <button
                                 type="button"
@@ -388,9 +400,16 @@ export function EditorWorkspace({
                         aria-labelledby="editor-tool-title"
                     >
                         <div className="editor-panel-header">
-                            <p>Workspace</p>
-                            <h2 id="editor-tool-title">
-                                {tool === 'Add' ? 'Add blocks' : tool}
+                            <h2
+                                id="editor-tool-title"
+                                ref={toolHeading}
+                                tabIndex={-1}
+                            >
+                                {tool === 'Add'
+                                    ? 'Add blocks'
+                                    : tool === 'Pages'
+                                      ? 'Switch page'
+                                      : tool}
                             </h2>
                         </div>
                         {tool === 'Pages' && (
@@ -399,7 +418,15 @@ export function EditorWorkspace({
                                 onNavigate={onNavigate}
                             />
                         )}
-                        {tool === 'Layers' && <Puck.Outline />}
+                        {tool === 'Layers' &&
+                            (emptyDraft ? (
+                                <p className="editor-placeholder">
+                                    Page blocks will appear here as you add
+                                    them.
+                                </p>
+                            ) : (
+                                <Puck.Outline />
+                            ))}
                         {tool === 'Add' && (
                             <>
                                 <div className="editor-draggable-blocks">
@@ -424,43 +451,36 @@ export function EditorWorkspace({
                                 </ul>
                             </>
                         )}
-                        {tool === 'Assets' && (
-                            <div className="space-y-3 p-4 text-sm">
-                                <p>
-                                    Upload images, then select them in any block
-                                    with a library image field.
-                                </p>
-                                <Button asChild variant="outline" size="sm">
-                                    <Link href={mediaUrl} onBefore={onNavigate}>
-                                        Media library
-                                    </Link>
-                                </Button>
-                            </div>
-                        )}
-                        {tool === 'Theme' && (
-                            <div className="space-y-3 p-4 text-sm">
-                                <p>
-                                    Choose the colors and fonts shared by every
-                                    page.
-                                </p>
-                                <Button asChild variant="outline" size="sm">
-                                    <Link href={themeUrl} onBefore={onNavigate}>
-                                        Edit site theme
-                                    </Link>
-                                </Button>
-                            </div>
-                        )}
-                        {tool === 'Languages' && (
-                            <p className="editor-placeholder">
-                                Page translations{' '}
-                                <span className="editor-soon">Soon</span>
-                            </p>
-                        )}
                     </section>
                 </aside>
 
                 <main className="editor-canvas" aria-label="Page canvas">
-                    <div className="editor-artboard" data-device={device}>
+                    <div
+                        className="editor-artboard"
+                        data-device={device}
+                        data-empty={emptyDraft}
+                    >
+                        {emptyDraft && (
+                            <div className="grid justify-items-center gap-3 border-b bg-background p-6 text-center">
+                                <p className="font-medium">
+                                    Start with your first block
+                                </p>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={() => {
+                                        setTool('Add');
+                                        setPanel('tools');
+                                        requestAnimationFrame(() =>
+                                            toolHeading.current?.focus(),
+                                        );
+                                    }}
+                                >
+                                    <Plus aria-hidden="true" />
+                                    Add blocks
+                                </Button>
+                            </div>
+                        )}
                         <PreviewScreen.Provider
                             value={
                                 devices.find(({ name }) => name === device)

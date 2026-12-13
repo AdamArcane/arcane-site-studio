@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 
 type Props = {
+    origins: string[];
     routes?: {
         options: UrlMethodPair;
         submit: UrlMethodPair;
@@ -18,11 +19,12 @@ type Props = {
 };
 
 export default function PasskeyVerify({
+    origins,
     routes,
     label,
     loadingLabel,
     separator,
-}: Props = {}) {
+}: Props) {
     const { verify, isLoading, error, isSupported } = usePasskeyVerify({
         ...(routes && {
             routes: {
@@ -35,7 +37,11 @@ export default function PasskeyVerify({
         },
     });
 
-    if (!isSupported) {
+    if (
+        !isSupported ||
+        !window.isSecureContext ||
+        !origins.includes(window.location.origin)
+    ) {
         return null;
     }
 
@@ -49,13 +55,21 @@ export default function PasskeyVerify({
                     onClick={verify}
                     disabled={isLoading}
                 >
-                    {isLoading ? <Spinner /> : <KeyRound className="h-4 w-4" />}
+                    {isLoading ? (
+                        <Spinner />
+                    ) : (
+                        <KeyRound className="h-4 w-4" aria-hidden="true" />
+                    )}
                     {isLoading
                         ? (loadingLabel ?? 'Authenticating...')
                         : (label ?? 'Sign in with a passkey')}
                 </Button>
                 {error && (
-                    <InputError message={error} className="text-center" />
+                    <InputError
+                        message={error}
+                        className="text-center"
+                        role="alert"
+                    />
                 )}
             </div>
 
@@ -65,7 +79,7 @@ export default function PasskeyVerify({
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-background px-2 text-muted-foreground">
-                        {separator ?? 'Or continue with email'}
+                        {separator ?? 'Or sign in with password'}
                     </span>
                 </div>
             </div>

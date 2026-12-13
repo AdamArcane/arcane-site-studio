@@ -1,11 +1,3 @@
-.website-tool:hover {
-    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-}
-
-.website-tool-arrow {
-    color: var(--primary);
-}
-
 .website-page-settings summary {
     list-style: none;
 }

@@ -232,6 +232,15 @@
     align-items: var(--content-column-alignment, stretch);
 }
 
+@container (width < 38rem) {
+    [data-puck-entry]
+        .site-columns
+        > .site-column-grid:has(> div > [data-puck-dropzone]) {
+        /* The next widget's action bar floats above its slot. */
+        row-gap: max(3.25rem, var(--content-column-stack-gap, 1rem));
+    }
+}
+
 .site-presented-block[data-content-style='ContactForm'] .site-contact-form {
     max-width: var(--content-form-width, 38rem);
     margin-top: var(--content-form-top, 1.5rem);

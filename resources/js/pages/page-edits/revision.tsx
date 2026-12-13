@@ -9,6 +9,7 @@ import type { SiteDesign } from '@/builder/theme';
 import type { SavedPage, SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { restore } from '@/routes/page-edits';
 import { revisions } from '@/routes/pages';
 
@@ -115,3 +116,5 @@ function RevisionPreview({
         </div>
     );
 }
+
+Revision.layout = siteToolLayout;

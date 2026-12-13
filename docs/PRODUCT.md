@@ -1,8 +1,8 @@
 # Product
 
-Arcane Sites helps people and small businesses create and maintain a responsive website without writing code. A walkthrough gathers the website's purpose, content, audience, pages, and style before creating an editable brief and multi-page draft. The owner can make changes visually or through a conversational assistant before going live.
+Arcane Sites helps people and small businesses create and maintain a responsive website without writing code. The owner describes the website’s purpose, audience, and style in settings, then chooses which pages to generate. The owner can make changes visually or through a conversational assistant before going live.
 
-A verified account can manage multiple websites and pages, generate a proposal from a website brief, and review and edit every proposed page in Puck before applying. The owner can also request an AI edit to a saved page, review it in Puck, and restore an earlier draft after applying. Draft previews are private. Each website has shared colors and fonts. Owners can reuse library images in galleries, image widgets, service and team sections, and their website logo. The builder includes business information, testimonials, FAQs, pricing, columns, link widgets, and provider embeds. Publishing puts an approved snapshot on a hosted subdomain. Owners can update it, restore an earlier publication, or take it offline from the publishing screen. Published contact forms deliver messages to the owner’s site inbox. Page revision history covers manual saves, AI changes, and restores, with a preview and comparison to the current draft.
+A verified account can manage multiple websites and pages, generate new page drafts from a website brief, and review changes to existing drafts in Puck before applying them. The owner can also request an AI edit to a saved page, review it in Puck, and restore an earlier draft after applying. Draft previews are private. Each website has shared colors and fonts. Owners can reuse library images in galleries, image widgets, service and team sections, and their website logo. The builder includes business information, testimonials, FAQs, pricing, columns, link widgets, and provider embeds. Publishing puts an approved snapshot on a hosted subdomain. Owners can update it, restore an earlier publication, or take it offline from the publishing screen. Published contact forms deliver messages to the owner’s site inbox. Page revision history covers manual saves, AI changes, and restores, with a preview and comparison to the current draft.
 
 ## Product direction
 
@@ -10,9 +10,13 @@ Arcane Sites will be an open-source website builder that people can install and 
 
 ## Complete core application
 
+After sign-in, **Your websites** lists the account’s websites. Opening a website lands on **Pages**, where owners create blank drafts, edit page content, preview saved drafts, and manage page settings and revisions. AI generation is an optional way to add pages. The sidebar provides the website-wide tools, including theme, header and footer, media, publishing, inbox, and website settings. The Puck editor identifies the current page and website, and returns to the Pages list.
+
+The website sidebar shows **View site** for a live website and **Unpublished** when the website is offline. Owners use **Publishing** to manage the public version.
+
 - Generate a multi-page draft from a website brief. Keep the same sections editable through the visual editor and a conversational assistant.
 - Customize global colors and typography, manage media, and review responsive layouts.
 - Preview drafts privately. Publish approved revisions to hosted subdomains with SEO settings and contact forms.
 - Review revision history and restore earlier content. Verify the full hosted workflows and fix gaps that prevent them from working.
 
-Custom domains, subscriptions, usage credits, and blogging follow the core workflows. Use [the roadmap](ROADMAP.md) for delivery order. The current Ploi site is staging for development; a pilot is not the present goal.
+On the Arcane Tech hosted service, Free will support the full manual build, publish, and maintenance workflow on a hosted subdomain, including collecting contact form submissions in the site inbox. Plus will add custom domains, more AI usage, and optional contact form email to owners and visitors. See the [Free and Plus roadmap](ROADMAP.md#free-and-plus) for the proposed allowances and delivery order. Blogging follows the core workflows. The current Ploi site is staging for development; a pilot is not the present goal.

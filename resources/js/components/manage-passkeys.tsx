@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { KeyRound } from 'lucide-react';
-import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
+import { toast } from 'sonner';
 import Heading from '@/components/heading';
 import PasskeyItem from '@/components/passkey-item';
 import PasskeyRegistration from '@/components/passkey-register';
@@ -9,6 +9,7 @@ import type { Passkey } from '@/types/auth';
 export type Props = {
     canManagePasskeys?: boolean;
     passkeys?: Passkey[];
+    passkeyOrigins: string[];
 };
 
 const EmptyState = () => {
@@ -28,15 +29,9 @@ const EmptyState = () => {
 export default function ManagePasskeys(props: Props) {
     const passkeys = props.passkeys ?? [];
 
-    const handleDelete = (id: number, onError: () => void) => {
-        router.delete(destroy.url(id), {
-            preserveScroll: true,
-            onError,
-        });
-    };
-
     const handleRegisterSuccess = () => {
-        router.reload();
+        router.reload({ only: ['passkeys'] });
+        toast.success('Passkey added.');
     };
 
     if (!(props.canManagePasskeys ?? false)) {
@@ -54,18 +49,17 @@ export default function ManagePasskeys(props: Props) {
             <div className="overflow-hidden rounded-lg border border-border">
                 {passkeys.length > 0 ? (
                     passkeys.map((passkey) => (
-                        <PasskeyItem
-                            key={passkey.id}
-                            passkey={passkey}
-                            onDelete={handleDelete}
-                        />
+                        <PasskeyItem key={passkey.id} passkey={passkey} />
                     ))
                 ) : (
                     <EmptyState />
                 )}
             </div>
 
-            <PasskeyRegistration onSuccess={handleRegisterSuccess} />
+            <PasskeyRegistration
+                origins={props.passkeyOrigins}
+                onSuccess={handleRegisterSuccess}
+            />
         </div>
     );
 }

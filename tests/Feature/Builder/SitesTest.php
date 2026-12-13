@@ -25,15 +25,22 @@ it('manages websites and pages through the authenticated dashboard', function ()
         ->where('site.name', 'Studio North')
         ->where('pages.data.0.id', $homepage->id));
 
+    $this->get(route('sites.settings', $site))->assertInertia(fn (Assert $view) => $view
+        ->component('sites/settings')
+        ->where('site.name', 'Studio North'));
+
     $this->put(route('sites.update', $site), ['name' => 'Studio South'])
-        ->assertRedirect(route('sites.show', $site));
+        ->assertRedirect(route('sites.settings', $site));
 
     $this->post(route('pages.store', $site), ['title' => 'About', 'slug' => 'home'])
         ->assertSessionHasErrors('slug');
-    $this->post(route('pages.store', $site), ['title' => 'About', 'slug' => 'about'])
-        ->assertRedirect();
-
+    $creation = $this->post(route('pages.store', $site), ['title' => 'About', 'slug' => 'about']);
     $page = $site->pages()->where('slug', 'about')->sole();
+    $creation->assertRedirect(route('pages.edit', [$site, $page]));
+    $this->get(route('pages.edit', [$site, $page]))->assertInertia(fn (Assert $view) => $view
+        ->component('builder/edit')
+        ->where('page.title', 'About')
+        ->where('document.content', []));
     $this->put(route('pages.update', [$site, $page]), ['title' => 'Our story', 'slug' => 'our-story'])
         ->assertRedirect(route('sites.show', $site));
     expect($site->refresh()->name)->toBe('Studio South')
@@ -89,6 +96,8 @@ it('saves full drafts and renders only the persisted version in the private prev
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
         ->assertInertia(fn (Assert $view) => $view
             ->component('builder/preview')
+            ->where('site.id', $site->id)
+            ->where('site.name', 'Studio')
             ->where('document.content.0.props.heading', 'Our story')
             ->where('document.content.1.props.linkUrl', 'https://example.com/contact')
             ->where('document.root.props', []));
@@ -109,6 +118,7 @@ it('blocks cross-account access and mismatched nested routes', function () {
     $this->actingAs($visitor);
     foreach ([
         ['GET', 'sites.show', [$site]],
+        ['GET', 'sites.settings', [$site]],
         ['PUT', 'sites.update', [$site]],
         ['DELETE', 'sites.destroy', [$site]],
         ['POST', 'pages.store', [$site]],

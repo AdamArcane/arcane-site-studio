@@ -2,7 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Site;
+use App\Publishing\PublishingHost;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -42,6 +46,21 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'sitePublication' => Inertia::always(function () use ($request): ?array {
+                $site = $request->route('site');
+                if (! $site instanceof Site || Gate::denies('view', $site)) {
+                    return null;
+                }
+
+                $published = $site->live_publication_id !== null;
+
+                return [
+                    'published' => $published,
+                    'url' => $published && $site->public_subdomain !== null
+                        ? PublishingHost::url($site->public_subdomain)
+                        : null,
+                ];
+            }),
         ];
     }
 }

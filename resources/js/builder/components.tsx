@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { RichTextMenu } from '@puckeditor/core';
 import type { Config, CustomField, Data } from '@puckeditor/core';
 import { ChosenIcon, IconPicker } from '@/components/icon-picker';
 import type { LucideIconSelection } from '@/components/icon-picker';
@@ -16,13 +17,14 @@ import type { Appearance } from './appearance';
 import { SiteFooter, SiteHeader } from './site-chrome';
 import { themeStyle } from './theme';
 import type { RenderDesign } from './theme';
+import type { TextCopy } from './text-body';
 import './site.css';
 import './block-appearance.css';
 
 type Sections = StyledBlocks<
     ExtraBlocks & {
         Hero: Copy;
-        Text: Copy;
+        Text: TextCopy;
         ContactForm: Copy;
         ImageText: Copy & { assetId: string | null; alt: string | null };
         CallToAction: Copy & {
@@ -35,6 +37,83 @@ type Sections = StyledBlocks<
 >;
 
 export type BuilderDocument = Data<Sections>;
+
+const inlineCopyFields = {
+    heading: {
+        type: 'text',
+        label: 'Heading',
+        contentEditable: true,
+        placeholder: 'Add a heading',
+    },
+    body: {
+        type: 'textarea',
+        label: 'Body',
+        contentEditable: true,
+        placeholder: 'Add body text',
+    },
+} as const;
+
+function TextBodyMenu({ inline = false }: { inline?: boolean }) {
+    const menu = (
+        <RichTextMenu>
+            <RichTextMenu.Group>
+                <RichTextMenu.Bold />
+                <RichTextMenu.Italic />
+                {!inline && <RichTextMenu.Underline />}
+                {!inline && <RichTextMenu.Strikethrough />}
+            </RichTextMenu.Group>
+            <RichTextMenu.Group>
+                <RichTextMenu.BulletList />
+                <RichTextMenu.OrderedList />
+            </RichTextMenu.Group>
+        </RichTextMenu>
+    );
+
+    return inline ? (
+        <div className="editor-inline-formatting">{menu}</div>
+    ) : (
+        menu
+    );
+}
+
+function CanvasCopy({
+    children,
+    editing,
+    label,
+    multiline = false,
+}: {
+    children: ReactNode;
+    editing: boolean;
+    label: string;
+    multiline?: boolean;
+}) {
+    if (!editing) {
+        return children;
+    }
+
+    return (
+        <span
+            ref={(wrapper) => {
+                // Puck's inline field becomes editable on focus or hover.
+                const field =
+                    wrapper?.querySelector<HTMLElement>('[contenteditable]');
+                if (field) {
+                    field.tabIndex = 0;
+                    field.setAttribute('role', 'textbox');
+                    field.setAttribute('aria-label', label);
+                    field.setAttribute('aria-multiline', String(multiline));
+                }
+            }}
+            onClickCapture={(event) => {
+                event.currentTarget
+                    .querySelector<HTMLElement>('[contenteditable]')
+                    ?.focus({ preventScroll: true });
+            }}
+        >
+            {children}
+        </span>
+    );
+}
 
 const linkIconLabel = 'Button icon';
 
@@ -131,10 +210,7 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
         components: {
             ...extraBlocks(design),
             Hero: {
-                fields: {
-                    heading: { type: 'text', label: 'Heading' },
-                    body: { type: 'textarea', label: 'Body' },
-                },
+                fields: inlineCopyFields,
                 defaultProps: {
                     heading: 'Tell your story',
                     body: null,
@@ -142,9 +218,24 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                 render: ({ id, heading, body, puck }) => (
                     <section className="site-section site-hero">
                         <div className="site-section-inner">
-                            <h1>{heading}</h1>
+                            <h1>
+                                <CanvasCopy
+                                    editing={puck.isEditing}
+                                    label="Hero heading"
+                                >
+                                    {heading}
+                                </CanvasCopy>
+                            </h1>
                             {body ? (
-                                <p>{body}</p>
+                                <p>
+                                    <CanvasCopy
+                                        editing={puck.isEditing}
+                                        label="Hero body"
+                                        multiline
+                                    >
+                                        {body}
+                                    </CanvasCopy>
+                                </p>
                             ) : (
                                 puck.isEditing && (
                                     <BlockPlaceholder
@@ -158,20 +249,56 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                 ),
             },
             Text: {
-                label: 'Text section',
+                label: 'Rich text',
                 fields: {
-                    heading: { type: 'text', label: 'Heading' },
-                    body: { type: 'textarea', label: 'Body' },
+                    heading: inlineCopyFields.heading,
+                    body: { type: 'textarea', visible: false },
+                    bodyHtml: {
+                        type: 'richtext',
+                        label: 'Body',
+                        contentEditable: true,
+                        renderMenu: () => <TextBodyMenu />,
+                        renderInlineMenu: () => <TextBodyMenu inline />,
+                        options: {
+                            blockquote: false,
+                            code: false,
+                            codeBlock: false,
+                            heading: false,
+                            horizontalRule: false,
+                            link: false,
+                            textAlign: false,
+                        },
+                    },
                 },
                 defaultProps: {
                     heading: 'About us',
                     body: null,
+                    bodyHtml: null,
                 },
-                render: ({ id, heading, body, puck }) => (
+                render: ({ id, heading, body, bodyHtml, puck }) => (
                     <section className="site-section">
                         <div className="site-section-inner">
-                            <h2>{heading}</h2>
-                            {body ? (
+                            <h2>
+                                <CanvasCopy
+                                    editing={puck.isEditing}
+                                    label="Rich text heading"
+                                >
+                                    {heading}
+                                </CanvasCopy>
+                            </h2>
+                            {bodyHtml ? (
+                                <div
+                                    className="site-rich-text"
+                                    role={puck.isEditing ? 'group' : undefined}
+                                    aria-label={
+                                        puck.isEditing
+                                            ? 'Rich text body'
+                                            : undefined
+                                    }
+                                >
+                                    {bodyHtml}
+                                </div>
+                            ) : body ? (
                                 <p>{body}</p>
                             ) : (
                                 puck.isEditing && (
@@ -252,9 +379,13 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
             CallToAction: {
                 label: 'Call to action',
                 fields: {
-                    heading: { type: 'text', label: 'Heading' },
-                    body: { type: 'textarea', label: 'Body' },
-                    linkLabel: { type: 'text', label: 'Button label' },
+                    ...inlineCopyFields,
+                    linkLabel: {
+                        type: 'text',
+                        label: 'Button label',
+                        contentEditable: true,
+                        placeholder: 'Add a button label',
+                    },
                     linkUrl: {
                         type: 'text',
                         label: 'Button URL or section anchor',
@@ -288,9 +419,24 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                             )}
                         >
                             <div className="site-section-inner">
-                                <h2>{heading}</h2>
+                                <h2>
+                                    <CanvasCopy
+                                        editing={puck.isEditing}
+                                        label="Call to action heading"
+                                    >
+                                        {heading}
+                                    </CanvasCopy>
+                                </h2>
                                 {body ? (
-                                    <p>{body}</p>
+                                    <p>
+                                        <CanvasCopy
+                                            editing={puck.isEditing}
+                                            label="Call to action body"
+                                            multiline
+                                        >
+                                            {body}
+                                        </CanvasCopy>
+                                    </p>
                                 ) : (
                                     puck.isEditing && (
                                         <BlockPlaceholder
@@ -313,7 +459,14 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                                             size={18}
                                             fallback={null}
                                         />
-                                        <span>{linkLabel}</span>
+                                        <span>
+                                            <CanvasCopy
+                                                editing={puck.isEditing}
+                                                label="Call to action button label"
+                                            >
+                                                {linkLabel}
+                                            </CanvasCopy>
+                                        </span>
                                     </Tag>
                                 </div>
                             </div>

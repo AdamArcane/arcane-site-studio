@@ -5,6 +5,7 @@ import type { ProposalStatus } from '@/builder/proposal-status';
 import type { SavedPage, SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { apply, edit, index } from '@/routes/page-edits';
 import { edit as editPage, preview } from '@/routes/pages';
 
@@ -131,3 +132,5 @@ export default function ReviewEdit({ site, page, proposal }: Props) {
         </WorkspacePage>
     );
 }
+
+ReviewEdit.layout = siteToolLayout;

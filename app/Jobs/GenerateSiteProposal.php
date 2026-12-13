@@ -2,11 +2,13 @@
 
 namespace App\Jobs;
 
+use App\Models\Site;
 use App\Models\SiteProposal;
 use App\SiteGeneration\ProposalPages;
 use App\SiteGeneration\SiteGenerator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -33,7 +35,37 @@ class GenerateSiteProposal implements ShouldQueue
 
         try {
             $pages = ProposalPages::fromProvider($generator->generate($proposal->site->name, $proposal->brief));
-            $proposal->update(['pages' => $pages, 'status' => SiteProposal::READY]);
+            DB::transaction(function () use ($proposal, $pages): void {
+                $site = Site::query()->lockForUpdate()->findOrFail($proposal->site_id);
+                $current = $site->proposals()->whereKey($proposal->id)->lockForUpdate()->firstOrFail();
+                if ($current->status !== SiteProposal::GENERATING) {
+                    return;
+                }
+
+                $needsReview = false;
+                foreach ($pages as $index => $page) {
+                    if (isset($current->source_pages[$page['slug']])) {
+                        $needsReview = true;
+
+                        continue;
+                    }
+
+                    $draft = $site->pages()->createOrFirst(['slug' => $page['slug']], [
+                        'title' => $page['title'],
+                        'content' => $page['document'],
+                    ]);
+                    if ($draft->wasRecentlyCreated) {
+                        $pages[$index]['saved_page_id'] = (int) $draft->getKey();
+                    } else {
+                        $needsReview = true;
+                    }
+                }
+
+                $current->update([
+                    'pages' => $pages,
+                    'status' => $needsReview ? SiteProposal::READY : SiteProposal::APPLIED,
+                ]);
+            }, 3);
         } catch (Throwable $exception) {
             $this->markFailed();
             Log::warning('Site proposal generation failed.', [

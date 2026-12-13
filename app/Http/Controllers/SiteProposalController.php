@@ -29,7 +29,7 @@ class SiteProposalController extends Controller
         Gate::authorize('view', $site);
 
         return Inertia::render('proposals/index', [
-            'site' => $site->only('id', 'name'),
+            'site' => $site->only('id', 'name', 'website_brief'),
             'generationAvailable' => filled(config('services.openai.key')),
             'requestKey' => (string) Str::uuid(),
             'proposals' => $site->proposals()->latest('id')->paginate(15, ['id', 'status', 'created_at']),
@@ -40,12 +40,13 @@ class SiteProposalController extends Controller
     {
         Gate::authorize('update', $site);
         $input = $request->validate([
-            'brief' => ['required', 'string', 'min:20', 'max:4000'],
+            'pages' => ['required', 'array', 'list', 'min:1', 'max:4'],
+            'pages.*' => ['required', 'string', 'max:60', 'distinct:ignore_case', 'regex:/^[^\r\n,]+$/D', 'not_regex:/^home$/iD'],
             'request_key' => ['required', 'uuid'],
         ]);
 
         $proposal = DB::transaction(function () use ($site, $input): SiteProposal {
-            Site::query()->lockForUpdate()->findOrFail($site->getKey());
+            $current = Site::query()->lockForUpdate()->findOrFail($site->getKey());
 
             $existing = $site->proposals()->where('idempotency_key', $input['request_key'])->first();
             if ($existing !== null) {
@@ -53,9 +54,14 @@ class SiteProposalController extends Controller
             }
 
             if (blank(config('services.openai.key'))) {
-                throw ValidationException::withMessages(['brief' => 'AI generation is unavailable until an OpenAI API key is configured.']);
+                throw ValidationException::withMessages(['generation' => 'AI generation is unavailable until an OpenAI API key is configured.']);
             }
 
+            if (blank($current->website_brief)) {
+                throw ValidationException::withMessages(['website_brief' => 'Add a website brief in Website settings before generating pages.']);
+            }
+
+            $pages = implode(', ', ['Home', ...$input['pages']]);
             $source = $site->pages()->get(['id', 'slug', 'title', 'draft_version'])
                 ->mapWithKeys(fn ($page) => [$page->slug => [
                     'id' => (int) $page->getKey(),
@@ -65,7 +71,7 @@ class SiteProposalController extends Controller
 
             $proposal = $site->proposals()->create([
                 'idempotency_key' => $input['request_key'],
-                'brief' => $input['brief'],
+                'brief' => "{$current->website_brief}\n\nRequested pages: {$pages}",
                 'status' => SiteProposal::QUEUED,
                 'source_pages' => $source,
             ]);
@@ -84,44 +90,25 @@ class SiteProposalController extends Controller
         return to_route('proposals.show', [$site, $proposal]);
     }
 
-    public function brief(Request $request, Site $site): JsonResponse
-    {
-        Gate::authorize('update', $site);
-        $data = $request->validate([
-            'kind' => ['required', 'in:Business,Personal,Other'],
-            'name' => ['required', 'string', 'max:120'],
-            'description' => ['required', 'string', 'min:20', 'max:1000'],
-            'goal' => ['nullable', 'string', 'max:400'],
-            'audience' => ['nullable', 'string', 'max:300'],
-            'pages' => ['nullable', 'string', 'max:400'],
-            'tone' => ['nullable', 'in:Friendly,Professional,Creative,Warm and conversational,Clear and direct'],
-            'appearance' => ['nullable', 'string', 'max:600'],
-        ]);
-
-        $labels = ['kind' => 'Website type', 'name' => 'Name', 'description' => 'About', 'goal' => 'Goal', 'audience' => 'Audience', 'pages' => 'Requested pages', 'tone' => 'Tone', 'appearance' => 'Style and additional notes'];
-        $lines = [];
-        foreach ($labels as $key => $label) {
-            $value = trim($data[$key] ?? '');
-            if ($value !== '') {
-                $lines[] = $label.': '.$value;
-            }
-        }
-
-        return response()->json(['brief' => implode("\n", $lines)]);
-    }
-
     public function show(Site $site, SiteProposal $proposal): Response
     {
         Gate::authorize('view', $site);
+        $pages = $proposal->pages ?? [];
+        $savedPages = $site->pages()->whereKey(array_column($pages, 'saved_page_id'))->pluck('id')->flip();
 
         return Inertia::render('proposals/show', [
             'site' => $site->only('id', 'name'),
-            'proposal' => $proposal->only('id', 'brief', 'status', 'version'),
+            'proposal' => $proposal->only('id', 'brief', 'status', 'version') + [
+                'queueDelayed' => $proposal->status === SiteProposal::QUEUED
+                    && $proposal->created_at?->lte(now()->subMinutes(2)),
+            ],
             'pages' => array_map(fn (array $page) => [
                 'title' => $page['title'],
                 'slug' => $page['slug'],
                 'replaces' => $proposal->source_pages[$page['slug']]['title'] ?? null,
-            ], $proposal->pages ?? []),
+                'saved' => isset($page['saved_page_id']),
+                'savedPageId' => $savedPages->has($page['saved_page_id'] ?? 0) ? $page['saved_page_id'] : null,
+            ], $pages),
         ]);
     }
 
@@ -130,15 +117,20 @@ class SiteProposalController extends Controller
         Gate::authorize('view', $site);
         abort_unless($proposal->status === SiteProposal::READY && isset($proposal->pages[$index]), 404);
         $page = $proposal->pages[$index];
+        abort_if(isset($page['saved_page_id']), 404);
+
+        $reviewPages = [];
+        foreach ($proposal->pages as $position => $item) {
+            if (! isset($item['saved_page_id'])) {
+                $reviewPages[] = ['index' => $position, 'title' => $item['title'], 'slug' => $item['slug']];
+            }
+        }
 
         return Inertia::render('builder/proposal-edit', [
             'site' => $site->only('id', 'name'),
             'proposal' => $proposal->only('id', 'version'),
             'page' => ['index' => $index, 'title' => $page['title']],
-            'pages' => array_map(fn (array $item) => [
-                'title' => $item['title'],
-                'slug' => $item['slug'],
-            ], $proposal->pages),
+            'pages' => $reviewPages,
             'design' => SiteDesign::forDocument($site, $page['document'], editing: true),
             'document' => PuckDocument::forEditor($page['document']),
         ]);
@@ -148,6 +140,7 @@ class SiteProposalController extends Controller
     {
         Gate::authorize('update', $site);
         abort_unless(isset($proposal->pages[$index]), 404);
+        abort_if(isset($proposal->pages[$index]['saved_page_id']), 404);
 
         $input = $request->validate([
             'document' => ['required', new PuckDocument($site)],
@@ -188,6 +181,7 @@ class SiteProposalController extends Controller
                     throw ValidationException::withMessages(['version' => 'This proposal changed. Review the current proposal before applying it.']);
                 }
 
+                $pages = array_filter($pages, static fn (array $page): bool => ! isset($page['saved_page_id']));
                 $targets = $site->pages()->whereIn('slug', array_column($pages, 'slug'))
                     ->lockForUpdate()->get()->keyBy('slug');
 

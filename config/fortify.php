@@ -1,6 +1,13 @@
 <?php
 
+use Illuminate\Http\Request;
 use Laravel\Fortify\Features;
+
+$passkeyOrigin = Request::create(config('app.url'))->getSchemeAndHttpHost();
+$passkeyOrigins = array_map(
+    fn (string $url) => Request::create($url)->getSchemeAndHttpHost(),
+    array_filter(array_map('trim', explode(',', env('PASSKEYS_ADDITIONAL_URLS', '')))),
+);
 
 return [
 
@@ -101,7 +108,7 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', App\Http\Middleware\UsePasskeyOrigin::class],
 
     /*
     |--------------------------------------------------------------------------
@@ -143,8 +150,8 @@ return [
     */
 
     'passkeys' => [
-        'relying_party_id' => parse_url(config('app.url'), PHP_URL_HOST),
-        'allowed_origins' => [config('app.url')],
+        'relying_party_id' => parse_url($passkeyOrigin, PHP_URL_HOST),
+        'allowed_origins' => array_values(array_unique([$passkeyOrigin, ...$passkeyOrigins])),
         'user_handle_secret' => env('PASSKEYS_USER_HANDLE_SECRET', config('app.key')),
         'timeout' => 60000,
     ],

@@ -21,6 +21,7 @@ class SecurityController extends Controller
         $props = [
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
             'canManagePasskeys' => Features::canManagePasskeys(),
+            'passkeyOrigins' => config('fortify.passkeys.allowed_origins'),
             'passkeys' => Features::canManagePasskeys()
                 ? $request->user()
                     ->passkeys()

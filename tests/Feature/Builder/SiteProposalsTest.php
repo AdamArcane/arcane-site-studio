@@ -41,23 +41,69 @@ function proposalFixture(): array
 
 function proposalInput(): array
 {
-    return ['brief' => 'Studio North offers ceramics workshops and private lessons.', 'request_key' => (string) Str::uuid()];
+    return ['pages' => ['Workshops'], 'request_key' => (string) Str::uuid()];
 }
 
-it('assembles a personal website brief for its owner without inventing optional details', function () {
+it('requires a saved brief and snapshots it with only the selected pages', function () {
     $owner = User::factory()->create();
-    $this->actingAs($owner)->post(route('sites.store'), ['name' => 'Alex']);
-    $site = $owner->sites()->sole();
-    $answers = ['kind' => 'Personal', 'name' => 'Alex', 'description' => 'A portfolio of my nature photography.', 'pages' => 'Home, About, Projects'];
+    $site = $owner->sites()->create(['name' => 'Alex']);
+    $sibling = $owner->sites()->create(['name' => 'A different website']);
+    $endpoint = route('proposals.store', $site);
+    $input = proposalInput();
 
-    $this->actingAs($owner)->postJson(route('proposals.brief', $site), $answers)
-        ->assertOk()->assertJsonPath('brief', "Website type: Personal\nName: Alex\nAbout: A portfolio of my nature photography.\nRequested pages: Home, About, Projects");
-    $this->actingAs(User::factory()->create())->postJson(route('proposals.brief', $site), $answers)->assertNotFound();
-    $this->actingAs($owner)->postJson(route('proposals.brief', $site), array_replace($answers, ['kind' => 'invalid']))->assertUnprocessable();
+    $this->actingAs($owner)->post($endpoint, [...$input, 'brief' => 'This request cannot supply its own brief.'])
+        ->assertSessionHasErrors('website_brief');
+    Bus::assertNothingDispatched();
+
+    $description = 'A portfolio of my nature photography for local collectors.';
+    $details = [
+        'kind' => 'Personal',
+        'description' => $description,
+        'goal' => 'Sell prints',
+        'audience' => 'Local collectors',
+        'tone' => 'Professional',
+        'appearance' => 'Natural colors',
+    ];
+    $brief = "Website type: Personal\nName: Alex\nAbout: {$description}\nGoal: Sell prints\nAudience: Local collectors\nTone: Professional\nStyle and additional notes: Natural colors";
+    $settings = route('sites.update', $site);
+    $this->put($settings, ['name' => 'Alex', 'website_details' => ['description' => 'Too short']])
+        ->assertSessionHasErrors('website_details.description');
+    $this->put($settings, ['name' => 'Alex', 'website_details' => ['kind' => 'Personal']])
+        ->assertRedirect(route('sites.settings', $site));
+    expect($site->refresh()->website_brief)->toBeNull();
+    $this->put($settings, ['name' => 'Alex', 'website_details' => [...$details, 'pages' => ['Projects']]])
+        ->assertSessionHasErrors('website_details');
+    $this->put($settings, ['name' => 'Alex', 'website_details' => $details])
+        ->assertRedirect(route('sites.settings', $site));
+    $site->update(['website_details' => $details + ['pages' => ['Projects'], 'public_name' => 'Retired alias']]);
+    $this->get(route('sites.settings', $site))->assertInertia(fn (Assert $view) => $view
+        ->where('site.website_details', $details)
+        ->where('site.website_brief', $brief));
+    $this->get(route('proposals.index', $site))->assertInertia(fn (Assert $view) => $view
+        ->where('site.website_brief', $brief)
+        ->missing('defaultPages'));
+    $this->get(route('proposals.index', $sibling))->assertInertia(fn (Assert $view) => $view
+        ->where('site.website_brief', null));
+
+    foreach ([[], ['About', 'about'], ['Home'], ['About, Projects'], ['A', 'B', 'C', 'D', 'E']] as $pages) {
+        $this->postJson($endpoint, [...$input, 'pages' => $pages])->assertUnprocessable();
+    }
+    $this->post($endpoint, [...$input, 'pages' => ['Gallery', 'About']])->assertRedirect();
+    $proposal = $site->proposals()->sole();
+
+    $this->put($settings, ['name' => 'Alex', 'website_details' => array_replace($details, ['description' => 'A new brief used by future generations only.'])])
+        ->assertRedirect(route('sites.settings', $site));
+    expect($site->refresh()->website_details)->not->toHaveKey('pages');
+    expect($proposal->refresh()->brief)->toBe($brief."\n\nRequested pages: Home, Gallery, About");
+    $this->put($settings, ['name' => 'Alex Photography'])->assertRedirect(route('sites.settings', $site));
+    expect($site->refresh()->website_brief)->toContain("Name: Alex Photography\n");
+    $this->post($endpoint, $input)->assertRedirect(route('proposals.show', [$site, $proposal]));
+    Bus::assertDispatchedTimes(GenerateSiteProposal::class);
 });
 
 function makeProposal(Site $site): SiteProposal
 {
+    $site->update(['website_brief' => 'Studio North offers ceramics workshops and private lessons.']);
     test()->post(route('proposals.store', $site), proposalInput())->assertRedirect();
     $proposal = $site->proposals()->sole();
 
@@ -73,11 +119,12 @@ function runProposalJob(SiteProposal $proposal, array $fixture): void
     $job->handle($generator);
 }
 
-it('queues one proposal per request and applies only the saved review after owner approval', function () {
+it('creates new page drafts once and requires approval before updating existing pages', function () {
     $owner = User::factory()->create();
     $this->actingAs($owner)->post(route('sites.store'), ['name' => 'Studio North']);
     $site = $owner->sites()->sole();
     $home = $site->pages()->sole();
+    $site->update(['website_brief' => 'Studio North offers ceramics workshops and private lessons.']);
     $input = proposalInput();
 
     $this->get(route('proposals.index', $site))->assertInertia(fn (Assert $view) => $view
@@ -90,23 +137,35 @@ it('queues one proposal per request and applies only the saved review after owne
     Bus::assertDispatchedTimes(GenerateSiteProposal::class);
     expect($proposal->status)->toBe(SiteProposal::QUEUED);
     $this->post(route('proposals.apply', $params), ['version' => 1])->assertSessionHasErrors('version');
+    $this->travel(3)->minutes();
+    $this->get(route('proposals.show', $params))->assertInertia(fn (Assert $view) => $view
+        ->where('proposal.queueDelayed', true));
 
     runProposalJob($proposal, proposalFixture());
+    $workshops = $site->pages()->where('slug', 'workshops')->sole();
 
     $this->get(route('proposals.show', $params))->assertInertia(fn (Assert $view) => $view
         ->component('proposals/show')
         ->where('proposal.status', SiteProposal::READY)
         ->where('pages.0.replaces', 'Home')
-        ->where('pages.1.replaces', null));
+        ->where('pages.1.saved', true)
+        ->where('pages.1.savedPageId', $workshops->id));
 
     $this->get(route('proposals.edit', [$site, $proposal, 0]))->assertInertia(fn (Assert $view) => $view
         ->component('builder/proposal-edit')
-        ->has('pages', 2)
-        ->where('pages.1.slug', 'workshops')
+        ->has('pages', 1)
+        ->where('pages.0.slug', 'home')
         ->where('document.content.0.props.heading', 'Meet Studio North'));
 
+    $this->get(route('proposals.edit', [$site, $proposal, 1]))->assertNotFound();
+    $this->get(route('sites.show', $site))->assertInertia(fn (Assert $view) => $view
+        ->where('pages.data.1.slug', 'workshops'));
+    $this->get(route('pages.edit', [$site, $workshops]))->assertOk();
+
     expect($home->refresh()->title)->toBe('Home')
-        ->and($site->pages()->count())->toBe(1);
+        ->and($site->pages()->count())->toBe(2)
+        ->and($workshops->content['content'][0]['props']['heading'])->toBe('Learn ceramics');
+    $workshops->update(['title' => 'My edited Workshops']);
 
     $proposal->refresh();
     $document = $proposal->pages[0]['document'];
@@ -117,26 +176,26 @@ it('queues one proposal per request and applies only the saved review after owne
         ->assertOk()->assertJsonPath('version', 2);
     $this->putJson($endpoint, ['version' => 1, 'document' => $document])->assertConflict();
     $this->post(route('proposals.apply', $params), ['version' => 1])->assertSessionHasErrors('version');
-    expect($site->pages()->count())->toBe(1);
+    expect($site->pages()->count())->toBe(2);
 
     $this->post(route('proposals.apply', $params), ['version' => 2])->assertRedirect(route('proposals.show', $params));
     $this->post(route('proposals.apply', $params), ['version' => 2])->assertRedirect(route('proposals.show', $params));
     expect($home->refresh()->content['content'][0]['props']['heading'])->toBe('Review approved this heading')
         ->and($home->draft_version)->toBe(2)
         ->and($home->revisions()->sole()->source)->toBe('site_proposal')
-        ->and($site->pages()->where('slug', 'workshops')->count())->toBe(1)
+        ->and($workshops->refresh()->title)->toBe('My edited Workshops')
         ->and($proposal->refresh()->status)->toBe(SiteProposal::APPLIED);
     $this->putJson($endpoint, ['version' => 2, 'document' => $document])->assertConflict();
 });
 
-it('rolls back the whole proposal when an affected slug changes before approval', function () {
+it('preserves a draft created after the generation request and rejects its stale replacement', function () {
     $owner = User::factory()->create();
     $this->actingAs($owner)->post(route('sites.store'), ['name' => 'Studio North']);
     $site = $owner->sites()->sole();
     $proposal = makeProposal($site);
+    $this->post(route('pages.store', $site), ['title' => 'Manual workshops', 'slug' => 'workshops'])->assertRedirect();
     runProposalJob($proposal, proposalFixture());
 
-    $this->post(route('pages.store', $site), ['title' => 'Manual workshops', 'slug' => 'workshops'])->assertRedirect();
     $this->post(route('proposals.apply', [$site, $proposal]), ['version' => 1])->assertSessionHasErrors('version');
 
     expect($site->pages()->where('slug', 'home')->sole()->title)->toBe('Home')
@@ -166,7 +225,7 @@ it('preserves manual draft edits after generation and rejects invalid provider o
     expect($invalid->refresh()->status)->toBe(SiteProposal::FAILED)
         ->and($invalid->pages)->toBeNull()
         ->and($home->refresh()->content['content'][0]['props']['heading'])->toBe('Keep my manual edit')
-        ->and($site->pages()->count())->toBe(1);
+        ->and($site->pages()->count())->toBe(2);
 });
 
 it('keeps proposals private and scopes nested proposals to their own website', function () {
@@ -176,6 +235,8 @@ it('keeps proposals private and scopes nested proposals to their own website', f
     $this->actingAs($owner);
     $proposal = makeProposal($site);
     runProposalJob($proposal, proposalFixture());
+    expect($proposal->refresh()->status)->toBe(SiteProposal::APPLIED)
+        ->and($site->pages()->count())->toBe(2);
 
     $this->get(route('proposals.show', [$sibling, $proposal]))->assertNotFound();
 
@@ -192,6 +253,27 @@ it('keeps proposals private and scopes nested proposals to their own website', f
     }
 });
 
+it('offers the prior proposal brief for explicit import in settings', function () {
+    $owner = User::factory()->create();
+    $site = $owner->sites()->create(['name' => 'Studio North']);
+    $legacyText = "Name: Studio North\nRequested pages: Home, Gallery\nAbout: A pottery studio for local artists.";
+    $legacy = $site->proposals()->create([
+        'brief' => $legacyText,
+        'idempotency_key' => (string) Str::uuid(),
+        'status' => SiteProposal::FAILED,
+        'source_pages' => [],
+    ]);
+
+    $this->actingAs($owner)->get(route('sites.settings', $site))->assertInertia(fn (Assert $view) => $view
+        ->where('site.website_brief', null)
+        ->missing('previousDetails.public_name')
+        ->where('previousDetails.description', 'A pottery studio for local artists.')
+        ->missing('previousDetails.pages'));
+    $this->get(route('proposals.index', $site))->assertInertia(fn (Assert $view) => $view
+        ->where('site.website_brief', null)->missing('previousDetails'));
+    expect($legacy->refresh()->brief)->toBe($legacyText);
+});
+
 it('leaves generation unavailable without a configured provider key', function () {
     config(['services.openai.key' => null]);
     $owner = User::factory()->create();
@@ -199,7 +281,7 @@ it('leaves generation unavailable without a configured provider key', function (
 
     $this->actingAs($owner)->get(route('proposals.index', $site))->assertInertia(fn (Assert $view) => $view
         ->component('proposals/index')->where('generationAvailable', false));
-    $this->post(route('proposals.store', $site), proposalInput())->assertSessionHasErrors('brief');
+    $this->post(route('proposals.store', $site), proposalInput())->assertSessionHasErrors('generation');
     Bus::assertNothingDispatched();
     expect($site->proposals()->exists())->toBeFalse();
 });

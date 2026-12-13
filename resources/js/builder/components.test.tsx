@@ -7,6 +7,7 @@ import { OpenBlockInspector } from './block-placeholder';
 import { builderConfig } from './components';
 import type { BuilderDocument } from './components';
 import { SocialLinks } from './social-links';
+import { prepareTextBodies, saveTextBodies } from './text-body';
 
 it('marks unlinked social profiles only on the editor canvas', () => {
     const items = [
@@ -28,6 +29,71 @@ it('marks unlinked social profiles only on the editor canvas', () => {
 });
 
 describe('website rendering', () => {
+    it('opens old text as literal rich text and keeps the stored plain body until edited', () => {
+        const plain = 'A literal <strong>word</strong>\nA & B';
+        const document: BuilderDocument = {
+            root: { props: {} },
+            content: [
+                {
+                    type: 'Columns',
+                    props: {
+                        id: 'columns',
+                        width: 'equal',
+                        left: [
+                            {
+                                type: 'Text',
+                                props: {
+                                    id: 'text',
+                                    heading: 'Copy',
+                                    body: plain,
+                                },
+                            },
+                        ],
+                        right: [],
+                    },
+                },
+            ],
+        };
+
+        const editable = prepareTextBodies(document);
+        const columns = editable.content[0];
+        if (
+            columns.type !== 'Columns' ||
+            columns.props.left[0].type !== 'Text'
+        ) {
+            throw new Error('Expected a Text widget');
+        }
+        const widget = columns.props.left[0];
+        expect(widget.props.bodyHtml).toBe(
+            '<p>A literal &lt;strong&gt;word&lt;/strong&gt;<br>A &amp; B</p>',
+        );
+        expect(saveTextBodies(editable)).toEqual(document);
+
+        widget.props.bodyHtml = '<p>Updated &amp; unchanged formatting</p>';
+        const plainEdit = saveTextBodies(editable).content[0];
+        expect(plainEdit.props).toMatchObject({
+            left: [{ props: { body: 'Updated & unchanged formatting' } }],
+        });
+
+        widget.props.bodyHtml = '<p><strong>Edited</strong></p>';
+        expect(saveTextBodies(editable)).toMatchObject({
+            content: [
+                {
+                    props: {
+                        left: [
+                            {
+                                props: {
+                                    body: null,
+                                    bodyHtml: widget.props.bodyHtml,
+                                },
+                            },
+                        ],
+                    },
+                },
+            ],
+        });
+    });
+
     it('renders the saved section order and escapes plain text', () => {
         const document: BuilderDocument = {
             root: { props: {} },

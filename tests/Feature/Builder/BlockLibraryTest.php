@@ -96,6 +96,46 @@ it('saves the library and publishes nested images and the selected header and fo
     $this->get($public.'/_media/'.$this->image->id)->assertOk();
 });
 
+it('saves and publishes formatted text inside columns while preserving plain text', function () {
+    $plain = ['type' => 'Text', 'props' => ['id' => 'plain', 'heading' => 'Plain', 'body' => "Literal <strong>text</strong>\nNext line"]];
+    $html = '<p><strong>Studio</strong> &amp; <em>workshop</em></p><ol start="3"><li><p>Pottery</p></li></ol>';
+    $rich = ['type' => 'Text', 'props' => ['id' => 'rich', 'heading' => 'Formatted', 'body' => null, 'bodyHtml' => $html]];
+    $columns = ['type' => 'Columns', 'props' => ['id' => 'columns', 'width' => 'equal', 'left' => [$rich], 'right' => []]];
+    $document = ['root' => [], 'content' => [$plain, $columns]];
+
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
+    $this->get(route('pages.preview', [$this->site, $this->home]))->assertInertia(fn (Assert $view) => $view
+        ->where('document.content.0.props.body', $plain['props']['body'])
+        ->where('document.content.1.props.left.0.props.bodyHtml', $html));
+
+    $site = $this->site->refresh();
+    $this->post(route('publications.store', $site), [
+        'source' => SiteSnapshot::fingerprint($site, $site->pages()->oldest('id')->get()),
+        'version' => 0, 'homepage' => $this->home->id, 'subdomain' => 'formatted-studio',
+    ])->assertRedirect();
+
+    $payload = $this->get('http://formatted-studio.sites.example.test/')->assertOk()->viewData('payload');
+    expect($payload['document']['content'])->toBe([$plain, $columns]);
+});
+
+it('rejects unsupported markup and conflicting text bodies', function () {
+    $block = ['type' => 'Text', 'props' => ['id' => 'rich', 'heading' => 'Formatted', 'body' => null]];
+
+    foreach (['<p class="custom">Studio</p>', '<img src="image.png">', '<p>'.str_repeat('a', 4001).'</p>'] as $html) {
+        $block['props']['bodyHtml'] = $html;
+        $this->putJson($this->draft, ['version' => 1, 'document' => ['root' => [], 'content' => [$block]]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('document');
+    }
+
+    $block['props']['body'] = 'Plain body';
+    $block['props']['bodyHtml'] = '<p>Formatted body</p>';
+    $this->putJson($this->draft, ['version' => 1, 'document' => ['root' => [], 'content' => [$block]]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('document');
+    expect($this->home->fresh()->draft_version)->toBe(1);
+});
+
 it('validates appearance settings against each block and its outer container', function () {
     $document = libraryDocument($this->image->id);
     foreach ([

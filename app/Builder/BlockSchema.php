@@ -2,6 +2,7 @@
 
 namespace App\Builder;
 
+use App\Rules\RichTextBody;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -92,7 +93,10 @@ class BlockSchema
         ];
 
         return match ($type) {
-            'Hero', 'Text', 'ContactForm' => $copy + $legacyImage,
+            'Hero', 'ContactForm' => $copy + $legacyImage,
+            'Text' => $copy + $legacyImage + [
+                'bodyHtml' => ['bail', 'sometimes', 'nullable', 'string', 'max:32000', 'prohibits:props.body', new RichTextBody],
+            ],
             'CallToAction' => $copy + $legacyImage + [
                 'linkLabel' => self::text(80),
                 'linkUrl' => ['required', 'string', 'max:2048', BlockLinks::link()],

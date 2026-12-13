@@ -1,12 +1,15 @@
 # Data model
 
-| Table   | Current fields and constraints                                                                                                                                                             |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `users` | Laravel authentication identity, unique email, verification timestamp, and credentials.                                                                                                    |
-| `sites` | Numeric ID, required owner `user_id`, name, optional JSON theme, and timestamps. Deleting the owner removes their sites.                                                                   |
-| `pages` | Numeric ID, required parent `site_id`, title, per-site unique slug, JSON content, optional search title and description, draft version, and timestamps. Deleting a site removes its pages. |
+| Table      | Current fields and constraints                                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `users`    | Laravel authentication identity, unique email, verification timestamp, and credentials.                                                                                                    |
+| `passkeys` | Account-owned WebAuthn public credential records with a name and last-used timestamp. Deleting the account removes its passkeys.                                                           |
+| `sites`    | Numeric ID, required owner `user_id`, name, optional JSON theme, and timestamps. Deleting the owner removes their sites.                                                                   |
+| `pages`    | Numeric ID, required parent `site_id`, title, per-site unique slug, JSON content, optional search title and description, draft version, and timestamps. Deleting a site removes its pages. |
 
-`site_proposals` belongs to a site. It stores the brief, job status, per-site unique request ID, source page identities and draft versions, proposed page documents, and an optimistic review version. Deleting a site removes its proposals.
+`sites.website_details` stores the private settings answers. Saving Website settings generates `sites.website_brief` from the answers when the site type and description are complete. Older websites can import answers from an earlier brief.
+
+`site_proposals` belongs to a site. It stores a snapshot of the brief and requested pages, job status, per-site unique request ID, source page identities and draft versions, generated page documents, and an optimistic review version. Each automatically saved result stores its new draft ID in the generated page entry. Applying reviewed changes skips those entries. Deleting a site removes its generation history.
 
 `page_edit_proposals` belongs to a page. It stores the edit instruction, per-page request key, queue status, source draft version and document, proposed document, and proposal review version.
 
@@ -23,6 +26,8 @@ Site creation writes both a site and its initial Home page in one transaction. P
 `draft_version` starts at 1. A full draft update matches the current version and increments it in the same database statement. A stale request receives HTTP 409. Updating a page’s title or slug leaves draft content and draft version intact.
 
 Content uses a Puck root and an ordered list of sections. The Two columns block adds bounded widget arrays in its left and right props. Older flat documents retain the same representation. Persisted component identifiers and field keys are compatibility boundaries. Add a document version and migration before introducing breaking schema changes.
+
+Text blocks can store a formatted body in the optional `bodyHtml` prop with `body` set to null. Laravel validates the markup and text length at save time. Existing plain `body` strings continue to render as literal text, including in revision and publication snapshots. The editor prepares an escaped rich-text value when opening old copy and preserves the plain representation when the body is untouched.
 
 `site_publications` belongs to a site. An immutable JSON snapshot stores the site name, theme, homepage slug, ordered page titles, slugs, search metadata, and documents, optional header and footer settings, and an image manifest keyed by UUID. The manifest includes images in gallery rows, columns, and the site logo. Image bytes remain in the private media disk and are immutable for the lifetime of the site.
 

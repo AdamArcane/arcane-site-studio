@@ -2,8 +2,8 @@ import { Head } from '@inertiajs/react';
 import { ChevronDown, Inbox, Mail } from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
-import { show } from '@/routes/sites';
 
+import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
 type Props = {
@@ -23,10 +23,7 @@ export default function ContactInbox({ site, submissions }: Props) {
     return (
         <WorkspacePage>
             <Head title={`Contact inbox · ${site.name}`} />
-            <WorkspaceHeader
-                title="Contact inbox"
-                back={{ href: show(site.id), label: site.name }}
-            />
+            <WorkspaceHeader title="Contact inbox" />
             {submissions.data.length ? (
                 <ul className="space-y-3">
                     {submissions.data.map((item) => (
@@ -90,3 +87,5 @@ export default function ContactInbox({ site, submissions }: Props) {
         </WorkspacePage>
     );
 }
+
+ContactInbox.layout = siteToolLayout;
