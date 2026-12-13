@@ -11,7 +11,7 @@ The pilot is not ready until these checks pass in a separate staging environment
 
 ## Backup and restore
 
-- Back up the database and private `storage/app/site-media` together. Protect backups, retain them outside the application host, and include the application key in separately protected recovery material. Confirm retention and ownership with the operator.
+- Back up the database and private media together (the R2 bucket when configured, otherwise `storage/app/site-media`). Protect backups, retain them outside the application host, and include the application key in separately protected recovery material. Confirm retention and ownership with the operator.
 - Restore into an isolated environment, never the active database. Check accounts, sites, pages, drafts, revisions, publications, and representative uploaded files; verify published pages and private media permissions. Record restore duration and the backup timestamp.
 - On 2026-12-12 a HomePC DDEV SQL export was imported into a newly created temporary database. Counts matched for users (1), sites (1), pages (1), and migrations (14); the temporary database was removed. This checks only a local database copy, not media recovery, off-host backups, or staging recovery.
 

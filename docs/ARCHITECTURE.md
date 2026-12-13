@@ -16,6 +16,7 @@ Laravel 13 serves HTTP routes, Fortify authentication, policies, and Eloquent pe
 
 - The site owns its theme. Puck and the preview renderer apply the same theme to the page root, and the Image and text section responds to the width of the rendered canvas.
 - Image bytes live on the private `site-media` disk. An owner-authorized Laravel route serves uploads with their validated image type and private cache headers. Documents refer to image IDs. Draft and proposal saves verify that each image belongs to the website.
+- The media disk can use local storage or a private Cloudflare R2 bucket. R2 uses the S3 adapter with unsupported ACL headers removed on upload; bucket access stays private and Laravel continues to stream authorized images. Changing the driver requires copying existing object keys and verifying them before the switch.
 - Archiving removes images from new selections while keeping references usable in drafts, proposals, and revisions. The website and account deletion flows remove media from the corresponding storage directory.
 
 ## Publication

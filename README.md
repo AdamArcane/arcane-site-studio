@@ -43,7 +43,9 @@ Open a website and select **Site theme**. Choose a brand color, page background,
 
 Open **Media library**, choose a JPEG, PNG, or WebP up to 5 MB, and upload it. In the page editor, add **Image and text**, select the upload under **Library image**, and enter a description if the image conveys information. Save the draft and open its preview to check the layout. You can reuse an image on any page of the website. Archiving hides the image from new selections and keeps existing sections working.
 
-Set PHP and your web server to accept a 5 MB file plus multipart request overhead. Back up the private media directory at `storage/app/site-media` alongside the database in hosted environments.
+Set PHP and your web server to accept a 5 MB file plus multipart request overhead. With local storage, back up the private media directory at `storage/app/site-media` alongside the database.
+
+For Cloudflare R2, install the locked Composer dependencies and set `SITE_MEDIA_DRIVER=r2`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and `R2_ENDPOINT` (the account's `https://<account-id>.r2.cloudflarestorage.com` endpoint). Grant the credential object read and write access only to the private bucket. Keep public bucket access disabled: Laravel serves images after owner or publication checks. Back up the bucket alongside the database. Before switching an existing installation, copy every object from `storage/app/site-media` to the bucket with the same relative path and verify the copy; keep the local copy until recovery is verified. Clear cached configuration and restart queue workers after changing the settings.
 
 ## Build a page and customize navigation
 
