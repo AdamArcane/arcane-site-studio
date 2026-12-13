@@ -63,7 +63,7 @@ Select a block on the canvas and tap its pencil icon to open the inspector. Open
 
 Click or tap the heading or body of a **Hero**, **Rich text**, or **Call to action** block to edit it directly on the canvas. The **Call to action** button label also supports inline editing. You can tab to these fields or edit them under **Content**, where you can also change the button URL. On the canvas, click or tap a block to select it, then drag from the **Drag to reorder** grip in its action bar. The grip also works on widgets inside **Two columns**.
 
-Find **Rich text** under **Add blocks** or a column’s **Add widget** menu. Click its body to show the formatting toolbar. Select text to make it bold or italic, or use the toolbar to start a bulleted or numbered list. **Content → Body** also offers underline and strikethrough.
+Find **Rich text** under **Add blocks** or a column’s **Add widget** menu. Click its body for bold, italic, and list buttons. **Content → Body** uses Puck’s toolbar with underline and a list menu. Previously saved strikethrough still displays.
 
 In **Edit page**, open **Add blocks** to browse sections, widgets, embeds, and layouts. Use **Two columns** to arrange text, images, and buttons side by side. The columns stack on phones. Image fields use the website’s media library. Video, map, and booking embeds accept supported provider links and load after a visitor chooses to open them.
 

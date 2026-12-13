@@ -53,26 +53,20 @@ const inlineCopyFields = {
     },
 } as const;
 
-function TextBodyMenu({ inline = false }: { inline?: boolean }) {
-    const menu = (
-        <RichTextMenu>
-            <RichTextMenu.Group>
-                <RichTextMenu.Bold />
-                <RichTextMenu.Italic />
-                {!inline && <RichTextMenu.Underline />}
-                {!inline && <RichTextMenu.Strikethrough />}
-            </RichTextMenu.Group>
-            <RichTextMenu.Group>
-                <RichTextMenu.BulletList />
-                <RichTextMenu.OrderedList />
-            </RichTextMenu.Group>
-        </RichTextMenu>
-    );
-
-    return inline ? (
-        <div className="editor-inline-formatting">{menu}</div>
-    ) : (
-        menu
+function InlineTextBodyMenu() {
+    return (
+        <div className="editor-inline-formatting">
+            <RichTextMenu>
+                <RichTextMenu.Group>
+                    <RichTextMenu.Bold />
+                    <RichTextMenu.Italic />
+                </RichTextMenu.Group>
+                <RichTextMenu.Group>
+                    <RichTextMenu.BulletList />
+                    <RichTextMenu.OrderedList />
+                </RichTextMenu.Group>
+            </RichTextMenu>
+        </div>
     );
 }
 
@@ -257,8 +251,7 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                         type: 'richtext',
                         label: 'Body',
                         contentEditable: true,
-                        renderMenu: () => <TextBodyMenu />,
-                        renderInlineMenu: () => <TextBodyMenu inline />,
+                        renderInlineMenu: InlineTextBodyMenu,
                         options: {
                             blockquote: false,
                             code: false,
