@@ -275,6 +275,38 @@ it('publishes only the current page and an explicitly chosen homepage during set
     $this->get($this->publicRoot.'/services')->assertNotFound();
 });
 
+it('publishes a saved page from the Pages list and returns to that list', function () {
+    $list = publishingDashboardUrl('sites.show', $this->site).'?page=1';
+    $publish = publishingDashboardUrl('pages.publish', [$this->site, $this->home]);
+    $input = [
+        'version' => 0,
+        'draft_version' => 1,
+        'homepage' => $this->home->id,
+        'homepage_version' => 1,
+        'subdomain' => 'studio-north',
+    ];
+
+    $this->get($list)->assertInertia(fn (Assert $view) => $view
+        ->where('publication.requiresSetup', true)
+        ->where('publication.pages.0.id', $this->home->id)
+        ->where('pages.data.0.draft_version', 1));
+
+    $this->from($list)->withHeader('X-Inertia', 'true')
+        ->post($publish, ['draft_version' => 2] + $input)
+        ->assertRedirect($list)
+        ->assertSessionHasErrors('draft_version');
+
+    $this->from($list)->withHeader('X-Inertia', 'true')
+        ->post($publish, $input)
+        ->assertRedirect($list);
+
+    $this->flushHeaders()->get($list)->assertInertia(fn (Assert $view) => $view
+        ->where('publication.requiresSetup', false)
+        ->where('publication.version', 1)
+        ->where('pages.data.0.liveHomepage', true));
+    $this->get($this->publicRoot.'/')->assertOk();
+});
+
 it('keeps other drafts and shared settings private while publishing a page', function () {
     $about = addPublishedPage($this->site, 'Live about', 'about');
     $other = addPublishedPage($this->site, 'Live services', 'services');

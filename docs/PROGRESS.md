@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-14
+
+- Replaced the main page-card actions with icon buttons and added **Publish page** for the saved draft. Desktop and mobile Chromium verified the icon layout, draft preview, keyboard focus, first-publish setup, and publishing another page to the same site. The production build, frontend checks, TypeScript, 18 Vitest tests, Pint, PHPStan, and 109 Pest tests passed across an isolated checkout and DDEV. Next, verify the Pages list publish flow on staging.
+
 ## 2026-12-13
 
 - Grouped editor autosaves in revision history. One entry holds the draft as it was before an editing session; a new session starts after 10 minutes, a publication, or an AI change, proposal, or restore. Existing history is unchanged. The production build, frontend checks, TypeScript, 18 Vitest tests, PHPStan, Pint, and 108 Pest tests passed. The grouping was verified through server tests, not a browser. Next, check revision history after real editing on staging.
