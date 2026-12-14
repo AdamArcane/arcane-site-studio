@@ -72,7 +72,7 @@ class SitePublicationController extends Controller
                 ]);
 
                 $current->public_subdomain = $subdomain;
-                $this->makeLive($current, $publication->id);
+                $current->makeLive($publication->id);
             }, 3);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['subdomain' => 'That subdomain is already in use.']);
@@ -90,7 +90,7 @@ class SitePublicationController extends Controller
 
         DB::transaction(function () use ($site, $input): void {
             $current = $this->lockCurrent($site, (int) $input['version']);
-            $this->makeLive($current, null);
+            $current->makeLive(null);
         }, 3);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Website unpublished.']);
@@ -149,7 +149,7 @@ class SitePublicationController extends Controller
 
                 $publication = $current->publications()->create(['snapshot' => $snapshot]);
                 $current->public_subdomain = $subdomain;
-                $this->makeLive($current, $publication->id);
+                $current->makeLive($publication->id);
 
                 return [
                     'version' => $current->publication_version,
@@ -175,7 +175,7 @@ class SitePublicationController extends Controller
 
         DB::transaction(function () use ($site, $publication, $input): void {
             $current = $this->lockCurrent($site, (int) $input['version']);
-            $this->makeLive($current, $publication->id);
+            $current->makeLive($publication->id);
         }, 3);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Publication restored.']);
@@ -204,7 +204,7 @@ class SitePublicationController extends Controller
             $publication = $current->publications()->create([
                 'snapshot' => SiteSnapshot::replaceSettings($current, $live->snapshot),
             ]);
-            $this->makeLive($current, $publication->id);
+            $current->makeLive($publication->id);
         }, 3);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Site settings published.']);
@@ -220,12 +220,5 @@ class SitePublicationController extends Controller
         }
 
         return $current;
-    }
-
-    private function makeLive(Site $site, ?int $publicationId): void
-    {
-        $site->live_publication_id = $publicationId;
-        $site->publication_version++;
-        $site->save();
     }
 }

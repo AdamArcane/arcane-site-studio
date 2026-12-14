@@ -130,21 +130,21 @@ it('restores earlier snapshots without modifying drafts and takes public pages a
     $this->get($this->publicRoot.'/_media/'.$private->id)->assertNotFound();
 
     $newHome = addPublishedPage($this->site, 'A second homepage', 'new-home');
-    $this->delete(publishingDashboardUrl('pages.destroy', [$this->site, $this->home]))->assertRedirect();
     $this->post(publishingDashboardUrl('publications.store', $this->site), publicationInput($this->site, $newHome))->assertRedirect();
+    $this->delete(publishingDashboardUrl('pages.destroy', [$this->site, $this->home]))->assertRedirect();
     $this->get($this->publicRoot.'/')->assertSee('A second homepage');
     $this->get($imgUrl)->assertNotFound();
 
-    $this->post(publishingDashboardUrl('publications.restore', [$this->site, $original]), ['version' => 1])
-        ->assertSessionHasErrors('version');
     $this->post(publishingDashboardUrl('publications.restore', [$this->site, $original]), ['version' => 2])
+        ->assertSessionHasErrors('version');
+    $this->post(publishingDashboardUrl('publications.restore', [$this->site, $original]), ['version' => 3])
         ->assertRedirect(publishingDashboardUrl('publications.index', $this->site));
     $this->get($this->publicRoot.'/')->assertSee('Our original studio');
     $this->get($imgUrl)->assertOk();
     expect($this->site->pages()->sole()->id)->toBe($newHome->id)
-        ->and($this->site->publications()->count())->toBe(2);
+        ->and($this->site->publications()->count())->toBe(3);
 
-    $this->delete(publishingDashboardUrl('publications.destroy', $this->site), ['version' => 3])->assertRedirect();
+    $this->delete(publishingDashboardUrl('publications.destroy', $this->site), ['version' => 4])->assertRedirect();
     $this->get($this->publicRoot.'/')->assertNotFound();
     $this->get($imgUrl)->assertNotFound();
     $this->get(publishingDashboardUrl('site-theme.edit', $this->site))->assertInertia(fn (Assert $view) => $view

@@ -46,7 +46,7 @@ class SiteProposalController extends Controller
         ]);
 
         $proposal = DB::transaction(function () use ($site, $input): SiteProposal {
-            $current = Site::query()->lockForUpdate()->findOrFail($site->getKey());
+            $current = Site::query()->lockForUpdate()->findOrFail($site->id);
 
             $existing = $site->proposals()->where('idempotency_key', $input['request_key'])->first();
             if ($existing !== null) {
@@ -107,7 +107,7 @@ class SiteProposalController extends Controller
                 'slug' => $page['slug'],
                 'replaces' => $proposal->source_pages[$page['slug']]['title'] ?? null,
                 'saved' => isset($page['saved_page_id']),
-                'savedPageId' => $savedPages->has($page['saved_page_id'] ?? 0) ? $page['saved_page_id'] : null,
+                'savedPageId' => isset($page['saved_page_id']) && $savedPages->has($page['saved_page_id']) ? $page['saved_page_id'] : null,
             ], $pages),
         ]);
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Site;
 use App\Models\SiteImage;
+use App\SiteDesign\SiteImageSanitizer;
 use App\SiteDesign\SiteImageStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -46,19 +47,21 @@ class SiteImageController extends Controller
         ]);
 
         $file = $request->file('image');
+        $mimeType = (string) $file->getMimeType();
+        $contents = SiteImageSanitizer::sanitize($file->getRealPath(), $mimeType);
         $disk = Storage::disk('site-media');
         $path = null;
 
         try {
-            $image = DB::transaction(function () use ($site, $file, $disk, &$path): SiteImage {
+            $image = DB::transaction(function () use ($site, $file, $mimeType, $contents, $disk, &$path): SiteImage {
                 $current = Site::query()->lockForUpdate()->findOrFail($site->id);
                 $image = $current->images()->create([
                     'name' => mb_substr($file->getClientOriginalName(), 0, 255),
-                    'mime_type' => $file->getMimeType(),
+                    'mime_type' => $mimeType,
                 ]);
                 $path = SiteImageStorage::path($current, $image->id);
 
-                if ($disk->putFileAs(dirname($path), $file, basename($path)) === false) {
+                if ($disk->put($path, $contents) === false) {
                     throw new RuntimeException('The image could not be stored.');
                 }
 

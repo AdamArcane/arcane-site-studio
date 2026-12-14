@@ -29,7 +29,7 @@ beforeEach(function () {
 
 function uploadSitePhoto(): void
 {
-    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMBAAZbF+sAAAAASUVORK5CYII=');
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQImWNgYGAAAAAEAAGjChXjAAAAAElFTkSuQmCC');
     test()->post(route('site-media.store', test()->site), [
         'image' => UploadedFile::fake()->createWithContent('studio.png', $png),
     ])->assertRedirect(route('site-media.index', test()->site));
@@ -112,7 +112,7 @@ it('returns an immediately usable private image for uploads from the asset picke
         'image' => UploadedFile::fake()->createWithContent('image.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
     ])->assertUnprocessable()->assertJsonValidationErrors('image');
 
-    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMBAAZbF+sAAAAASUVORK5CYII=');
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQImWNgYGAAAAAEAAGjChXjAAAAAElFTkSuQmCC');
     $response = $this->postJson($upload, [
         'image' => UploadedFile::fake()->createWithContent('new-logo.png', $png),
     ])->assertCreated();

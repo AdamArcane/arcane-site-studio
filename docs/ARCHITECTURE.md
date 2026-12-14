@@ -37,6 +37,8 @@ The authenticated site layout uses the authorized site summary to display websit
 - The website sidebar reads publication status from the authorized route-bound site and derives its public link from the publishing host configuration. Publish, unpublish, and restore invalidate prefetched sidebar destinations for that site.
 - Public images are authorized by the active snapshot's manifest and streamed from the private disk. Reference IDs resolve to the original immutable uploads. Public page and image responses use `no-store` so follow-up requests reflect unpublish and rollback. Unpublish clears the live pointer. Rollback moves it to a saved publication.
 
+- Deleting a page also removes it from the live snapshot in the same transaction, as a new publication, so rollback can still restore it. The live homepage cannot be deleted until another homepage is published or the website is unpublished.
+
 - The publication fingerprint includes search metadata. The customer HTML head uses the active snapshot for the title and description and generates the canonical URL from the configured customer host and snapshot homepage. Earlier snapshots use their saved page and site names if they lack search metadata.
 
 - Public contact submissions resolve against the named contact section in the active snapshot. An origin check, request rate limit, and honeypot guard the stateless JSON route. The submission is stored under the owning site while holding the publication lock. Owners read messages through a separate authenticated inbox.

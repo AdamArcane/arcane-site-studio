@@ -49,7 +49,7 @@ export default function PasskeyItem({ passkey }: Props) {
                 </div>
                 <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium wrap-anywhere tracking-tight">
+                        <p className="font-medium tracking-tight wrap-anywhere">
                             {passkey.name}
                         </p>
                         {passkey.authenticator && (
