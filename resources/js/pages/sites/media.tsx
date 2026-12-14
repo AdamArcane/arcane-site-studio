@@ -1,13 +1,20 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { Archive, ImagePlus, Images, Upload } from 'lucide-react';
+import { Archive, ImagePlus, Images, Trash2, Upload } from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
+import { confirmVisit } from '@/components/confirm-visit';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { siteToolLayout } from '@/layouts/app/site-tool-layout';
-import { index, show as showImage, store, update } from '@/routes/site-media';
+import {
+    destroy,
+    index,
+    show as showImage,
+    store,
+    update,
+} from '@/routes/site-media';
 
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
@@ -128,27 +135,47 @@ export default function Media({ site, archived, images }: Props) {
                                     <p className="min-w-0 text-sm font-medium wrap-anywhere">
                                         {image.name}
                                     </p>
-                                    <Form {...update.form(params)}>
-                                        {({ processing }) => (
-                                            <>
-                                                <input
-                                                    type="hidden"
-                                                    name="archived"
-                                                    value={archived ? '0' : '1'}
-                                                />
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    disabled={processing}
-                                                    aria-label={`${archived ? 'Restore' : 'Archive'} ${image.name}`}
-                                                >
-                                                    {archived
-                                                        ? 'Restore'
-                                                        : 'Archive'}
-                                                </Button>
-                                            </>
-                                        )}
-                                    </Form>
+                                    <div className="flex gap-2">
+                                        <Form {...update.form(params)}>
+                                            {({ processing }) => (
+                                                <>
+                                                    <input
+                                                        type="hidden"
+                                                        name="archived"
+                                                        value={
+                                                            archived ? '0' : '1'
+                                                        }
+                                                    />
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        disabled={processing}
+                                                        aria-label={`${archived ? 'Restore' : 'Archive'} ${image.name}`}
+                                                    >
+                                                        {archived
+                                                            ? 'Restore'
+                                                            : 'Archive'}
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </Form>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="text-destructive hover:text-destructive"
+                                            aria-label={`Delete ${image.name}`}
+                                            onClick={() =>
+                                                confirmVisit(
+                                                    `Permanently delete ${image.name}? This cannot be undone.`,
+                                                    destroy(params),
+                                                )
+                                            }
+                                        >
+                                            <Trash2 aria-hidden="true" />
+                                            Delete
+                                        </Button>
+                                    </div>
                                 </div>
                             </li>
                         );

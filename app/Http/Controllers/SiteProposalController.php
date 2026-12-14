@@ -223,7 +223,7 @@ class SiteProposalController extends Controller
                 $current->update(['status' => SiteProposal::APPLIED]);
             }, 3);
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['version' => 'A proposed page slug is now in use. Generate a new proposal before applying changes.']);
+            throw ValidationException::withMessages(['version' => 'A proposed page URL is in use, possibly by an archived page. Restore and rename it, or delete it, then try again.']);
         }
 
         return to_route('proposals.show', [$site, $proposal]);

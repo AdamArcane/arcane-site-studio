@@ -1,6 +1,6 @@
 # Terms of Service
 
-Effective [effective date]
+Effective December 14, 2026
 
 These terms are an agreement between you and Arcane Technology Solutions, LLC (“Arcane Tech”, “we”, “us”), a Connecticut limited liability company. They cover Arcane Sites, our hosted service for building and publishing websites. By creating an account or using the service, you agree to them. If you use the service for a business or organization, you confirm that you may agree to them on its behalf.
 

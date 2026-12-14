@@ -26,6 +26,9 @@ The authenticated site layout uses the authorized site summary to display websit
 - Image bytes live on the private `site-media` disk. An owner-authorized Laravel route serves uploads with their validated image type and private cache headers. Documents refer to image IDs. Draft and proposal saves verify that each image belongs to the website.
 - The media disk can use local storage or a private Cloudflare R2 bucket. R2 uses the S3 adapter with unsupported ACL headers removed on upload; bucket access stays private and Laravel continues to stream authorized images. Changing the driver requires copying existing object keys and verifying them before the switch.
 - Archiving removes images from new selections while keeping references usable in drafts, proposals, and revisions. The website and account deletion flows remove media from the corresponding storage directory.
+- An owner can permanently delete an image once no page (archived ones included), header logo, or live publication shows it. An earlier publication that used a deleted image can no longer be restored. A page revision that used one needs a different image before it can be saved.
+- Archiving a page sets `pages.archived_at` through Eloquent soft deletes, so lists, navigation, publishing, and route bindings skip it. It leaves the live website at once, keeps its draft, history, and URL path, and returns unpublished when restored. The live homepage cannot be archived or deleted. Deleting a page uses `forceDelete()` and is permanent.
+- Owners can permanently delete individual contact messages.
 - Header and footer settings and all Puck editors use the shared asset picker. Inline uploads use the existing owner-authorized media endpoint with a JSON response. The returned image joins the editor’s media list immediately, and choosing it writes its ID through the existing form or draft flow.
 
 ## Publication

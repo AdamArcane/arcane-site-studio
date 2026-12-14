@@ -30,6 +30,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('sites/{site}/publishing/{publication}/restore', [SitePublicationController::class, 'restore'])->name('publications.restore');
 
     Route::get('sites/{site}/contact-inbox', [ContactInboxController::class, 'index'])->name('contact-inbox.index');
+    Route::delete('sites/{site}/contact-inbox/{contactSubmission}', [ContactInboxController::class, 'destroy'])->name('contact-inbox.destroy');
 
     Route::get('sites/{site}/header-footer', [SiteChromeController::class, 'edit'])->name('site-chrome.edit');
     Route::put('sites/{site}/header-footer', [SiteChromeController::class, 'update'])->name('site-chrome.update');
@@ -40,10 +41,13 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('sites/{site}/media', [SiteImageController::class, 'store'])->name('site-media.store');
     Route::get('sites/{site}/media/{image}', [SiteImageController::class, 'show'])->name('site-media.show');
     Route::patch('sites/{site}/media/{image}', [SiteImageController::class, 'update'])->name('site-media.update');
+    Route::delete('sites/{site}/media/{image}', [SiteImageController::class, 'destroy'])->name('site-media.destroy');
 
     Route::resource('sites.pages', PageController::class)
-        ->only(['store', 'edit', 'update', 'destroy'])
+        ->only(['store', 'edit', 'update'])
         ->names('pages');
+    Route::delete('sites/{site}/pages/{page}', [PageController::class, 'destroy'])->withTrashed()->name('pages.destroy');
+    Route::put('sites/{site}/pages/{page}/archive', [PageController::class, 'archive'])->withTrashed()->name('pages.archive');
     Route::put('sites/{site}/pages/{page}/draft', [PageController::class, 'saveDraft'])->name('pages.draft');
     Route::post('sites/{site}/pages/{page}/publish', [SitePublicationController::class, 'publishPage'])->name('pages.publish');
     Route::get('sites/{site}/pages/{page}/revisions', [PageController::class, 'revisions'])->name('pages.revisions');

@@ -46,7 +46,7 @@ it('manages websites and pages through the authenticated dashboard', function ()
     expect($site->refresh()->name)->toBe('Studio South')
         ->and($page->refresh()->slug)->toBe('our-story');
 
-    $this->delete(route('pages.destroy', [$site, $page]))->assertRedirect(route('sites.show', $site));
+    $this->from(route('sites.show', $site))->delete(route('pages.destroy', [$site, $page]))->assertRedirect(route('sites.show', $site));
     $this->assertModelMissing($page);
     $this->delete(route('sites.destroy', $site))->assertRedirect(route('dashboard'));
     $this->assertModelMissing($site);

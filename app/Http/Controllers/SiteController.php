@@ -8,6 +8,7 @@ use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use App\SiteDesign\SiteImageStorage;
 use App\SiteGeneration\WebsiteBrief;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -58,14 +59,24 @@ class SiteController extends Controller
         return to_route('sites.show', $site);
     }
 
-    public function show(Site $site): Response
+    public function show(Request $request, Site $site): Response|RedirectResponse
     {
         Gate::authorize('view', $site);
 
         $snapshot = $site->publications()->find($site->live_publication_id)?->snapshot;
         $domain = PublishingHost::domain();
+        $archived = $request->boolean('archived');
+        $pages = $site->pages()->when($archived, fn (Builder $query) => $query->onlyTrashed())
+            ->select(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description'])
+            ->oldest('id')->paginate(24)->withQueryString();
+
+        // Removing the last entry on a later page must not leave an empty screen.
+        if ($pages->isEmpty() && $pages->currentPage() > 1) {
+            return redirect($pages->url($pages->lastPage()));
+        }
 
         return Inertia::render('sites/show', [
+            'archived' => $archived,
             'site' => $site->only('id', 'name'),
             'publication' => [
                 'domain' => $domain,
@@ -76,15 +87,14 @@ class SiteController extends Controller
                     ? $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'draft_version'])
                     : [],
             ],
-            'pages' => $site->pages()->select(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description'])->oldest('id')->paginate(24)
-                ->through(function (Page $page) use ($snapshot): array {
-                    $index = $snapshot === null ? null : SiteSnapshot::pageIndex($snapshot, $page);
+            'pages' => $pages->through(function (Page $page) use ($snapshot): array {
+                $index = $snapshot === null ? null : SiteSnapshot::pageIndex($snapshot, $page);
 
-                    return $page->only('id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description') + [
-                        'live' => $index !== null,
-                        'liveHomepage' => $index !== null && $snapshot['pages'][$index]['slug'] === $snapshot['homepage'],
-                    ];
-                }),
+                return $page->only('id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description') + [
+                    'live' => $index !== null,
+                    'liveHomepage' => $index !== null && $snapshot['pages'][$index]['slug'] === $snapshot['homepage'],
+                ];
+            }),
         ]);
     }
 

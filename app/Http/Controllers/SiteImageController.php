@@ -6,11 +6,13 @@ use App\Models\Site;
 use App\Models\SiteImage;
 use App\SiteDesign\SiteImageSanitizer;
 use App\SiteDesign\SiteImageStorage;
+use App\SiteDesign\SiteImageUsage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -21,7 +23,7 @@ use Throwable;
 
 class SiteImageController extends Controller
 {
-    public function index(Request $request, Site $site): Response
+    public function index(Request $request, Site $site): Response|RedirectResponse
     {
         Gate::authorize('view', $site);
 
@@ -32,10 +34,15 @@ class SiteImageController extends Controller
             fn ($query) => $query->whereNull('archived_at'),
         );
 
+        $page = $images->latest('id')->paginate(24, ['id', 'name'])->withQueryString();
+        if ($page->isEmpty() && $page->currentPage() > 1) {
+            return redirect($page->url($page->lastPage()));
+        }
+
         return Inertia::render('sites/media', [
             'site' => $site->only('id', 'name'),
             'archived' => $archived,
-            'images' => $images->latest('id')->paginate(24, ['id', 'name'])->withQueryString(),
+            'images' => $page,
         ]);
     }
 
@@ -117,5 +124,35 @@ class SiteImageController extends Controller
         $image->save();
 
         return to_route('site-media.index', ['site' => $site, 'archived' => $input['archived'] ? null : 1]);
+    }
+
+    public function destroy(Site $site, SiteImage $image): RedirectResponse
+    {
+        Gate::authorize('update', $site);
+
+        $path = DB::transaction(function () use ($site, $image): string {
+            $current = Site::query()->lockForUpdate()->findOrFail($site->id);
+            $uses = SiteImageUsage::of($current, $image->id);
+            if ($uses !== []) {
+                throw ValidationException::withMessages(['image' => 'Still used by '.implode(', ', $uses).'. Remove it there first.']);
+            }
+
+            $image->delete();
+
+            return SiteImageStorage::path($current, $image->id);
+        }, 3);
+
+        try {
+            $deleted = Storage::disk('site-media')->delete($path);
+        } catch (Throwable) {
+            $deleted = false;
+        }
+        if (! $deleted) {
+            Log::warning('Site image cleanup failed.', ['site_id' => $site->id, 'image_id' => $image->id]);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Image deleted.']);
+
+        return back(fallback: route('site-media.index', $site));
     }
 }

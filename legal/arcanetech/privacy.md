@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective [effective date]
+Effective December 14, 2026
 
 This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, “we”, “us”) handles personal information in Arcane Sites, our hosted service for building and publishing websites. It covers the Arcane Sites app and the websites published through it.
 
@@ -57,7 +57,7 @@ Copies may remain for a limited time in backups and server logs, and we may keep
 
 ## Your choices and rights
 
-You can view and change your account details, and delete your account, in account settings. Deleting a website removes its contact messages and images. To delete a single message or image, or to ask for a copy, correction, or deletion of your personal information, write to us. Depending on where you live, you may have other rights, including to object to some uses or to complain to a regulator. We may need to confirm your identity first, and we will not treat you worse for asking.
+You can view and change your account details, and delete your account, in account settings. You can delete individual contact messages, images, and pages. An image has to be removed from your pages and live website first. To ask for a copy, correction, or deletion of your personal information, write to us. Depending on where you live, you may have other rights, including to object to some uses or to complain to a regulator. We may need to confirm your identity first, and we will not treat you worse for asking.
 
 ## Security
 

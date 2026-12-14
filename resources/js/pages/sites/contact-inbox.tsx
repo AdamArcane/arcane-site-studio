@@ -1,7 +1,10 @@
 import { Head } from '@inertiajs/react';
-import { ChevronDown, Inbox, Mail } from 'lucide-react';
+import { ChevronDown, Inbox, Mail, Trash2 } from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
+import { confirmVisit } from '@/components/confirm-visit';
+import { Button } from '@/components/ui/button';
+import { destroy } from '@/routes/contact-inbox';
 
 import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
@@ -65,6 +68,25 @@ export default function ContactInbox({ site, submissions }: Props) {
                                 <p className="mt-4 whitespace-pre-wrap">
                                     {item.message}
                                 </p>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-4 text-destructive hover:text-destructive"
+                                    aria-label={`Delete message from ${item.name}`}
+                                    onClick={() =>
+                                        confirmVisit(
+                                            `Permanently delete the message from ${item.name}?`,
+                                            destroy({
+                                                site: site.id,
+                                                contactSubmission: item.id,
+                                            }),
+                                        )
+                                    }
+                                >
+                                    <Trash2 aria-hidden="true" />
+                                    Delete
+                                </Button>
                             </details>
                         </li>
                     ))}

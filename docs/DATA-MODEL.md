@@ -33,6 +33,8 @@ Text blocks can store a formatted body in the optional `bodyHtml` prop with `bod
 
 A site reserves its unique `public_subdomain` on first publish. `live_publication_id` identifies the active snapshot within the site's own publications. A null live pointer takes public routes offline and retains the subdomain reservation and publication history. The owner-side operations update this pointer under a site lock and increment `publication_version`. Site deletion cascades to snapshots.
 
+`pages.archived_at` marks an archived page; its slug stays reserved within the site.
+
 `contact_submissions` belongs to a site and records the publication ID, captured page title and form heading, the visitor's name, email and message, and the received timestamp. Messages remain available in the site inbox after a different publication goes live. Deleting the site cascades to its messages.
 
 `ai_usage_records` holds one row for each AI provider response that reports token usage: the account, website ID, request ID, operation, model, input and output tokens, and the cached and reasoning tokens included in those totals. It holds no prompt or output. Rows outlive the pages and websites they describe. `site_id` has no foreign key, and deleting an account clears `user_id`.

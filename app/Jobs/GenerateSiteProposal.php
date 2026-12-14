@@ -60,7 +60,8 @@ class GenerateSiteProposal implements ShouldQueue
 
                 $needsReview = false;
                 foreach ($pages as $index => $page) {
-                    if (isset($current->source_pages[$page['slug']])) {
+                    if (isset($current->source_pages[$page['slug']])
+                        || $site->pages()->onlyTrashed()->where('slug', $page['slug'])->exists()) {
                         $needsReview = true;
 
                         continue;

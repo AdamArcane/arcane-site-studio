@@ -181,6 +181,11 @@ class SitePublicationController extends Controller
 
         DB::transaction(function () use ($site, $publication, $input): void {
             $current = $this->lockCurrent($site, (int) $input['version']);
+            $images = array_keys($publication->snapshot['images'] ?? []);
+            if ($current->images()->whereKey($images)->count() !== count($images)) {
+                throw ValidationException::withMessages(['publication' => 'That publication uses an image that has been deleted, so it cannot be restored.']);
+            }
+
             $current->makeLive($publication->id);
         }, 3);
 

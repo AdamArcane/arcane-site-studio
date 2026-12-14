@@ -1,5 +1,7 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
 import {
+    Archive,
+    ArchiveRestore,
     ChevronDown,
     Eye,
     FileText,
@@ -7,8 +9,10 @@ import {
     Pencil,
     Rocket,
     Sparkles,
+    Trash2,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Pagination } from '@/builder/pagination';
 import { PublishPageDialog } from '@/builder/publish-page-dialog';
@@ -18,6 +22,7 @@ import type {
 } from '@/builder/publish-page-dialog';
 import type { Paginated, SavedPage, SiteSummary } from '@/builder/types';
 import { AddPageDialog } from '@/components/add-page-dialog';
+import { confirmVisit } from '@/components/confirm-visit';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,13 +34,14 @@ import {
 } from '@/components/ui/tooltip';
 import { WorkspacePage } from '@/components/workspace-page';
 import { dashboard } from '@/routes';
+import { show } from '@/routes/sites';
 import * as pages from '@/routes/pages';
 import { index as proposalsIndex } from '@/routes/proposals';
-import { index as publicationsIndex } from '@/routes/publications';
 import './show.css';
 
 type Props = {
     site: SiteSummary;
+    archived: boolean;
     pages: Paginated<
         SavedPage & {
             seo_title: string | null;
@@ -50,7 +56,42 @@ type Props = {
     >;
 };
 
-export default function Site({ site, pages: pageList, publication }: Props) {
+function IconAction({
+    label,
+    destructive = false,
+    onClick,
+    children,
+}: {
+    label: string;
+    destructive?: boolean;
+    onClick: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className={`size-11 ${destructive ? 'text-destructive hover:text-destructive' : ''}`}
+                    aria-label={label}
+                    onClick={onClick}
+                >
+                    {children}
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+    );
+}
+
+export default function Site({
+    site,
+    archived,
+    pages: pageList,
+    publication,
+}: Props) {
     const [publishTarget, setPublishTarget] = useState<SavedPage>();
     const [publishOpen, setPublishOpen] = useState(false);
     const [publishing, setPublishing] = useState(false);
@@ -96,20 +137,47 @@ export default function Site({ site, pages: pageList, publication }: Props) {
                         Pages
                     </h1>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                    <AddPageDialog key={site.id} siteId={site.id} />
-                    <Button asChild variant="outline">
-                        <Link href={proposalsIndex(site.id)}>
-                            <Sparkles aria-hidden="true" />
-                            Generate pages with AI
-                        </Link>
-                    </Button>
-                </div>
+                {!archived && (
+                    <div className="flex flex-wrap gap-2">
+                        <AddPageDialog key={site.id} siteId={site.id} />
+                        <Button asChild variant="outline">
+                            <Link href={proposalsIndex(site.id)}>
+                                <Sparkles aria-hidden="true" />
+                                Generate pages with AI
+                            </Link>
+                        </Button>
+                    </div>
+                )}
             </header>
+            <nav
+                aria-label="Page filters"
+                className="inline-flex w-fit gap-1 rounded-lg border bg-card p-1"
+            >
+                <Button asChild variant={archived ? 'ghost' : 'default'}>
+                    <Link
+                        href={show(site.id)}
+                        aria-current={archived ? undefined : 'page'}
+                    >
+                        <FileText aria-hidden="true" />
+                        Current
+                    </Link>
+                </Button>
+                <Button asChild variant={archived ? 'default' : 'ghost'}>
+                    <Link
+                        href={show(site.id, { query: { archived: 1 } })}
+                        aria-current={archived ? 'page' : undefined}
+                    >
+                        <Archive aria-hidden="true" />
+                        Archived
+                    </Link>
+                </Button>
+            </nav>
             <section className="space-y-4" aria-label="Website pages">
                 {pageList.data.length === 0 && (
                     <p className="text-sm text-muted-foreground">
-                        This website has no pages yet.
+                        {archived
+                            ? 'No archived pages.'
+                            : 'This website has no pages yet.'}
                     </p>
                 )}
                 <ul className="space-y-3">
@@ -143,266 +211,301 @@ export default function Site({ site, pages: pageList, publication }: Props) {
                                         role="group"
                                         aria-label={`${page.title} actions`}
                                     >
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    asChild
-                                                    variant="outline"
-                                                    size="icon"
-                                                    className="size-11"
-                                                >
-                                                    <a
-                                                        href={pages.preview.url(
-                                                            params,
-                                                        )}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        aria-label="Preview draft"
-                                                    >
-                                                        <Eye
-                                                            aria-hidden="true"
-                                                            className="size-[18px]"
-                                                        />
-                                                    </a>
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                Preview draft
-                                            </TooltipContent>
-                                        </Tooltip>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    asChild
-                                                    size="icon"
-                                                    className="size-11"
-                                                >
-                                                    <Link
-                                                        href={pages.edit(
-                                                            params,
-                                                        )}
-                                                        aria-label="Edit page"
-                                                    >
-                                                        <Pencil
-                                                            aria-hidden="true"
-                                                            className="size-[18px]"
-                                                        />
-                                                    </Link>
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                Edit page
-                                            </TooltipContent>
-                                        </Tooltip>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    asChild
-                                                    variant="outline"
-                                                    size="icon"
-                                                    className="size-11"
-                                                >
-                                                    <Link
-                                                        href={pages.revisions(
-                                                            params,
-                                                        )}
-                                                        aria-label="Revision history"
-                                                    >
-                                                        <History
-                                                            aria-hidden="true"
-                                                            className="size-[18px]"
-                                                        />
-                                                    </Link>
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                Revision history
-                                            </TooltipContent>
-                                        </Tooltip>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="icon"
-                                                    className="size-11"
-                                                    aria-label="Publish page"
-                                                    aria-haspopup={
-                                                        publication.domain
-                                                            ? 'dialog'
-                                                            : undefined
-                                                    }
-                                                    onClick={(event) => {
-                                                        if (
-                                                            !publication.domain
-                                                        ) {
-                                                            toast.error(
-                                                                'A hosting domain must be configured to publish.',
-                                                            );
-                                                            return;
-                                                        }
+                                        {!archived && (
+                                            <>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            asChild
+                                                            variant="outline"
+                                                            size="icon"
+                                                            className="size-11"
+                                                        >
+                                                            <a
+                                                                href={pages.preview.url(
+                                                                    params,
+                                                                )}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                aria-label="Preview draft"
+                                                            >
+                                                                <Eye
+                                                                    aria-hidden="true"
+                                                                    className="size-[18px]"
+                                                                />
+                                                            </a>
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        Preview draft
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            asChild
+                                                            size="icon"
+                                                            className="size-11"
+                                                        >
+                                                            <Link
+                                                                href={pages.edit(
+                                                                    params,
+                                                                )}
+                                                                aria-label="Edit page"
+                                                            >
+                                                                <Pencil
+                                                                    aria-hidden="true"
+                                                                    className="size-[18px]"
+                                                                />
+                                                            </Link>
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        Edit page
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            asChild
+                                                            variant="outline"
+                                                            size="icon"
+                                                            className="size-11"
+                                                        >
+                                                            <Link
+                                                                href={pages.revisions(
+                                                                    params,
+                                                                )}
+                                                                aria-label="Revision history"
+                                                            >
+                                                                <History
+                                                                    aria-hidden="true"
+                                                                    className="size-[18px]"
+                                                                />
+                                                            </Link>
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        Revision history
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="icon"
+                                                            className="size-11"
+                                                            aria-label="Publish page"
+                                                            aria-haspopup={
+                                                                publication.domain
+                                                                    ? 'dialog'
+                                                                    : undefined
+                                                            }
+                                                            onClick={(
+                                                                event,
+                                                            ) => {
+                                                                if (
+                                                                    !publication.domain
+                                                                ) {
+                                                                    toast.error(
+                                                                        'A hosting domain must be configured to publish.',
+                                                                    );
+                                                                    return;
+                                                                }
 
-                                                        publishTrigger.current =
-                                                            event.currentTarget;
-                                                        setPublishTarget(page);
-                                                        setPublishError(
-                                                            undefined,
-                                                        );
-                                                        setPublishOpen(true);
-                                                    }}
+                                                                publishTrigger.current =
+                                                                    event.currentTarget;
+                                                                setPublishTarget(
+                                                                    page,
+                                                                );
+                                                                setPublishError(
+                                                                    undefined,
+                                                                );
+                                                                setPublishOpen(
+                                                                    true,
+                                                                );
+                                                            }}
+                                                        >
+                                                            <Rocket
+                                                                aria-hidden="true"
+                                                                className="size-[18px]"
+                                                            />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        Publish page
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                                <IconAction
+                                                    label="Archive page"
+                                                    onClick={() =>
+                                                        confirmVisit(
+                                                            page.live
+                                                                ? `Archive “${page.title}”? It will be removed from your live website right away. You can restore the page later.`
+                                                                : `Archive “${page.title}”? You can restore it later.`,
+                                                            pages.archive(
+                                                                params,
+                                                            ),
+                                                            {
+                                                                data: {
+                                                                    archived: true,
+                                                                },
+                                                                tag: `site:${site.id}`,
+                                                            },
+                                                        )
+                                                    }
                                                 >
-                                                    <Rocket
+                                                    <Archive
                                                         aria-hidden="true"
                                                         className="size-[18px]"
                                                     />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                Publish page
-                                            </TooltipContent>
-                                        </Tooltip>
-                                    </div>
-                                </div>
-                                <details className="website-page-settings border-t px-4 py-2 text-sm sm:px-5">
-                                    <summary className="flex w-fit cursor-pointer items-center gap-2 rounded-sm py-1 font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                                        <ChevronDown
-                                            size={15}
-                                            aria-hidden="true"
-                                        />
-                                        Page settings
-                                    </summary>
-                                    <Form
-                                        {...pages.update.form(params)}
-                                        errorBag={`page-${page.id}`}
-                                        className="my-4 grid max-w-sm gap-2"
-                                    >
-                                        {({ errors, processing }) => (
-                                            <>
-                                                <Label
-                                                    htmlFor={`title-${page.id}`}
-                                                >
-                                                    Title
-                                                </Label>
-                                                <Input
-                                                    id={`title-${page.id}`}
-                                                    name="title"
-                                                    defaultValue={page.title}
-                                                    required
-                                                    maxLength={120}
-                                                />
-                                                <InputError
-                                                    message={errors.title}
-                                                />
-                                                <Label
-                                                    htmlFor={`slug-${page.id}`}
-                                                >
-                                                    Page URL path
-                                                </Label>
-                                                <Input
-                                                    id={`slug-${page.id}`}
-                                                    name="slug"
-                                                    defaultValue={page.slug}
-                                                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                                                    required
-                                                    maxLength={120}
-                                                />
-                                                <InputError
-                                                    message={errors.slug}
-                                                />
-                                                <Label
-                                                    htmlFor={`seo-title-${page.id}`}
-                                                >
-                                                    Search title
-                                                </Label>
-                                                <Input
-                                                    id={`seo-title-${page.id}`}
-                                                    name="seo_title"
-                                                    defaultValue={
-                                                        page.seo_title ?? ''
-                                                    }
-                                                    placeholder={`${page.title} · ${site.name}`}
-                                                    maxLength={120}
-                                                />
-                                                <InputError
-                                                    message={errors.seo_title}
-                                                />
-                                                <Label
-                                                    htmlFor={`seo-description-${page.id}`}
-                                                >
-                                                    Search description
-                                                </Label>
-                                                <textarea
-                                                    id={`seo-description-${page.id}`}
-                                                    name="seo_description"
-                                                    defaultValue={
-                                                        page.seo_description ??
-                                                        ''
-                                                    }
-                                                    maxLength={320}
-                                                    rows={3}
-                                                    className="rounded-md border bg-background p-2"
-                                                />
-                                                <InputError
-                                                    message={
-                                                        errors.seo_description
-                                                    }
-                                                />
-                                                <Button
-                                                    className="w-fit"
-                                                    variant="outline"
-                                                    disabled={processing}
-                                                >
-                                                    Save page settings
-                                                </Button>
+                                                </IconAction>
                                             </>
                                         )}
-                                    </Form>
-                                    {page.liveHomepage ? (
-                                        <p className="mb-2 max-w-sm text-muted-foreground">
-                                            This is your live homepage. To
-                                            delete it, first publish all saved
-                                            pages with another homepage, or
-                                            unpublish the website, in{' '}
-                                            <Link
-                                                className="underline underline-offset-4"
-                                                href={publicationsIndex(
-                                                    site.id,
-                                                )}
+                                        {archived && (
+                                            <IconAction
+                                                label="Restore page"
+                                                onClick={() =>
+                                                    confirmVisit(
+                                                        `Restore “${page.title}”? It will not be published until you publish it.`,
+                                                        pages.archive(params),
+                                                        {
+                                                            data: {
+                                                                archived: false,
+                                                            },
+                                                            tag: `site:${site.id}`,
+                                                        },
+                                                    )
+                                                }
                                             >
-                                                Publishing
-                                            </Link>
-                                            .
-                                        </p>
-                                    ) : (
-                                        <Form
-                                            {...pages.destroy.form(params)}
-                                            errorBag={`delete-page-${page.id}`}
-                                            invalidateCacheTags={`site:${site.id}`}
-                                            onBefore={() =>
-                                                window.confirm(
+                                                <ArchiveRestore
+                                                    aria-hidden="true"
+                                                    className="size-[18px]"
+                                                />
+                                            </IconAction>
+                                        )}
+                                        <IconAction
+                                            label="Delete page"
+                                            destructive
+                                            onClick={() =>
+                                                confirmVisit(
                                                     page.live
                                                         ? `Delete “${page.title}”? It will be removed from your live website right away, and its draft will be permanently deleted.`
                                                         : `Permanently delete “${page.title}” and its draft?`,
+                                                    pages.destroy(params),
+                                                    { tag: `site:${site.id}` },
                                                 )
                                             }
                                         >
+                                            <Trash2
+                                                aria-hidden="true"
+                                                className="size-[18px]"
+                                            />
+                                        </IconAction>
+                                    </div>
+                                </div>
+                                {!archived && (
+                                    <details className="website-page-settings border-t px-4 py-2 text-sm sm:px-5">
+                                        <summary className="flex w-fit cursor-pointer items-center gap-2 rounded-sm py-1 font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                                            <ChevronDown
+                                                size={15}
+                                                aria-hidden="true"
+                                            />
+                                            Page settings
+                                        </summary>
+                                        <Form
+                                            {...pages.update.form(params)}
+                                            errorBag={`page-${page.id}`}
+                                            className="my-4 grid max-w-sm gap-2"
+                                        >
                                             {({ errors, processing }) => (
                                                 <>
+                                                    <Label
+                                                        htmlFor={`title-${page.id}`}
+                                                    >
+                                                        Title
+                                                    </Label>
+                                                    <Input
+                                                        id={`title-${page.id}`}
+                                                        name="title"
+                                                        defaultValue={
+                                                            page.title
+                                                        }
+                                                        required
+                                                        maxLength={120}
+                                                    />
+                                                    <InputError
+                                                        message={errors.title}
+                                                    />
+                                                    <Label
+                                                        htmlFor={`slug-${page.id}`}
+                                                    >
+                                                        Page URL path
+                                                    </Label>
+                                                    <Input
+                                                        id={`slug-${page.id}`}
+                                                        name="slug"
+                                                        defaultValue={page.slug}
+                                                        pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                                                        required
+                                                        maxLength={120}
+                                                    />
+                                                    <InputError
+                                                        message={errors.slug}
+                                                    />
+                                                    <Label
+                                                        htmlFor={`seo-title-${page.id}`}
+                                                    >
+                                                        Search title
+                                                    </Label>
+                                                    <Input
+                                                        id={`seo-title-${page.id}`}
+                                                        name="seo_title"
+                                                        defaultValue={
+                                                            page.seo_title ?? ''
+                                                        }
+                                                        placeholder={`${page.title} · ${site.name}`}
+                                                        maxLength={120}
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            errors.seo_title
+                                                        }
+                                                    />
+                                                    <Label
+                                                        htmlFor={`seo-description-${page.id}`}
+                                                    >
+                                                        Search description
+                                                    </Label>
+                                                    <textarea
+                                                        id={`seo-description-${page.id}`}
+                                                        name="seo_description"
+                                                        defaultValue={
+                                                            page.seo_description ??
+                                                            ''
+                                                        }
+                                                        maxLength={320}
+                                                        rows={3}
+                                                        className="rounded-md border bg-background p-2"
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            errors.seo_description
+                                                        }
+                                                    />
                                                     <Button
-                                                        variant="destructive"
+                                                        className="w-fit"
+                                                        variant="outline"
                                                         disabled={processing}
                                                     >
-                                                        Delete page
+                                                        Save page settings
                                                     </Button>
-                                                    <InputError
-                                                        className="mt-2"
-                                                        message={errors.page}
-                                                    />
                                                 </>
                                             )}
                                         </Form>
-                                    )}
-                                </details>
+                                    </details>
+                                )}
                             </li>
                         );
                     })}

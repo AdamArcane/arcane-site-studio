@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class PageController extends Controller
 {
-    private const PATH_IN_USE = 'This URL path is already in use.';
+    private const PATH_IN_USE = 'This URL path is already in use. Check your archived pages too.';
 
     public function store(Request $request, Site $site): RedirectResponse
     {
@@ -162,33 +162,62 @@ class PageController extends Controller
         ]);
     }
 
+    public function archive(Request $request, Site $site, Page $page): RedirectResponse
+    {
+        Gate::authorize('update', $page);
+        $request->validate(['archived' => ['required', 'boolean']]);
+        $archived = $request->boolean('archived');
+
+        DB::transaction(function () use ($site, $page, $archived): void {
+            $current = Site::query()->lockForUpdate()->findOrFail($site->id);
+            $draft = $current->pages()->withTrashed()->lockForUpdate()->findOrFail($page->id);
+
+            if ($archived) {
+                $this->removeFromLive($current, $draft, 'archive');
+                $draft->delete();
+            } else {
+                $draft->restore();
+            }
+        }, 3);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $archived ? 'Page archived.' : 'Page restored.']);
+
+        return back(fallback: route('sites.show', $site));
+    }
+
     public function destroy(Site $site, Page $page): RedirectResponse
     {
         Gate::authorize('delete', $page);
 
         DB::transaction(function () use ($site, $page): void {
             $current = Site::query()->lockForUpdate()->findOrFail($site->id);
-            $draft = $current->pages()->lockForUpdate()->findOrFail($page->id);
-            $snapshot = $current->publications()->find($current->live_publication_id)?->snapshot;
-            $index = $snapshot === null ? null : SiteSnapshot::pageIndex($snapshot, $draft);
-
-            if ($index !== null) {
-                if ($snapshot['pages'][$index]['slug'] === $snapshot['homepage']) {
-                    throw ValidationException::withMessages(['page' => 'This is your live homepage. In Publishing, choose another homepage and publish all saved pages, or unpublish the website. Then delete this page.']);
-                }
-
-                $publication = $current->publications()->create([
-                    'snapshot' => SiteSnapshot::removePage($snapshot, $index),
-                ]);
-                $current->makeLive($publication->id);
-            }
-
-            $draft->delete();
+            $draft = $current->pages()->withTrashed()->lockForUpdate()->findOrFail($page->id);
+            $this->removeFromLive($current, $draft, 'delete');
+            $draft->forceDelete();
         }, 3);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Page deleted.']);
 
-        return to_route('sites.show', $site);
+        return back(fallback: route('sites.show', $site));
+    }
+
+    /** Take a page off the public website. The caller holds a lock on the site. */
+    private function removeFromLive(Site $site, Page $page, string $action): void
+    {
+        $snapshot = $site->publications()->find($site->live_publication_id)?->snapshot;
+        $index = $snapshot === null ? null : SiteSnapshot::pageIndex($snapshot, $page);
+        if ($index === null) {
+            return;
+        }
+
+        if ($snapshot['pages'][$index]['slug'] === $snapshot['homepage']) {
+            throw ValidationException::withMessages(['page' => "This is your live homepage. In Publishing, choose another homepage and publish all saved pages, or unpublish the website. Then {$action} this page."]);
+        }
+
+        $publication = $site->publications()->create([
+            'snapshot' => SiteSnapshot::removePage($snapshot, $index),
+        ]);
+        $site->makeLive($publication->id);
     }
 
     /** @return array<string, mixed> */
