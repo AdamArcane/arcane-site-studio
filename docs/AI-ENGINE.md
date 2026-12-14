@@ -12,6 +12,12 @@ Proposal statuses are queued, generating, ready for review, failed, and applied.
 
 The review screen polls the stored status while the proposal is queued or generating. It shows an indeterminate spinner and rotates playful messages during generation. Owners can leave and reopen the proposal while the worker runs.
 
+## Usage records
+
+`OpenAiProposals` saves the token usage the provider reports before it checks the response, so incomplete responses and proposals that fail validation are counted. The queued job supplies the account, website, and request ID through scoped hidden context. A response without usage, including a timeout or connection failure, leaves no record even if the provider billed for it, so compare totals with the provider's bill. A failure to save a record is reported and does not fail the proposal.
+
+Recording works on self-hosted installations without configuration. No limit reads these records yet.
+
 ## Proposal and apply
 
 The model proposes two to five pages, including Home, with up to six initial sections per page. It is instructed to develop useful, distinct page copy without inventing business-specific claims and can use Hero, Text, Services, FAQ, Contact form, and Call to action blocks. Calls to action can link to proposed pages. The server converts generated service and FAQ items to the existing block format, assigns section IDs, and validates slug uniqueness, section limits, and page data using the same Puck validator as normal draft saves. Validated new pages become private drafts and can be edited from Pages. Generated versions of existing pages remain available for review in Puck.

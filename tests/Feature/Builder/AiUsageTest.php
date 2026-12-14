@@ -1,0 +1,131 @@
+<?php
+
+use App\Jobs\GeneratePageEdit;
+use App\Jobs\GenerateSiteProposal;
+use App\Models\AiUsageRecord;
+use App\Models\User;
+use App\SiteGeneration\PageEditGenerator;
+use App\SiteGeneration\SiteGenerator;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    config(['services.openai.key' => 'fake-test-key']);
+    Bus::fake([GeneratePageEdit::class, GenerateSiteProposal::class]);
+    Http::preventStrayRequests();
+
+    $this->owner = User::factory()->create();
+    $this->actingAs($this->owner)->post(route('sites.store'), ['name' => 'Studio North']);
+    $this->site = $this->owner->sites()->sole();
+    $this->draft = $this->site->pages()->sole();
+});
+
+/** @param array<string, mixed> $output */
+function fakeProviderResponse(array $output, string $status = 'completed', int $code = 200): void
+{
+    Http::fake(['https://api.openai.com/v1/responses' => Http::response([
+        'status' => $status,
+        'model' => 'test-model-2026',
+        'usage' => [
+            'input_tokens' => 1200,
+            'input_tokens_details' => ['cached_tokens' => 200],
+            'output_tokens' => 800,
+            'output_tokens_details' => ['reasoning_tokens' => 300],
+            'total_tokens' => 2000,
+        ],
+        'output' => [['type' => 'message', 'content' => [[
+            'type' => 'output_text',
+            'text' => json_encode($output, JSON_THROW_ON_ERROR),
+        ]]]],
+    ], $code)]);
+}
+
+function requestPageEdit(string $key): void
+{
+    test()->post(route('page-edits.store', [test()->site, test()->draft]), [
+        'instruction' => 'Shorten the headline.', 'version' => 1, 'request_key' => $key,
+    ])->assertRedirect();
+}
+
+function runLatestPageEdit(): void
+{
+    $proposal = test()->draft->editProposals()->latest('id')->firstOrFail();
+    (new GeneratePageEdit($proposal->id))->handle(app(PageEditGenerator::class));
+}
+
+it('records one call against the account, website and request', function () {
+    $key = (string) Str::uuid();
+    requestPageEdit($key);
+    requestPageEdit($key);
+    fakeProviderResponse(['sections' => [], 'field_edits' => []]);
+    runLatestPageEdit();
+    runLatestPageEdit();
+
+    expect(AiUsageRecord::query()->sole()->only([
+        'user_id', 'site_id', 'request_key', 'operation', 'model',
+        'input_tokens', 'cached_input_tokens', 'output_tokens', 'reasoning_tokens',
+    ]))->toBe([
+        'user_id' => $this->owner->id,
+        'site_id' => $this->site->id,
+        'request_key' => $key,
+        'operation' => 'arcane_page_edit',
+        'model' => 'test-model-2026',
+        'input_tokens' => 1200,
+        'cached_input_tokens' => 200,
+        'output_tokens' => 800,
+        'reasoning_tokens' => 300,
+    ]);
+});
+
+it('records website generation', function () {
+    $this->site->update(['website_brief' => 'Studio North offers ceramics workshops.']);
+    $key = (string) Str::uuid();
+    $this->post(route('proposals.store', $this->site), ['pages' => ['Workshops'], 'request_key' => $key])
+        ->assertRedirect();
+    fakeProviderResponse(['pages' => []]);
+    (new GenerateSiteProposal($this->site->proposals()->sole()->id))->handle(app(SiteGenerator::class));
+
+    $record = AiUsageRecord::query()->sole();
+    expect($record->operation)->toBe('arcane_site_proposal')
+        ->and($record->user_id)->toBe($this->owner->id)
+        ->and($record->site_id)->toBe($this->site->id)
+        ->and($record->request_key)->toBe($key);
+});
+
+it('records billed calls whose output is unusable', function (array $output, string $status) {
+    requestPageEdit((string) Str::uuid());
+    fakeProviderResponse($output, $status);
+    runLatestPageEdit();
+
+    expect($this->draft->editProposals()->sole()->status)->toBe('failed')
+        ->and(AiUsageRecord::query()->sole()->output_tokens)->toBe(800);
+})->with([
+    'incomplete response' => [[], 'incomplete'],
+    'proposal that fails validation' => [['sections' => 'none'], 'completed'],
+]);
+
+it('records nothing when the provider reports no usage', function () {
+    requestPageEdit((string) Str::uuid());
+    Http::fake(['https://api.openai.com/v1/responses' => Http::response(['error' => []], 500)]);
+    runLatestPageEdit();
+
+    expect($this->draft->editProposals()->sole()->status)->toBe('failed')
+        ->and(AiUsageRecord::query()->count())->toBe(0);
+});
+
+it('keeps usage after the website and account are deleted', function () {
+    requestPageEdit((string) Str::uuid());
+    fakeProviderResponse(['sections' => [], 'field_edits' => []]);
+    runLatestPageEdit();
+    $siteId = $this->site->id;
+
+    $this->site->delete();
+    expect(AiUsageRecord::query()->sole()->site_id)->toBe($siteId);
+
+    $this->owner->delete();
+    expect(AiUsageRecord::query()->sole()->user_id)->toBeNull();
+});

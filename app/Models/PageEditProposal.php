@@ -4,9 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
+ * @property int $page_id
+ * @property string $request_key
+ * @property Page $page
  * @property string $instruction
  * @property string $status
  * @property int $source_version
@@ -26,6 +30,12 @@ class PageEditProposal extends Model
     public const FAILED = 'failed';
 
     public const APPLIED = 'applied';
+
+    /** @return BelongsTo<Page, $this> */
+    public function page(): BelongsTo
+    {
+        return $this->belongsTo(Page::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

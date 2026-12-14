@@ -35,4 +35,6 @@ A site reserves its unique `public_subdomain` on first publish. `live_publicatio
 
 `contact_submissions` belongs to a site and records the publication ID, captured page title and form heading, the visitor's name, email and message, and the received timestamp. Messages remain available in the site inbox after a different publication goes live. Deleting the site cascades to its messages.
 
-Future migrations can introduce custom domains and AI usage tracking when the corresponding workflows need them.
+`ai_usage_records` holds one row for each AI provider response that reports token usage: the account, website ID, request ID, operation, model, input and output tokens, and the cached and reasoning tokens included in those totals. It holds no prompt or output. Rows outlive the pages and websites they describe. `site_id` has no foreign key, and deleting an account clears `user_id`.
+
+Future migrations can introduce custom domains and AI allowances when the corresponding workflows need them.

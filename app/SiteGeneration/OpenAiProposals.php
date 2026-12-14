@@ -2,6 +2,9 @@
 
 namespace App\SiteGeneration;
 
+use App\Models\AiUsageRecord;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -38,6 +41,9 @@ class OpenAiProposals
                 ]],
             ]);
 
+        // Record first: the provider bills for output that is rejected below.
+        $this->recordUsage($name, $response);
+
         if (! $response->successful() || $response->json('status') !== 'completed') {
             throw new RuntimeException('The generation provider did not complete a proposal.');
         }
@@ -59,6 +65,24 @@ class OpenAiProposals
         }
 
         throw new RuntimeException('The generation provider returned no structured proposal.');
+    }
+
+    private function recordUsage(string $operation, Response $response): void
+    {
+        if (! is_int($response->json('usage.input_tokens'))) {
+            return;
+        }
+
+        // A bookkeeping failure must not discard a proposal that was paid for.
+        rescue(fn () => AiUsageRecord::query()->create([
+            ...Context::getHidden(AiUsageRecord::CONTEXT) ?? [],
+            'operation' => $operation,
+            'model' => (string) ($response->json('model') ?? config('services.openai.site_model')),
+            'input_tokens' => $response->json('usage.input_tokens'),
+            'cached_input_tokens' => (int) $response->json('usage.input_tokens_details.cached_tokens'),
+            'output_tokens' => (int) $response->json('usage.output_tokens'),
+            'reasoning_tokens' => (int) $response->json('usage.output_tokens_details.reasoning_tokens'),
+        ]));
     }
 
     /**

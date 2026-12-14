@@ -9,6 +9,20 @@ The existing Ploi deployment is staging. The dashboard is at `https://studio.arc
 - Verify the dashboard and `/up` over HTTPS. Check the configured application URL, publishing domain, wildcard DNS and TLS, proxy headers, and session cookie scope before testing customer subdomains.
 - The existing Ploi site has since deployed successfully, uses MySQL and private R2 media, and has a supervised queue worker and health URL. Its deployment script stops on errors and restarts the worker, but still runs migrations after the frontend build; correct that ordering.
 
+## AI usage
+
+Each provider response that reports usage adds a row to `ai_usage_records`. Read totals by operation and model with:
+
+```sql
+SELECT operation, model, COUNT(*) AS calls,
+       ROUND(AVG(input_tokens)) AS avg_input, SUM(input_tokens) AS input, SUM(cached_input_tokens) AS cached_input,
+       ROUND(AVG(output_tokens)) AS avg_output, SUM(output_tokens) AS output
+FROM ai_usage_records
+GROUP BY operation, model;
+```
+
+Multiply by the model's current prices to estimate cost, charging cached input at its own rate. After deployment, submit one generation and one page edit on staging and confirm that both add a row.
+
 ## Backup and restore
 
 - Back up the database and private media together (the R2 bucket when configured, otherwise `storage/app/site-media`). Protect backups, retain them outside the application host, and include the application key in separately protected recovery material. Confirm retention and ownership with the operator.

@@ -2,10 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Models\AiUsageRecord;
 use App\Models\PageEditProposal;
 use App\SiteGeneration\PageEditGenerator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -31,7 +33,15 @@ class GeneratePageEdit implements ShouldQueue
         }
 
         try {
-            $document = $generator->generate($proposal->instruction, $proposal->source_document);
+            $site = $proposal->page->site;
+            $document = Context::scope(
+                fn () => $generator->generate($proposal->instruction, $proposal->source_document),
+                hidden: [AiUsageRecord::CONTEXT => [
+                    'user_id' => $site->user_id,
+                    'site_id' => $site->id,
+                    'request_key' => $proposal->request_key,
+                ]],
+            );
             $proposal->update(['document' => $document, 'status' => PageEditProposal::READY]);
         } catch (Throwable $exception) {
             $this->markFailed();

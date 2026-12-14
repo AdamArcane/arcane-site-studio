@@ -2,12 +2,14 @@
 
 namespace App\Jobs;
 
+use App\Models\AiUsageRecord;
 use App\Models\Site;
 use App\Models\SiteProposal;
 use App\SiteGeneration\ProposalPages;
 use App\SiteGeneration\SiteGenerator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -34,7 +36,15 @@ class GenerateSiteProposal implements ShouldQueue
         }
 
         try {
-            $pages = ProposalPages::fromProvider($generator->generate($proposal->site->name, $proposal->brief));
+            $output = Context::scope(
+                fn () => $generator->generate($proposal->site->name, $proposal->brief),
+                hidden: [AiUsageRecord::CONTEXT => [
+                    'user_id' => $proposal->site->user_id,
+                    'site_id' => $proposal->site_id,
+                    'request_key' => $proposal->idempotency_key,
+                ]],
+            );
+            $pages = ProposalPages::fromProvider($output);
             DB::transaction(function () use ($proposal, $pages): void {
                 $site = Site::query()->lockForUpdate()->findOrFail($proposal->site_id);
                 $current = $site->proposals()->whereKey($proposal->id)->lockForUpdate()->firstOrFail();
