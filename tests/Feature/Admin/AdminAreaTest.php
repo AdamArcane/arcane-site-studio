@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AiUsageRecord;
+use App\Models\AppSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -23,7 +24,7 @@ function recordTokens(int $userId, int $siteId, string $createdAt): void
     ])->forceFill(['created_at' => $createdAt])->save();
 }
 
-dataset('admin pages', ['admin.usage', 'admin.accounts', 'admin.websites']);
+dataset('admin pages', ['admin.usage', 'admin.accounts', 'admin.websites', 'admin.settings']);
 
 it('hides the admin area from everyone but admins', function (string $route) {
     $this->get(route($route))->assertRedirect(route('login'));
@@ -98,4 +99,36 @@ it('shows accounts, websites and usage without customer content', function () {
 
     // Admin access does not open other accounts' websites.
     $this->get(route('sites.show', $site))->assertNotFound();
+});
+
+it('lets admins close and reopen registration', function () {
+    $admin = makeAdmin();
+    $this->actingAs($admin);
+
+    $this->get(route('admin.settings'))->assertOk()
+        ->assertInertia(fn (Assert $view) => $view->component('admin/settings')
+            ->where('registrationEnabled', true));
+
+    $this->patch(route('admin.settings.update'), ['registration_enabled' => false])->assertRedirect(route('admin.settings'));
+    expect(AppSetting::current()->registration_enabled)->toBeFalse();
+
+    $this->patch(route('admin.settings.update'), ['registration_enabled' => true])->assertRedirect(route('admin.settings'));
+    expect(AppSetting::current()->registration_enabled)->toBeTrue();
+});
+
+it('keeps registration settings out of non-admin reach', function () {
+    $this->actingAs(User::factory()->withTwoFactor()->create())
+        ->patch(route('admin.settings.update'), ['registration_enabled' => false])
+        ->assertNotFound();
+
+    expect(AppSetting::current()->registration_enabled)->toBeTrue();
+});
+
+it('reads the setting again when the cache store serializes values', function () {
+    config(['cache.default' => 'database']);
+    AppSetting::current()->update(['registration_enabled' => false]);
+
+    $this->get(route('login'))->assertOk();
+    $this->get(route('login'))->assertOk()
+        ->assertInertia(fn (Assert $view) => $view->where('registrationEnabled', false));
 });

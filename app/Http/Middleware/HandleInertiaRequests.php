@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AppSetting;
 use App\Models\Site;
 use App\Publishing\PublishingHost;
 use Illuminate\Http\Request;
@@ -46,6 +47,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'registrationEnabled' => fn (): bool => AppSetting::current()->registration_enabled,
             'sitePublication' => Inertia::always(function () use ($request): ?array {
                 $site = $request->route('site');
                 if (! $site instanceof Site || Gate::denies('view', $site)) {

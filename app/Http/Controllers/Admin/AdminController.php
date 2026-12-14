@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AiUsageRecord;
+use App\Models\AppSetting;
 use App\Models\Site;
 use App\Models\User;
 use App\Publishing\PublishingHost;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -111,5 +113,26 @@ class AdminController extends Controller
     private function search(Request $request): string
     {
         return trim((string) ($request->validate(['search' => ['nullable', 'string', 'max:100']])['search'] ?? ''));
+    }
+
+    public function settings(): Response
+    {
+        return Inertia::render('admin/settings', [
+            'registrationEnabled' => AppSetting::current()->registration_enabled,
+        ]);
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['registration_enabled' => ['required', 'boolean']]);
+
+        AppSetting::current()->update($data);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $data['registration_enabled'] ? 'Registration is open.' : 'Registration is closed.',
+        ]);
+
+        return to_route('admin.settings');
     }
 }

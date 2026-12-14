@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -14,6 +14,21 @@ type Props = {
 };
 
 export default function Register({ passwordRules }: Props) {
+    const { registrationEnabled } = usePage().props;
+
+    if (!registrationEnabled) {
+        return (
+            <>
+                <Head title="Register" />
+                <p className="text-center text-sm text-muted-foreground">
+                    Registration is currently closed.{' '}
+                    <TextLink href={login()}>Log in</TextLink> if you already
+                    have an account.
+                </p>
+            </>
+        );
+    }
+
     return (
         <>
             <Head title="Register" />

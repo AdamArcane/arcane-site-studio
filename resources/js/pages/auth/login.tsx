@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasskeyVerify from '@/components/passkey-verify';
@@ -26,6 +26,8 @@ export default function Login({
     canUsePasskeys,
     passkeyOrigins,
 }: Props) {
+    const { registrationEnabled } = usePage().props;
+
     return (
         <>
             <Head title="Log in" />
@@ -128,13 +130,19 @@ export default function Login({
             </Form>
 
             <p className="mt-6 border-t pt-5 text-center text-sm text-muted-foreground">
-                Don’t have an account?{' '}
-                <TextLink
-                    href={register()}
-                    className="arcane-login-link font-semibold"
-                >
-                    Sign up
-                </TextLink>
+                {registrationEnabled ? (
+                    <>
+                        Don’t have an account?{' '}
+                        <TextLink
+                            href={register()}
+                            className="arcane-login-link font-semibold"
+                        >
+                            Sign up
+                        </TextLink>
+                    </>
+                ) : (
+                    'Registration is currently closed.'
+                )}
             </p>
         </>
     );

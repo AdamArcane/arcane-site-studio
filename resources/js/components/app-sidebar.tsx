@@ -30,6 +30,7 @@ import {
 import { dashboard } from '@/routes';
 import {
     accounts as adminAccounts,
+    settings as adminSettings,
     usage as adminUsage,
     websites as adminWebsites,
 } from '@/routes/admin';
@@ -94,6 +95,7 @@ function AdminNavigation() {
                 { title: 'AI usage', href: adminUsage(), icon: ChartColumn },
                 { title: 'Accounts', href: adminAccounts(), icon: Users },
                 { title: 'All websites', href: adminWebsites(), icon: Globe },
+                { title: 'Settings', href: adminSettings(), icon: Settings },
             ]}
         />
     );

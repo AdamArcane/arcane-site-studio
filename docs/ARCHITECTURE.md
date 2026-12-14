@@ -60,9 +60,11 @@ The authenticated site layout uses the authorized site summary to display websit
 
 ## Administration
 
-`/admin` holds read-only views of accounts, websites, and AI usage for the operator of an installation, hosted or self-hosted. Access is a single `users.is_admin` flag, set only with `php artisan admin:set`. Roles can follow if more than one kind of operator needs access. Guests are sent to sign in, other accounts receive 404, and an admin without confirmed two-factor authentication is sent to Security settings. A passkey alone does not qualify, because password sign-in would still work without a second factor.
+`/admin` holds views of accounts, websites, and AI usage for the operator of an installation, hosted or self-hosted. Access is a single `users.is_admin` flag, set only with `php artisan admin:set`. Roles can follow if more than one kind of operator needs access. Guests are sent to sign in, other accounts receive 404, and an admin without confirmed two-factor authentication is sent to Security settings. A passkey alone does not qualify, because password sign-in would still work without a second factor.
 
 The admin views select account and website metadata and token counts. They do not show drafts, website briefs, or contact messages, and the flag does not change site policies. Keep hosted billing administration separate from these views.
+
+Admins can also open and close new registration from `/admin/settings`. The single-row `app_settings` table holds this and any future site-wide operator toggles. Closing it blocks `CreateNewUser` and hides the sign-up links on the welcome, login, and register pages; existing accounts can still sign in. Registration starts open, so a new installation can create its first account. Both deployment models use the same setting.
 
 ## Deployment models
 

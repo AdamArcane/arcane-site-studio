@@ -27,7 +27,7 @@ npm run build
 php artisan serve
 ```
 
-Open [the app](http://localhost:8000). Register and verify your email. The default local mailer writes verification and password-reset links to `storage/logs/laravel.log`. When using Vite hot reload, run `npm run dev` in a second terminal.
+Open [the app](http://localhost:8000). Register and verify your email. To stop others signing up, an [admin](docs/ARCHITECTURE.md#administration) can close registration under **Settings** in the admin area. The default local mailer writes verification and password-reset links to `storage/logs/laravel.log`. When using Vite hot reload, run `npm run dev` in a second terminal.
 
 After signing in, open or create a site in **Your websites**. The site opens to **Pages** and starts with a Home page. Select **Edit page** to work on Home, or **Add page** to start a blank draft. Enter a title and adjust the suggested URL path if needed. The page editor saves the private draft after a short pause. Wait for **Draft saved** or **Draft changes** before leaving the editor. **Preview draft** on the Pages list opens the saved draft in a separate tab for the signed-in owner.
 

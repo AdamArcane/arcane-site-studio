@@ -6,7 +6,8 @@ import { dashboard, home, login, register } from '@/routes';
 import '@/components/workspace-page.css';
 
 export default function Welcome() {
-    const { auth } = usePage().props;
+    const { auth, registrationEnabled } = usePage().props;
+    const canRegister = auth.user || registrationEnabled;
 
     return (
         <main className="arcane-surface workspace-page flex min-h-dvh flex-col">
@@ -42,8 +43,20 @@ export default function Welcome() {
                         asChild
                         className="h-11 bg-[#fae4da] text-[#59212c] hover:bg-[#fff2e9]"
                     >
-                        <Link href={auth.user ? dashboard() : register()}>
-                            {auth.user ? 'Open dashboard' : 'Create an account'}
+                        <Link
+                            href={
+                                auth.user
+                                    ? dashboard()
+                                    : canRegister
+                                      ? register()
+                                      : login()
+                            }
+                        >
+                            {auth.user
+                                ? 'Open dashboard'
+                                : canRegister
+                                  ? 'Create an account'
+                                  : 'Log in'}
                             <ArrowRight aria-hidden="true" />
                         </Link>
                     </Button>
