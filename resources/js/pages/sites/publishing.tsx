@@ -120,6 +120,7 @@ export default function Publishing({
                 <CustomDomainSection
                     siteId={site.id}
                     customDomain={customDomain}
+                    liveUrl={live && !suspended ? publicUrl : null}
                 />
             )}
 

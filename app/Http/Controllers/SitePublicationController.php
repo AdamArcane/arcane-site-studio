@@ -49,7 +49,7 @@ class SitePublicationController extends Controller
             return null;
         }
         $allowed = $site->customDomainsAllowed();
-        $upgrade = ! $allowed && Billing::selling();
+        $upgrade = Billing::offersUpgrade($site);
         if (! $allowed && ! $upgrade && $domain === null) {
             return null;
         }

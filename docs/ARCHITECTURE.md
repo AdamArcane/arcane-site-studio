@@ -97,6 +97,8 @@ A website keeps Plus while Stripe retries a failed renewal (`past_due`) and unti
 
 Before starting a checkout the application asks Stripe for an existing subscription and expires older open checkouts for that website, so one website is not sold twice. Deleting a website or account cancels its subscriptions at once, without proration, and does not proceed if Stripe cannot confirm. Suspending a website or account does not cancel anything: the operator decides and acts in Stripe.
 
+`Billing::offersUpgrade()` decides whether to suggest Plus for a website: Plus is for sale and the website is neither allowed custom domains nor suspended. It drives the sidebar link, the Website settings summary, and the card on Publishing, so self-hosted installations show none of them. The prompts name planned Plus benefits as coming soon (`resources/js/components/plus-coming-soon.tsx`); remove each one there as it ships.
+
 Not handled yet: refunds, disputes, and early fraud warnings (act on Stripe's notices), sales tax, and the Free-site badge.
 
 ## Deployment models

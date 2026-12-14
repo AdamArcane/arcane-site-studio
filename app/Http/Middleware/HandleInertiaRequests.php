@@ -65,6 +65,7 @@ class HandleInertiaRequests extends Middleware
                     'published' => $published,
                     'suspended' => $suspended,
                     'url' => $published ? PublicAddress::for($site) : null,
+                    'upgrade' => Billing::offersUpgrade($site),
                 ];
             }),
         ];

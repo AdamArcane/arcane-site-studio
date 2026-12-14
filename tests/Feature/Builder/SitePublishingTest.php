@@ -69,14 +69,14 @@ it('publishes an approved theme and homepage and leaves all later draft edits pr
         ->component('sites/publishing')
         ->where('domain', 'sites.example.test')
         ->where('site.live_publication_id', null)
-        ->where('sitePublication', ['published' => false, 'suspended' => false, 'url' => null])
+        ->where('sitePublication', ['published' => false, 'suspended' => false, 'url' => null, 'upgrade' => false])
         ->where('pages.1.id', $about->id));
 
     $this->site->theme = ['accent' => '#214d42', 'surface' => '#f8efe0', 'headingFont' => 'sans', 'bodyFont' => 'serif'];
     $this->site->save();
     $this->post($publish, publicationInput($this->site, $about))->assertRedirect($form);
     $this->get(publishingDashboardUrl('sites.show', $this->site))->assertInertia(fn (Assert $view) => $view
-        ->where('sitePublication', ['published' => true, 'suspended' => false, 'url' => $this->publicRoot.'/']));
+        ->where('sitePublication', ['published' => true, 'suspended' => false, 'url' => $this->publicRoot.'/', 'upgrade' => false]));
 
     $this->putJson(publishingDashboardUrl('pages.draft', [$this->site, $about]), [
         'version' => 1,
@@ -148,7 +148,7 @@ it('restores earlier snapshots without modifying drafts and takes public pages a
     $this->get($this->publicRoot.'/')->assertNotFound();
     $this->get($imgUrl)->assertNotFound();
     $this->get(publishingDashboardUrl('site-theme.edit', $this->site))->assertInertia(fn (Assert $view) => $view
-        ->where('sitePublication', ['published' => false, 'suspended' => false, 'url' => null]));
+        ->where('sitePublication', ['published' => false, 'suspended' => false, 'url' => null, 'upgrade' => false]));
     expect($this->site->refresh()->public_subdomain)->toBe('studio-north')
         ->and($this->site->live_publication_id)->toBeNull();
 });
