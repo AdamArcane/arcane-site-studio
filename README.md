@@ -45,7 +45,7 @@ Answer the questions in the **Site type**, **About**, **Goals**, and **Style** t
 
 ## Request an AI edit
 
-Open a page in the editor and select **AI edits**. Enter a request such as “Shorten the headline and make the call to action clearer.” The request uses the saved draft. Open **Review in Puck**, save any adjustments with **Save proposal**, then return to the review screen and select **Apply to saved draft**. **Revision history** lets you preview and restore the prior draft. This uses the same OpenAI configuration and queue worker as website proposals.
+Open a page in the editor and select **AI edits** to open the request panel in the inspector area. Enter a request such as “Shorten the headline and make the call to action clearer.” The request uses the saved draft. When it’s ready, select the request in the panel and open **Review in Puck**. Save any adjustments with **Save proposal**, then return to the review screen and select **Apply to saved draft**. **Revision history** lets you preview and restore the prior draft. This uses the same OpenAI configuration and queue worker as website proposals.
 
 ## Customize the theme and add an image
 

@@ -16,6 +16,7 @@ The authenticated site layout uses the authorized site summary to display websit
 - Website settings stores the structured answers and the generated brief in one update. The generation endpoint validates the page choices, reads the saved brief under the site lock, and snapshots both on the proposal before queueing it. Historical proposals retain their original request text.
 
 - Page edit requests use a separate queue job and share the structured OpenAI client with site generation. Each request records the saved document and its version. Page-scoped proposal and revision routes inherit verified-session authorization and resolve through the parent page.
+- The page editor opens AI edits in the inspector area. The panel reads recent proposal summaries and submits through the existing owner-authorized routes using JSON, so queueing an edit keeps the canvas and its unsaved changes in place. The existing proposal screens handle review and apply.
 - AI page edits expose allowlisted text fields from additional blocks and nested widgets as block-ID and field-path pairs. The server applies only paths present in the captured source, preserves protected properties and validates the complete resulting document before review.
 - Draft saves, proposal applies, and revision restores use the same snapshot writer while holding a page lock. The prior document, its replacement source, and the new version are written in one transaction. Owner-only history compares an earlier document with the current saved draft.
 

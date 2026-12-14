@@ -22,6 +22,8 @@ import {
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AssetPicker } from '@/components/asset-picker';
 import { Button } from '@/components/ui/button';
+import { AiEditsPanel } from './ai-edits-panel';
+import type { AiEditPage } from './ai-edits-panel';
 import { CanvasEditing } from './canvas-content';
 import type { CanvasImageTarget } from './canvas-content';
 import { OpenBlockInspector } from './block-placeholder';
@@ -43,7 +45,8 @@ type Props = {
     backUrl: string;
     backLabel: string;
     previewUrl?: string;
-    aiEditsUrl?: string;
+    aiEditPage?: AiEditPage;
+    savedVersion: number;
     revisionsUrl?: string;
     saveLabel?: string;
     onNavigate: () => boolean;
@@ -146,7 +149,8 @@ export function EditorWorkspace({
     backUrl,
     backLabel,
     previewUrl,
-    aiEditsUrl,
+    aiEditPage,
+    savedVersion,
     revisionsUrl,
     saveLabel = 'Save draft',
     onNavigate,
@@ -157,7 +161,7 @@ export function EditorWorkspace({
     const [tool, setTool] = useState<(typeof rail)[number]['name']>('Layers');
     const [device, setDevice] =
         useState<(typeof devices)[number]['name']>('Desktop');
-    const [panel, setPanel] = useState<'tools' | 'canvas' | 'inspector'>(
+    const [panel, setPanel] = useState<'tools' | 'canvas' | 'inspector' | 'ai'>(
         'canvas',
     );
     const [canvasImage, setCanvasImage] = useState<CanvasImageTarget | null>(
@@ -166,6 +170,7 @@ export function EditorWorkspace({
     const toolHeading = useRef<HTMLHeadingElement>(null);
     const inspectorHeading = useRef<HTMLHeadingElement>(null);
     const inspectorToggle = useRef<HTMLButtonElement>(null);
+    const aiEditsToggle = useRef<HTMLButtonElement>(null);
     const {
         appState,
         selectedItem,
@@ -177,6 +182,7 @@ export function EditorWorkspace({
         history,
     } = usePuck();
     const previewing = appState.ui.previewMode === 'interactive';
+    const aiOpen = panel === 'ai';
     const emptyDraft = !previewing && appState.data.content.length === 0;
     const selection =
         selectedItem &&
@@ -198,6 +204,11 @@ export function EditorWorkspace({
             ui: { previewMode: previewing ? 'edit' : 'interactive' },
         });
         setPanel('canvas');
+    }
+
+    function closeSidePanel() {
+        setPanel('canvas');
+        (aiOpen ? aiEditsToggle : inspectorToggle).current?.focus();
     }
 
     function openBlockInspector(contentBlockId?: string, itemIndex?: number) {
@@ -359,19 +370,29 @@ export function EditorWorkspace({
                     ))}
                 </div>
                 <div className="editor-utilities">
-                    {aiEditsUrl && (
-                        <Button asChild variant="outline" size="sm">
-                            <Link
-                                href={aiEditsUrl}
-                                onBefore={onNavigate}
-                                aria-label="AI edits"
-                                title="AI edits"
-                            >
-                                <Sparkles />
-                                <span className="hidden sm:inline">
-                                    AI edits
-                                </span>
-                            </Link>
+                    {aiEditPage && !previewing && (
+                        <Button
+                            ref={aiEditsToggle}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label="AI edits"
+                            aria-controls="editor-side-panel"
+                            aria-pressed={aiOpen}
+                            title="AI edits"
+                            onClick={() => {
+                                if (aiOpen) {
+                                    closeSidePanel();
+                                } else {
+                                    setPanel('ai');
+                                    requestAnimationFrame(() =>
+                                        inspectorHeading.current?.focus(),
+                                    );
+                                }
+                            }}
+                        >
+                            <Sparkles />
+                            <span className="hidden sm:inline">AI edits</span>
                         </Button>
                     )}
                     {revisionsUrl && (
@@ -558,15 +579,22 @@ export function EditorWorkspace({
                 </main>
 
                 <aside
+                    id="editor-side-panel"
                     className="editor-inspector"
-                    aria-label="Section inspector"
+                    aria-label={aiOpen ? 'AI edits' : 'Section inspector'}
                 >
                     <div className="editor-panel-header editor-inspector-header">
-                        <SlidersHorizontal size={17} />
+                        {aiOpen ? (
+                            <Sparkles size={17} aria-hidden="true" />
+                        ) : (
+                            <SlidersHorizontal size={17} aria-hidden="true" />
+                        )}
                         <div>
-                            <p>Inspector</p>
+                            {!aiOpen && <p>Inspector</p>}
                             <h2 ref={inspectorHeading} tabIndex={-1}>
-                                {selection || 'Page content'}
+                                {aiOpen
+                                    ? 'AI edits'
+                                    : selection || 'Page content'}
                             </h2>
                         </div>
                         <Button
@@ -574,17 +602,25 @@ export function EditorWorkspace({
                             size="sm"
                             variant="outline"
                             className="editor-inspector-close"
-                            aria-label="Close inspector"
-                            onClick={() => {
-                                setPanel('canvas');
-                                inspectorToggle.current?.focus();
-                            }}
+                            aria-label={
+                                aiOpen ? 'Close AI edits' : 'Close inspector'
+                            }
+                            onClick={closeSidePanel}
                         >
                             <X aria-hidden="true" />
                             Close
                         </Button>
                     </div>
-                    <Puck.Fields />
+                    {!aiOpen && <Puck.Fields />}
+                    {aiEditPage && (
+                        <AiEditsPanel
+                            page={aiEditPage}
+                            active={aiOpen}
+                            savedVersion={savedVersion}
+                            isSaving={isSaving}
+                            onNavigate={onNavigate}
+                        />
+                    )}
                 </aside>
             </div>
             {canvasImage && (

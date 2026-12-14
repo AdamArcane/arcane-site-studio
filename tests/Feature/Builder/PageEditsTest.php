@@ -59,6 +59,36 @@ function runPageEdit(PageEditProposal $proposal): void
     (new GeneratePageEdit($proposal->id))->handle(app(PageEditGenerator::class));
 }
 
+it('queues an editor request against the saved version and returns its status as JSON', function () {
+    $url = route('page-edits.index', $this->params);
+    $key = $this->getJson($url)->assertOk()
+        ->assertJsonPath('generationAvailable', true)
+        ->assertJsonPath('proposals', [])
+        ->json('requestKey');
+    $input = [...$this->input, 'request_key' => $key];
+
+    $this->postJson($url, [...$input, 'version' => 2])->assertUnprocessable()
+        ->assertJsonValidationErrors('version');
+    $result = $this->postJson($url, $input)->assertOk()
+        ->assertJsonPath('proposal.status', PageEditProposal::QUEUED)
+        ->assertJsonPath('proposal.source_version', 1)
+        ->json();
+    expect($result['requestKey'])->not->toBe($key);
+    $this->postJson($url, $input)->assertOk()
+        ->assertJsonPath('proposal.id', $result['proposal']['id']);
+    Bus::assertDispatchedTimes(GeneratePageEdit::class);
+
+    fakePageEdit();
+    runPageEdit($this->draft->editProposals()->sole());
+    $this->getJson($url)->assertOk()
+        ->assertJsonPath('proposals.0.id', $result['proposal']['id'])
+        ->assertJsonPath('proposals.0.status', PageEditProposal::READY);
+
+    $this->actingAs(User::factory()->create());
+    $this->getJson($url)->assertNotFound();
+    $this->postJson($url, $input)->assertNotFound();
+});
+
 it('reviews a queued edit privately, applies the saved review once and restores through revision history', function () {
     $this->get(route('page-edits.index', $this->params))->assertInertia(fn (Assert $view) => $view
         ->component('page-edits/index')->where('revisions.data', [])->where('page.draft_version', 1));

@@ -404,6 +404,16 @@
     display: none;
 }
 
+.editor-workspace[data-panel='ai'] .editor-inspector-close {
+    display: inline-flex;
+    margin-inline-start: auto;
+}
+
+.editor-utilities button[aria-pressed='true'] {
+    background: var(--editor-soft);
+    color: var(--editor-accent);
+}
+
 .editor-inspector-controls {
     display: grid;
     gap: 1rem;
@@ -494,7 +504,8 @@
         display: grid;
     }
 
-    .editor-workspace[data-panel='inspector'] .editor-inspector {
+    .editor-workspace:is([data-panel='inspector'], [data-panel='ai'])
+        .editor-inspector {
         display: block;
     }
 

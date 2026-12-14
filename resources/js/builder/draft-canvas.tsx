@@ -6,6 +6,7 @@ import { editorConfig } from '@/builder/inspector-fields';
 import { SiteMediaProvider } from '@/builder/site-media';
 import { prepareTextBodies, saveTextBodies } from '@/builder/text-body';
 import type { SiteDesign } from '@/builder/theme';
+import type { AiEditPage } from './ai-edits-panel';
 import { editorOverrides, EditorWorkspace } from './editor-workspace';
 import type { EditorPage } from './editor-workspace';
 import '@puckeditor/core/puck.css';
@@ -22,7 +23,7 @@ type Props = {
     backUrl: string;
     backLabel: string;
     previewUrl?: string;
-    aiEditsUrl?: string;
+    aiEditPage?: AiEditPage;
     revisionsUrl?: string;
     saveLabel?: string;
 };
@@ -39,7 +40,7 @@ export function DraftCanvas({
     backUrl,
     backLabel,
     previewUrl,
-    aiEditsUrl,
+    aiEditPage,
     revisionsUrl,
     saveLabel,
 }: Props) {
@@ -48,12 +49,12 @@ export function DraftCanvas({
         () => prepareTextBodies(initialData),
         [initialData],
     );
-    const version = useRef(initialVersion);
     const currentData = useRef(editorData);
     const savedContent = useRef(JSON.stringify(editorData.content));
     const saving = useRef(false);
     const [isSaving, setIsSaving] = useState(false);
     const [status, setStatus] = useState('Ready to edit');
+    const [savedVersion, setSavedVersion] = useState(initialVersion);
 
     async function save() {
         if (saving.current) {
@@ -81,7 +82,7 @@ export function DraftCanvas({
                 },
                 body: JSON.stringify({
                     document: saveTextBodies(document),
-                    version: version.current,
+                    version: savedVersion,
                 }),
             });
 
@@ -91,7 +92,7 @@ export function DraftCanvas({
                 return;
             }
 
-            version.current = result.version;
+            setSavedVersion(result.version);
             savedContent.current = JSON.stringify(document.content);
             setStatus(
                 savedContent.current ===
@@ -151,7 +152,8 @@ export function DraftCanvas({
                     backUrl={backUrl}
                     backLabel={backLabel}
                     previewUrl={previewUrl}
-                    aiEditsUrl={aiEditsUrl}
+                    aiEditPage={aiEditPage}
+                    savedVersion={savedVersion}
                     revisionsUrl={revisionsUrl}
                     saveLabel={saveLabel}
                     onNavigate={confirmNavigation}

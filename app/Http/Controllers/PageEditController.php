@@ -24,21 +24,31 @@ use Throwable;
 
 class PageEditController extends Controller
 {
-    public function index(Site $site, Page $page): Response
+    public function index(Request $request, Site $site, Page $page): Response|JsonResponse
     {
         Gate::authorize('view', $page);
 
-        return Inertia::render('page-edits/index', $this->context($site, $page) + [
+        $settings = [
             'generationAvailable' => filled(config('services.openai.key')),
             'requestKey' => (string) Str::uuid(),
-            'proposals' => $page->editProposals()->latest('id')
-                ->paginate(10, ['id', 'instruction', 'status', 'source_version'], 'proposals')->withQueryString(),
+        ];
+        $proposals = $page->editProposals()->latest('id');
+        $columns = ['id', 'instruction', 'status', 'source_version'];
+
+        if ($request->expectsJson()) {
+            return response()->json($settings + [
+                'proposals' => $proposals->limit(5)->get($columns),
+            ], headers: ['Cache-Control' => 'private, no-store']);
+        }
+
+        return Inertia::render('page-edits/index', $this->context($site, $page) + $settings + [
+            'proposals' => $proposals->paginate(10, $columns, 'proposals')->withQueryString(),
             'revisions' => $page->revisions()->orderByDesc('version')
                 ->paginate(10, ['id', 'version'], 'revisions')->withQueryString(),
         ]);
     }
 
-    public function store(Request $request, Site $site, Page $page): RedirectResponse
+    public function store(Request $request, Site $site, Page $page): RedirectResponse|JsonResponse
     {
         Gate::authorize('update', $page);
         $input = $request->validate([
@@ -81,6 +91,13 @@ class PageEditController extends Controller
 
             return $proposal;
         }, 3);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'proposal' => $proposal->only('id', 'instruction', 'status', 'source_version'),
+                'requestKey' => (string) Str::uuid(),
+            ]);
+        }
 
         return to_route('page-edits.show', [$site, $page, $proposal]);
     }
