@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -24,6 +25,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+
+    Route::get('settings/billing', [BillingController::class, 'edit'])->name('billing.edit');
+    Route::post('settings/billing/portal', [BillingController::class, 'portal'])
+        ->middleware('throttle:10,1')
+        ->name('billing.portal');
+    Route::post('sites/{site}/plan', [BillingController::class, 'checkout'])
+        ->middleware('throttle:10,1')
+        ->name('billing.checkout');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

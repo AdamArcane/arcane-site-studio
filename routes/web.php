@@ -14,6 +14,7 @@ use App\Http\Controllers\SiteThemeController;
 use Illuminate\Support\Facades\Route;
 
 Route::withoutMiddleware('web')->group(__DIR__.'/published.php');
+Route::withoutMiddleware('web')->group(__DIR__.'/stripe.php');
 
 Route::inertia('/', 'welcome')->name('home');
 Route::get('terms', [LegalController::class, 'show'])->defaults('document', 'terms')->name('terms');

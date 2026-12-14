@@ -38,7 +38,7 @@ class LivePublication
         $publication = $site->publications()->findOrFail($site->live_publication_id);
 
         // A website that loses custom domains sends visitors to its hosted address.
-        if (! str_ends_with($host, '.'.$domain) && ! $site->custom_domains_enabled) {
+        if (! str_ends_with($host, '.'.$domain) && ! $site->customDomainsAllowed()) {
             $hosted = $site->public_subdomain === null ? null : PublishingHost::url($site->public_subdomain);
             abort_if($hosted === null, 404);
 

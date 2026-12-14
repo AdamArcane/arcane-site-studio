@@ -1,0 +1,258 @@
+import { Form, Head, usePage, usePoll } from '@inertiajs/react';
+import { useEffect } from 'react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { terms } from '@/routes';
+import { checkout as buy, edit, portal } from '@/routes/billing';
+
+type Interval = 'monthly' | 'yearly';
+
+type Website = {
+    id: number;
+    name: string;
+    suspended: boolean;
+    included: boolean;
+    subscription: {
+        interval: Interval | null;
+        pastDue: boolean;
+        endsAt: string | null;
+    } | null;
+};
+
+type Props = {
+    prices: Partial<Record<Interval, { amount: number; currency: string }>>;
+    canManage: boolean;
+    checkout: number | null;
+    websites: Website[];
+};
+
+const periods: Record<Interval, string> = {
+    monthly: 'month',
+    yearly: 'year',
+};
+
+/** Stripe counts in the currency's smallest unit, which differs by currency. */
+function money({ amount, currency }: { amount: number; currency: string }) {
+    const format = new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency,
+    });
+    const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
+    const value = amount / 10 ** digits;
+
+    return new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency,
+        minimumFractionDigits: Number.isInteger(value) ? 0 : digits,
+    }).format(value);
+}
+
+function date(value: string) {
+    return new Date(value).toLocaleDateString(undefined, {
+        dateStyle: 'long',
+    });
+}
+
+export default function Billing({
+    prices,
+    canManage,
+    checkout,
+    websites,
+}: Props) {
+    const { errors, legalPages } = usePage().props;
+    const offers = (Object.keys(periods) as Interval[]).flatMap((interval) => {
+        const price = prices[interval];
+
+        return price
+            ? [{ interval, label: `${money(price)}/${periods[interval]}` }]
+            : [];
+    });
+    const waiting = websites.some(
+        (website) => website.id === checkout && !website.subscription,
+    );
+
+    return (
+        <>
+            <Head title="Plan and billing" />
+
+            <h1 className="sr-only">Plan and billing</h1>
+
+            <div className="space-y-6">
+                <Heading
+                    variant="small"
+                    title="Plan and billing"
+                    description="Plus is bought for one website at a time and adds your own domain to it"
+                />
+
+                {waiting && <Waiting />}
+                <InputError message={errors.billing} role="alert" />
+
+                {websites.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        You have no websites yet.
+                    </p>
+                ) : (
+                    <ul className="divide-y rounded-lg border">
+                        {websites.map((website) => (
+                            <li key={website.id} className="space-y-3 p-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <p className="min-w-0 font-medium wrap-anywhere">
+                                        {website.name}
+                                    </p>
+                                    <Badge
+                                        variant={
+                                            website.subscription ||
+                                            website.included
+                                                ? 'default'
+                                                : 'secondary'
+                                        }
+                                    >
+                                        {website.subscription ||
+                                        website.included
+                                            ? 'Plus'
+                                            : 'Free'}
+                                    </Badge>
+                                </div>
+                                <Plan website={website} offers={offers} />
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                {offers.length > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        Plus renews automatically until you cancel it.
+                        {legalPages && (
+                            <>
+                                {' '}
+                                <a href={terms.url()} className="underline">
+                                    Terms
+                                </a>
+                            </>
+                        )}
+                    </p>
+                )}
+
+                {canManage && (
+                    <div className="space-y-2 border-t pt-5">
+                        <Form {...portal.form()}>
+                            {({ processing }) => (
+                                <Button variant="outline" disabled={processing}>
+                                    Manage billing
+                                </Button>
+                            )}
+                        </Form>
+                        <p className="text-sm text-muted-foreground">
+                            Change your card, download invoices or cancel a
+                            plan. This opens Stripe.
+                        </p>
+                    </div>
+                )}
+            </div>
+        </>
+    );
+}
+
+function Plan({
+    website,
+    offers,
+}: {
+    website: Website;
+    offers: { interval: Interval; label: string }[];
+}) {
+    const { subscription } = website;
+
+    if (subscription) {
+        const offer = offers.find(
+            (candidate) => candidate.interval === subscription.interval,
+        );
+
+        return (
+            <div className="space-y-1 text-sm text-muted-foreground">
+                <p>
+                    {subscription.endsAt
+                        ? `Cancelled. Plus stays on until ${date(subscription.endsAt)}.`
+                        : `Renews automatically${offer ? ` at ${offer.label}` : ''}.`}
+                </p>
+                {subscription.pastDue && (
+                    <p className="text-destructive" role="alert">
+                        The last payment failed. Update your card under Manage
+                        billing to keep Plus.
+                    </p>
+                )}
+            </div>
+        );
+    }
+
+    if (website.included) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                Included with this website at no charge.
+            </p>
+        );
+    }
+
+    if (website.suspended) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                This website is suspended, so it cannot be upgraded.
+            </p>
+        );
+    }
+
+    if (offers.length === 0) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                Plus cannot be bought right now.
+            </p>
+        );
+    }
+
+    return (
+        <Form {...buy.form(website.id)} className="flex flex-wrap gap-2">
+            {({ processing }) =>
+                offers.map((offer) => (
+                    <Button
+                        key={offer.interval}
+                        name="interval"
+                        value={offer.interval}
+                        variant={
+                            offer.interval === 'monthly' ? 'default' : 'outline'
+                        }
+                        disabled={processing}
+                        aria-label={`Get Plus for ${website.name} at ${offer.label}`}
+                    >
+                        Get Plus, {offer.label}
+                    </Button>
+                ))
+            }
+        </Form>
+    );
+}
+
+/** Stripe confirms a payment by webhook, which can land after the owner returns. */
+function Waiting() {
+    const { stop } = usePoll(3000, { only: ['websites', 'canManage'] });
+
+    useEffect(() => {
+        const timeout = window.setTimeout(stop, 60000);
+
+        return () => window.clearTimeout(timeout);
+    }, [stop]);
+
+    return (
+        <p
+            className="rounded-lg border bg-background p-3 text-sm"
+            role="status"
+        >
+            Thanks. Your plan updates here as soon as Stripe confirms the
+            payment.
+        </p>
+    );
+}
+
+Billing.layout = {
+    breadcrumbs: [{ title: 'Plan and billing', href: edit() }],
+};

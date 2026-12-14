@@ -101,6 +101,10 @@ To let owners connect their own domains, set `CUSTOM_DOMAIN_TARGET` to a hostnam
 
 With `CUSTOM_DOMAIN_PROVIDER=manual`, your web server or proxy must accept those hostnames and issue their certificates. With `cloudflare`, set `CLOUDFLARE_SAAS_TOKEN` (SSL and Certificates edit permission for the zone) and `CLOUDFLARE_ZONE_ID`; see [staging operations](docs/PILOT-OPERATIONS.md#custom-domains). While custom domains are on, the dashboard answers only on the `APP_URL` hostname.
 
+### Paid plans
+
+Billing is optional and off by default. With Stripe credentials and prices set, owners can buy Plus for a website, which allows a custom domain, from **Settings → Plan and billing**. See [billing setup](docs/PILOT-OPERATIONS.md#billing).
+
 ## Receive contact messages and review revisions
 
 In Puck, add **Contact form**, save the draft, and publish the website. Visitors can send their name, email, and message from the public page. Read submissions under **Contact inbox** on the website screen.

@@ -10,7 +10,7 @@ class PublicAddress
 {
     public static function for(Site $site): ?string
     {
-        $domain = $site->custom_domains_enabled && CustomDomains::enabled() ? $site->domain : null;
+        $domain = CustomDomains::enabled() && $site->customDomainsAllowed() ? $site->domain : null;
 
         if ($domain?->status === SiteDomain::ACTIVE) {
             return PublishingHost::origin($domain->hostname).'/';

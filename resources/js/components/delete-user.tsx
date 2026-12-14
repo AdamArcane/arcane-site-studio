@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import Heading from '@/components/heading';
@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 
 export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
+    const { billing } = usePage().props;
 
     return (
         <div className="space-y-6">
@@ -52,6 +53,8 @@ export default function DeleteUser() {
                             and data will also be permanently deleted. Please
                             enter your password to confirm you would like to
                             permanently delete your account.
+                            {billing &&
+                                ' Any Plus subscriptions are cancelled immediately, without a refund for unused time.'}
                         </DialogDescription>
 
                         <Form

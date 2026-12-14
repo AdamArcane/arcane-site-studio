@@ -14,6 +14,7 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             registrationEnabled: boolean;
             legalPages: boolean;
+            billing: boolean;
             [key: string]: unknown;
         };
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Billing\Billing;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
@@ -11,8 +12,10 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Stripe\Exception\ApiErrorException;
 
 class ProfileController extends Controller
 {
@@ -38,7 +41,13 @@ class ProfileController extends Controller
             $request->user()->email_verified_at = null;
         }
 
+        $changed = $request->user()->isDirty(['name', 'email']);
         $request->user()->save();
+
+        // Receipts go to the address Stripe has. A Stripe outage must not block the profile.
+        if ($changed && Billing::configured() && $request->user()->hasStripeId()) {
+            rescue(fn () => $request->user()->syncStripeCustomerDetails());
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
@@ -51,6 +60,16 @@ class ProfileController extends Controller
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
         $user = $request->user();
+
+        try {
+            Billing::cancel($user, array_values($user->sites()->get()->all()));
+        } catch (ApiErrorException $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'password' => 'Stripe could not cancel your subscriptions, so your account was not deleted. Try again.',
+            ]);
+        }
 
         $providerIds = CustomDomains::providerIds(array_values($user->sites()->pluck('id')->map(intval(...))->all()));
 

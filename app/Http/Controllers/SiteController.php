@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\Billing;
 use App\Models\Page;
 use App\Models\Site;
 use App\Publishing\CustomDomains;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Stripe\Exception\ApiErrorException;
 
 class SiteController extends Controller
 {
@@ -108,6 +110,7 @@ class SiteController extends Controller
             : null;
 
         return Inertia::render('sites/settings', [
+            'subscribed' => Billing::subscription($site) !== null,
             'site' => $site->only('id', 'name', 'website_brief') + [
                 'website_details' => $site->website_details === null
                     ? null
@@ -157,6 +160,14 @@ class SiteController extends Controller
     public function destroy(Site $site): RedirectResponse
     {
         Gate::authorize('delete', $site);
+        try {
+            Billing::cancel($site->user, [$site]);
+        } catch (ApiErrorException $exception) {
+            report($exception);
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Stripe could not cancel this website’s subscription, so it was not deleted. Try again.']);
+
+            return back(fallback: route('sites.settings', $site));
+        }
         $providerIds = CustomDomains::providerIds([(int) $site->getKey()]);
         if ($site->delete()) {
             SiteImageStorage::purge($site->user_id, $site->id);

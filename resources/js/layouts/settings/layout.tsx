@@ -1,10 +1,11 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import { Button } from '@/components/ui/button';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editBilling } from '@/routes/billing';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
@@ -29,6 +30,13 @@ const sidebarNavItems: NavItem[] = [
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { billing } = usePage().props;
+    const items: NavItem[] = billing
+        ? [
+              ...sidebarNavItems,
+              { title: 'Plan and billing', href: editBilling(), icon: null },
+          ]
+        : sidebarNavItems;
 
     return (
         <WorkspacePage>
@@ -42,7 +50,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     className="flex flex-wrap gap-1.5 rounded-xl border bg-card p-2.5 lg:flex-col"
                     aria-label="Settings"
                 >
-                    {sidebarNavItems.map((item) => {
+                    {items.map((item) => {
                         const active = isCurrentOrParentUrl(item.href);
                         return (
                             <Button

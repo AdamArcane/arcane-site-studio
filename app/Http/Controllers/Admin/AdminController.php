@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Billing\Billing;
 use App\Http\Controllers\Controller;
 use App\Models\AiUsageRecord;
 use App\Models\AppSetting;
@@ -88,7 +89,7 @@ class AdminController extends Controller
             'account' => $account === null ? null : User::query()->findOrFail($account)->only('id', 'email'),
             'websites' => Site::query()
                 ->select(['id', 'user_id', 'name', 'public_subdomain', 'live_publication_id', 'created_at', 'suspended_at', 'custom_domains_enabled'])
-                ->with('user:id,email,suspended_at', 'domain:id,site_id,hostname,status')
+                ->with('user:id,email,suspended_at', 'user.subscriptions', 'domain:id,site_id,hostname,status')
                 ->when($account !== null, fn (Builder $query) => $query->where('user_id', $account))
                 ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
                     ->whereLike('name', "%{$search}%")
@@ -107,6 +108,7 @@ class AdminController extends Controller
                         ? PublishingHost::url($site->public_subdomain)
                         : null,
                     'custom_domains' => $site->custom_domains_enabled,
+                    'paid' => Billing::subscription($site) !== null,
                     'hostname' => $site->domain?->hostname,
                     'published' => $site->live_publication_id !== null,
                     'suspended' => $site->suspended_at !== null,

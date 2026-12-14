@@ -27,6 +27,7 @@ type Website = {
     created_at: string;
     tokens: number;
     custom_domains: boolean;
+    paid: boolean;
     hostname: string | null;
 };
 
@@ -165,6 +166,11 @@ export default function AdminWebsites({
                                                 : 'Enable domain'}
                                         </Link>
                                     </Button>
+                                )}
+                                {site.paid && (
+                                    <Badge variant="secondary">
+                                        Paying for Plus
+                                    </Badge>
                                 )}
                                 {site.hostname && (
                                     <span className="wrap-anywhere text-muted-foreground">

@@ -22,6 +22,20 @@ Not yet set up on staging. Each step changes shared infrastructure, so do them i
 
 The zone's SSL mode is Full, which does not verify the origin certificate. A Cloudflare origin certificate would allow Full (strict).
 
+## Billing
+
+Not yet set up. Do these in a Stripe sandbox first; live mode needs its own product, key, webhook, and portal settings. Keep keys out of chat and the repository.
+
+1. Create a product named `Arcane Sites Plus` with two recurring prices, monthly and yearly, and copy both price IDs.
+2. Create a restricted API key with write access to Customers, Subscriptions, Checkout Sessions, and Customer portal, and read access to Prices, PaymentMethods, and Invoices. If a request is refused, the Stripe logs name the missing permission.
+3. Add a webhook endpoint for `https://studio.arcanesites.com/stripe/webhook` on API version `2026-08-26.dahlia` with `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.updated`, `customer.deleted`, `payment_method.automatically_updated`, `invoice.payment_action_required`, and `invoice.payment_succeeded`.
+4. In the customer portal settings, allow updating the payment method, viewing invoices, and cancelling at the end of the period.
+5. In the subscription settings, choose what happens when retries run out: cancel the subscription or mark it unpaid. Either removes Plus. Turn on Stripe's customer emails for failed payments.
+6. Set `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, and `STRIPE_PRICE_YEARLY` in the site environment and redeploy.
+7. With a [test card](https://docs.stripe.com/testing), buy Plus for a test website, confirm the webhook delivery succeeds and the plan appears, cancel in the portal, and confirm the end date shows.
+
+Before charging real money: add billing terms (renewal, cancellation, refunds) to the terms, name Stripe in the privacy policy, decide how to handle refunds and disputes, and check whether you must collect sales tax. Stripe Tax needs registrations and product tax codes before `automatic_tax` does anything, and it is not turned on in the code.
+
 ## Admin access
 
 Register and verify the account, turn on two-factor authentication under Security settings, then run `php artisan admin:set you@example.com` on the server. Add `--revoke` to remove access. The admin area is at `/admin`.

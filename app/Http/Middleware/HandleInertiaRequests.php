@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Billing\Billing;
 use App\LegalDocuments;
 use App\Models\AppSetting;
 use App\Models\Site;
@@ -50,6 +51,7 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'registrationEnabled' => fn (): bool => AppSetting::current()->registration_enabled,
             'legalPages' => fn (): bool => LegalDocuments::available(),
+            'billing' => fn (): bool => $request->user() !== null && Billing::visibleTo($request->user()),
             'sitePublication' => Inertia::always(function () use ($request): ?array {
                 $site = $request->route('site');
                 if (! $site instanceof Site || Gate::denies('view', $site)) {

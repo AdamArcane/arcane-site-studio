@@ -74,6 +74,6 @@ class SiteDomainController extends Controller
 
     private function requireEnabled(Site $site): void
     {
-        abort_unless(CustomDomains::enabled() && $site->custom_domains_enabled, 404);
+        abort_unless(CustomDomains::enabled() && $site->customDomainsAllowed(), 404);
     }
 }

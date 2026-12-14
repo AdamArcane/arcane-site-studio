@@ -25,6 +25,8 @@ Site creation writes both a site and its initial Home page in one transaction. P
 
 `draft_version` starts at 1. A full draft update matches the current version and increments it in the same database statement. A stale request receives HTTP 409. Updating a page’s title or slug leaves draft content and draft version intact.
 
+`users.stripe_id` links an account to its Stripe customer. `subscriptions` and `subscription_items` are Laravel Cashier's copy of Stripe's state, updated by webhooks. A subscription's `type` is `site-{id}`, naming the website it pays for. Cancelled rows remain after a website is deleted; deleting the account removes them.
+
 Content uses a Puck root and an ordered list of sections. The Two columns block adds bounded widget arrays in its left and right props. Older flat documents retain the same representation. Persisted component identifiers and field keys are compatibility boundaries. Add a document version and migration before introducing breaking schema changes.
 
 Text blocks can store a formatted body in the optional `bodyHtml` prop with `body` set to null. Laravel validates the markup and text length at save time. Existing plain `body` strings continue to render as literal text, including in revision and publication snapshots. The editor prepares an escaped rich-text value when opening old copy and preserves the plain representation when the body is untouched.

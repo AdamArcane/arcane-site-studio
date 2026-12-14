@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Cashier\Cashier;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -33,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(DomainProvider::class, fn (): DomainProvider => config('publishing.custom_domain_provider') === 'cloudflare'
             ? new CloudflareDomainProvider((string) config('publishing.cloudflare.token'), (string) config('publishing.cloudflare.zone'))
             : new ManualDomainProvider);
+
+        // routes/stripe.php registers the one Cashier route this application uses.
+        Cashier::ignoreRoutes();
     }
 
     /**
@@ -41,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Plus stays on while Stripe retries a failed renewal.
+        Cashier::keepPastDueSubscriptionsActive();
 
         Storage::extend('r2', function ($app, array $config) {
             // R2 does not accept S3 ACL headers; bucket access remains private.

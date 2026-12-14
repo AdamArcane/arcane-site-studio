@@ -1,12 +1,14 @@
-import { Form } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { edit as editBilling } from '@/routes/billing';
 import { check, destroy, store } from '@/routes/site-domain';
 
 export type CustomDomain = {
     allowed: boolean;
+    upgrade: boolean;
     target: string;
     domain: {
         hostname: string;
@@ -25,7 +27,7 @@ const statuses = {
 
 export function CustomDomainSection({
     siteId,
-    customDomain: { allowed, target, domain },
+    customDomain: { allowed, upgrade, target, domain },
 }: {
     siteId: number;
     customDomain: CustomDomain;
@@ -35,11 +37,21 @@ export function CustomDomainSection({
             <h2 className="font-serif text-2xl tracking-tight">
                 Custom domain
             </h2>
-            {!allowed && (
+            {!allowed && domain && (
                 <p className="text-sm text-muted-foreground">
                     Custom domains are off for this website. Visitors to this
                     domain are sent to the hosted address.
                 </p>
+            )}
+            {upgrade && (
+                <div className="space-y-3">
+                    <p className="text-sm">
+                        Use your own domain for this website with Plus.
+                    </p>
+                    <Button asChild>
+                        <Link href={editBilling()}>See Plus</Link>
+                    </Button>
+                </div>
             )}
             {!domain && allowed && (
                 <Form {...store.form(siteId)} className="grid max-w-lg gap-2">

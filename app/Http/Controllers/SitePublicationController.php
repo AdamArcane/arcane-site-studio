@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\Billing;
 use App\Models\Page;
 use App\Models\Site;
 use App\Models\SitePublication;
@@ -44,12 +45,18 @@ class SitePublicationController extends Controller
     private function customDomain(Site $site): ?array
     {
         $domain = $site->domain;
-        if (! CustomDomains::enabled() || (! $site->custom_domains_enabled && $domain === null)) {
+        if (! CustomDomains::enabled()) {
+            return null;
+        }
+        $allowed = $site->customDomainsAllowed();
+        $upgrade = ! $allowed && Billing::selling();
+        if (! $allowed && ! $upgrade && $domain === null) {
             return null;
         }
 
         return [
-            'allowed' => $site->custom_domains_enabled,
+            'allowed' => $allowed,
+            'upgrade' => $upgrade,
             'target' => CustomDomains::target(),
             'domain' => $domain === null ? null : [
                 'hostname' => $domain->hostname,

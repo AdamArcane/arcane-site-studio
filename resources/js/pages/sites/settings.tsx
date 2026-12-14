@@ -19,6 +19,7 @@ type TextField =
     | 'appearance';
 type WebsiteDetails = Partial<Record<TextField, string | null>>;
 type Props = {
+    subscribed: boolean;
     site: SiteSummary & {
         website_brief: string | null;
         website_details: WebsiteDetails | null;
@@ -44,7 +45,13 @@ export default function WebsiteSettings(props: Props) {
     return <WebsiteSettingsForm key={props.site.id} {...props} />;
 }
 
-function WebsiteSettingsForm({ site, previousDetails, kinds, tones }: Props) {
+function WebsiteSettingsForm({
+    site,
+    previousDetails,
+    kinds,
+    tones,
+    subscribed,
+}: Props) {
     const [tab, setTab] = useState<Tab>('type');
     const [details, setDetails] = useState<WebsiteDetails>(
         site.website_details ?? {},
@@ -373,7 +380,9 @@ function WebsiteSettingsForm({ site, previousDetails, kinds, tones }: Props) {
                     className="border-t pt-5"
                     onBefore={() =>
                         window.confirm(
-                            `Permanently delete “${site.name}” and all its pages?`,
+                            subscribed
+                                ? `Permanently delete “${site.name}” and all its pages? Its Plus subscription is cancelled immediately, without a refund for unused time.`
+                                : `Permanently delete “${site.name}” and all its pages?`,
                         )
                     }
                 >

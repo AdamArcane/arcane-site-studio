@@ -77,13 +77,27 @@ Admins can suspend and reinstate an account or a website from the account and we
 
 ## Custom domains
 
-A website can connect one domain. The feature is off until `CUSTOM_DOMAIN_TARGET` names the hostname owners point a CNAME at, and an admin must then enable it for each website (`sites.custom_domains_enabled`). Hosted billing should set that same flag.
+A website can connect one domain. The feature is off until `CUSTOM_DOMAIN_TARGET` names the hostname owners point a CNAME at, and each website must then be allowed to use it: an admin grants it (`sites.custom_domains_enabled`) or the owner pays for [Plus](#billing). Both are read through `Site::customDomainsAllowed()`.
 
 A domain is served only after two proofs. A TXT record with a per-request token shows control of DNS, and an HTTPS request to `/.well-known/arcane-domain` shows that the hostname reaches this application with a valid certificate. That request is never sent to a private or reserved address. Only a proven domain holds the unique claim, so asking for a name reserves nothing, and a later proof from another website takes it over.
 
 `DomainProvider` obtains certificates. `manual` leaves that to the operator's web server or proxy. `cloudflare` registers a Cloudflare for SaaS custom hostname, and deleting a domain, website, or account queues its removal. Public routes then accept any host outside the dashboard and publishing domain, and no other host can reach the dashboard. The hosted subdomain keeps working, the canonical URL follows the connected domain, and a website with custom domains switched off redirects back to its subdomain.
 
 Checks run when the owner asks. Nothing yet rechecks a connected domain, so a domain whose DNS later moves away stays listed as connected.
+
+## Billing
+
+Billing is off until `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, and at least one of `STRIPE_PRICE_MONTHLY` or `STRIPE_PRICE_YEARLY` are set, and custom domains are on. A self-hosted installation without them has no billing pages or routes that respond. Core editing and publishing never call billing; they ask a website what it is allowed to do.
+
+Plus is one subscription per website, held by the owner's Stripe customer through Laravel Cashier, with the subscription type `site-{id}`. Owners buy it with Stripe Checkout and manage cards, invoices, and cancellation in Stripe's billing portal, so this application never sees card details. Amounts and currency are read from the Stripe prices and cached for an hour.
+
+The webhook at `/stripe/webhook` on the dashboard hostname is the only way a payment grants access. It responds only when a signing secret is set, and rejects unsigned requests. Returning from Checkout grants nothing by itself. Webhooks do not touch `custom_domains_enabled`, so an operator's grant and a subscription are independent.
+
+A website keeps Plus while Stripe retries a failed renewal (`past_due`) and until the end of a cancelled period. It loses it when Stripe marks the subscription cancelled or unpaid; its domain then redirects to the hosted address and stays saved. Removing the Stripe keys does not take paid websites offline.
+
+Before starting a checkout the application asks Stripe for an existing subscription and expires older open checkouts for that website, so one website is not sold twice. Deleting a website or account cancels its subscriptions at once, without proration, and does not proceed if Stripe cannot confirm. Suspending a website or account does not cancel anything: the operator decides and acts in Stripe.
+
+Not handled yet: refunds, disputes, and early fraud warnings (act on Stripe's notices), sales tax, and the Free-site badge.
 
 ## Deployment models
 

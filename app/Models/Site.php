@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Billing\Billing;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,12 @@ class Site extends Model
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null || $this->user->suspended_at !== null;
+    }
+
+    /** Granted by the operator, or paid for with a Plus subscription. */
+    public function customDomainsAllowed(): bool
+    {
+        return $this->custom_domains_enabled || Billing::subscription($this) !== null;
     }
 
     /** @return BelongsTo<User, $this> */
