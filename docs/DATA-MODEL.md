@@ -2,7 +2,7 @@
 
 | Table      | Current fields and constraints                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `users`    | Laravel authentication identity, unique email, verification timestamp, and credentials.                                                                                                    |
+| `users`    | Laravel authentication identity, unique email, verification timestamp, credentials, and the operator's `is_admin` flag.                                                                    |
 | `passkeys` | Account-owned WebAuthn public credential records with a name and last-used timestamp. Deleting the account removes its passkeys.                                                           |
 | `sites`    | Numeric ID, required owner `user_id`, name, optional JSON theme, and timestamps. Deleting the owner removes their sites.                                                                   |
 | `pages`    | Numeric ID, required parent `site_id`, title, per-site unique slug, JSON content, optional search title and description, draft version, and timestamps. Deleting a site removes its pages. |

@@ -9,9 +9,13 @@ The existing Ploi deployment is staging. The dashboard is at `https://studio.arc
 - Verify the dashboard and `/up` over HTTPS. Check the configured application URL, publishing domain, wildcard DNS and TLS, proxy headers, and session cookie scope before testing customer subdomains.
 - The existing Ploi site has since deployed successfully, uses MySQL and private R2 media, and has a supervised queue worker and health URL. Its deployment script stops on errors and restarts the worker, but still runs migrations after the frontend build; correct that ordering.
 
+## Admin access
+
+Register and verify the account, turn on two-factor authentication under Security settings, then run `php artisan admin:set you@example.com` on the server. Add `--revoke` to remove access. The admin area is at `/admin`.
+
 ## AI usage
 
-Each provider response that reports usage adds a row to `ai_usage_records`. Read totals by operation and model with:
+Each provider response that reports usage adds a row to `ai_usage_records`. The admin area shows totals by month, operation, and model. To query them directly:
 
 ```sql
 SELECT operation, model, COUNT(*) AS calls,

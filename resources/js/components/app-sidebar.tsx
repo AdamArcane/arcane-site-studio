@@ -1,8 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    ChartColumn,
     Circle,
     ExternalLink,
     FileText,
+    Globe,
     Image,
     Inbox,
     LayoutGrid,
@@ -11,6 +13,7 @@ import {
     Rocket,
     Settings,
     Sparkles,
+    Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -25,6 +28,11 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import {
+    accounts as adminAccounts,
+    usage as adminUsage,
+    websites as adminWebsites,
+} from '@/routes/admin';
 import { index as inbox } from '@/routes/contact-inbox';
 import { index as proposals } from '@/routes/proposals';
 import { index as publishing } from '@/routes/publications';
@@ -61,6 +69,7 @@ export function AppSidebar({ site }: Pick<AppLayoutProps, 'site'>) {
             <SidebarContent className="gap-4">
                 <NavMain items={mainNavItems} />
                 {site && <WebsiteNavigation site={site} />}
+                <AdminNavigation />
             </SidebarContent>
 
             <SidebarFooter>
@@ -68,6 +77,25 @@ export function AppSidebar({ site }: Pick<AppLayoutProps, 'site'>) {
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
+    );
+}
+
+function AdminNavigation() {
+    const { auth } = usePage().props;
+
+    if (!auth.user.is_admin) {
+        return null;
+    }
+
+    return (
+        <NavMain
+            label="Admin"
+            items={[
+                { title: 'AI usage', href: adminUsage(), icon: ChartColumn },
+                { title: 'Accounts', href: adminAccounts(), icon: Users },
+                { title: 'All websites', href: adminWebsites(), icon: Globe },
+            ]}
+        />
     );
 }
 

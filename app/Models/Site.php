@@ -4,11 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
  * @property int $user_id
+ * @property User $user
  * @property string|null $website_brief
  * @property array<string, mixed>|null $website_details
  *
@@ -30,6 +32,18 @@ class Site extends Model
         $this->live_publication_id = $publicationId;
         $this->publication_version++;
         $this->save();
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<AiUsageRecord, $this> */
+    public function aiUsage(): HasMany
+    {
+        return $this->hasMany(AiUsageRecord::class);
     }
 
     /** @return HasMany<Page, $this> */

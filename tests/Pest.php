@@ -2,7 +2,7 @@
 
 use Tests\TestCase;
 
-pest()->extend(TestCase::class)->in('Feature/Builder');
+pest()->extend(TestCase::class)->in('Feature/Admin', 'Feature/Builder');
 
 /**
  * Sort object keys at every depth so strict assertions on stored JSON pass on

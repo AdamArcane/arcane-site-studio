@@ -58,6 +58,12 @@ The authenticated site layout uses the authorized site summary to display websit
 - The React inspector and Laravel validator read the same `style-registry.json`. It defines which controls each block offers, along with their permitted units, ranges, and values. Blocks store internal overrides in `contentStyle`, with CTA retaining `ctaStyle`. Shared outer overrides live in `presentation.container`. The common renderer applies the stored values in the editor, preview, and published page.
 - Social links color fields pair the browser swatch picker with a hex input. The editor keeps incomplete text in the field and writes a valid six-digit color to Puck when the user presses Enter or leaves the field. Reset restores the automatic color.
 
+## Administration
+
+`/admin` holds read-only views of accounts, websites, and AI usage for the operator of an installation, hosted or self-hosted. Access is a single `users.is_admin` flag, set only with `php artisan admin:set`. Roles can follow if more than one kind of operator needs access. Guests are sent to sign in, other accounts receive 404, and an admin without confirmed two-factor authentication is sent to Security settings. A passkey alone does not qualify, because password sign-in would still work without a second factor.
+
+The admin views select account and website metadata and token counts. They do not show drafts, website briefs, or contact messages, and the flag does not change site policies. Keep hosted billing administration separate from these views.
+
 ## Deployment models
 
 Use the same Laravel application, Puck document format, and publication snapshots for self-hosted installations and the Arcane Tech hosted service. Operators configure their own app and publishing hostnames, database, storage, queue, and mail. AI workflows use credentials configured by the operator. Manual building, previewing, publishing, and the contact inbox must work independently of Arcane Tech accounts, billing, and infrastructure.

@@ -101,6 +101,10 @@ In Puck, add **Contact form**, save the draft, and publish the website. Visitors
 
 Open **Revision history** from the page editor or website screen. Autosaved edits are grouped, so history keeps the page as it was before each stretch of editing: a new entry starts after 10 minutes, after publishing, or after an AI change or restore. Select an earlier version to preview its sections, compare it with the current draft, or restore it. Restoring creates a new saved draft and keeps the replaced version in history.
 
+## Admin access
+
+Run `php artisan admin:set you@example.com` to give a verified account access to `/admin`. The account needs two-factor authentication turned on. See [operations](docs/PILOT-OPERATIONS.md#admin-access).
+
 ## Checks
 
 ```sh
