@@ -22,6 +22,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     Route::get('sites/{site}/publishing', [SitePublicationController::class, 'index'])->name('publications.index');
     Route::post('sites/{site}/publishing', [SitePublicationController::class, 'store'])->name('publications.store');
+    Route::post('sites/{site}/publishing/settings', [SitePublicationController::class, 'publishSettings'])->name('publications.settings');
     Route::delete('sites/{site}/publishing', [SitePublicationController::class, 'destroy'])->name('publications.destroy');
     Route::post('sites/{site}/publishing/{publication}/restore', [SitePublicationController::class, 'restore'])->name('publications.restore');
 
@@ -41,6 +42,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
         ->only(['store', 'edit', 'update', 'destroy'])
         ->names('pages');
     Route::put('sites/{site}/pages/{page}/draft', [PageController::class, 'saveDraft'])->name('pages.draft');
+    Route::post('sites/{site}/pages/{page}/publish', [SitePublicationController::class, 'publishPage'])->name('pages.publish');
     Route::get('sites/{site}/pages/{page}/revisions', [PageController::class, 'revisions'])->name('pages.revisions');
     Route::get('sites/{site}/pages/{page}/preview', [PageController::class, 'preview'])->name('pages.preview');
 

@@ -7,6 +7,7 @@ import {
     Check,
     Eye,
     FileText,
+    Globe2,
     History,
     Layers3,
     PanelLeft,
@@ -20,6 +21,7 @@ import {
     X,
 } from 'lucide-react';
 import { useContext, useEffect, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { AssetPicker } from '@/components/asset-picker';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -50,6 +52,12 @@ type Props = {
     savedVersion: number;
     revisionsUrl?: string;
     saveLabel?: string;
+    publishButton?: Ref<HTMLButtonElement>;
+    liveUrl?: string | null;
+    livePageLink?: Ref<HTMLAnchorElement>;
+    actionDisabled: boolean;
+    onRetrySave?: () => void;
+    publishError?: string;
     onNavigate: () => boolean;
     onSave: () => void;
     isSaving: boolean;
@@ -154,6 +162,12 @@ export function EditorWorkspace({
     savedVersion,
     revisionsUrl,
     saveLabel = 'Save draft',
+    publishButton,
+    liveUrl,
+    livePageLink,
+    actionDisabled,
+    onRetrySave,
+    publishError,
     onNavigate,
     onSave,
     isSaving,
@@ -311,9 +325,23 @@ export function EditorWorkspace({
                     </div>
                 </div>
                 <div className="editor-actions">
-                    <p role="status" className="editor-status">
-                        {status}
-                    </p>
+                    <div className="editor-status">
+                        <p role="status">{status}</p>
+                        {onRetrySave && (
+                            <button
+                                type="button"
+                                className="underline underline-offset-2"
+                                onClick={onRetrySave}
+                            >
+                                Retry save
+                            </button>
+                        )}
+                        {publishError && (
+                            <p role="alert" className="text-destructive">
+                                {publishError}
+                            </p>
+                        )}
+                    </div>
                     <Button
                         type="button"
                         size="sm"
@@ -325,13 +353,14 @@ export function EditorWorkspace({
                         {previewing ? 'Edit canvas' : 'Preview'}
                     </Button>
                     <Button
+                        ref={publishButton}
                         type="button"
                         size="sm"
                         onClick={onSave}
-                        disabled={isSaving}
+                        disabled={actionDisabled}
                         className="editor-save"
                     >
-                        <Check />
+                        {publishButton ? <Globe2 /> : <Check />}
                         {saveLabel}
                     </Button>
                 </div>
@@ -377,6 +406,19 @@ export function EditorWorkspace({
                     </div>
                 )}
                 <div className="editor-utilities">
+                    {liveUrl && (
+                        <a
+                            ref={livePageLink}
+                            href={liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="editor-icon"
+                            aria-label="View live page"
+                            title="View live page"
+                        >
+                            <Globe2 size={16} />
+                        </a>
+                    )}
                     {aiEditPage && !previewing && (
                         <Button
                             ref={aiEditsToggle}

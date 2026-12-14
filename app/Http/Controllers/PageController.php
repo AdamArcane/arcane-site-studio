@@ -6,6 +6,8 @@ use App\Builder\DraftHistory;
 use App\Models\Page;
 use App\Models\PageRevision;
 use App\Models\Site;
+use App\Publishing\PublishingHost;
+use App\Publishing\SiteSnapshot;
 use App\Rules\PuckDocument;
 use App\SiteDesign\SiteDesign;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -45,11 +47,33 @@ class PageController extends Controller
     public function edit(Site $site, Page $page): Response
     {
         Gate::authorize('view', $page);
+        $snapshot = $site->publications()->find($site->live_publication_id)?->snapshot;
+        $index = $snapshot === null ? null : SiteSnapshot::pageIndex($snapshot, $page);
+        $published = $index === null ? null : $snapshot['pages'][$index];
+        $publicUrl = $site->public_subdomain === null ? null : PublishingHost::url($site->public_subdomain);
+        $matchesPublication = false;
+        if ($published !== null) {
+            $draft = SiteSnapshot::page($page);
+            $published['document'] = PuckDocument::forEditor($published['document']);
+            $legacyDefaults = array_intersect_key($draft, array_flip(['id', 'draft_version']))
+                + ['seo_title' => null, 'seo_description' => null];
+            $matchesPublication = $draft == ($published + $legacyDefaults);
+        }
 
         return Inertia::render('builder/edit', [
             'site' => $site->only('id', 'name'),
             'page' => $page->only('id', 'title', 'slug', 'draft_version'),
-            'pages' => $site->pages()->oldest('id')->get(['id', 'title', 'slug']),
+            'pages' => $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'draft_version']),
+            'publication' => [
+                'domain' => PublishingHost::domain(),
+                'subdomain' => $site->public_subdomain,
+                'requiresSetup' => $snapshot === null,
+                'version' => $site->publication_version,
+                'publishedVersion' => $matchesPublication ? $page->draft_version : null,
+                'url' => $published === null || $publicUrl === null
+                    ? null
+                    : $publicUrl.($published['slug'] === $snapshot['homepage'] ? '' : $published['slug']),
+            ],
             'design' => SiteDesign::forDocument($site, $page->content, editing: true),
             'document' => PuckDocument::forEditor($page->content),
         ]);
@@ -95,25 +119,31 @@ class PageController extends Controller
         $attributes = $request->validate([
             'document' => ['required', new PuckDocument($site)],
             'version' => ['required', 'integer', 'min:1'],
+            'autosave' => ['sometimes', 'boolean'],
         ]);
 
         $version = (int) $attributes['version'];
-        $updated = DB::transaction(function () use ($site, $page, $version, $attributes): bool {
+        $savedVersion = DB::transaction(function () use ($site, $page, $version, $attributes): ?int {
             $current = $site->pages()->whereKey($page->getKey())->lockForUpdate()->firstOrFail();
+            if (($attributes['autosave'] ?? false)
+                && ($current->draft_version === $version || $current->draft_version === $version + 1)
+                && $current->content['content'] == $attributes['document']['content']) {
+                return $current->draft_version;
+            }
             if ($current->draft_version !== $version) {
-                return false;
+                return null;
             }
 
             DraftHistory::replace($current, $attributes['document'], PageRevision::MANUAL);
 
-            return true;
+            return $current->draft_version;
         }, 3);
 
-        if (! $updated) {
+        if ($savedVersion === null) {
             return response()->json(['message' => 'This draft changed in another editor. Copy any unsaved work before reloading.'], 409);
         }
 
-        return response()->json(['version' => $version + 1]);
+        return response()->json(['version' => $savedVersion]);
     }
 
     public function revisions(Site $site, Page $page): Response

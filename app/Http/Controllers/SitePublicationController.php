@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Page;
 use App\Models\Site;
 use App\Models\SitePublication;
 use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,7 @@ class SitePublicationController extends Controller
             'domain' => PublishingHost::domain(),
             'publicUrl' => $site->public_subdomain === null ? null : PublishingHost::url($site->public_subdomain),
             'source' => SiteSnapshot::fingerprint($site, $pages),
+            'settingsSource' => SiteSnapshot::settingsFingerprint($site),
             'homepage' => $live->snapshot['homepage'] ?? null,
             'publications' => $site->publications()->latest('id')->paginate(12, ['id', 'created_at']),
         ]);
@@ -95,6 +98,72 @@ class SitePublicationController extends Controller
         return to_route('publications.index', $site);
     }
 
+    public function publishPage(Request $request, Site $site, Page $page): JsonResponse
+    {
+        Gate::authorize('update', $page);
+        $input = $request->validate([
+            'version' => ['required', 'integer', 'min:0'],
+            'draft_version' => ['required', 'integer', 'min:1'],
+            'subdomain' => ['nullable', 'string', 'regex:/^'.PublishingHost::LABEL.'$/D'],
+            'homepage' => ['nullable', 'integer', 'min:1'],
+            'homepage_version' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        if (PublishingHost::domain() === null) {
+            throw ValidationException::withMessages(['publication' => 'A hosting domain must be configured to publish.']);
+        }
+
+        try {
+            $result = DB::transaction(function () use ($site, $page, $input): array {
+                $current = $this->lockCurrent($site, (int) $input['version']);
+                $draft = $current->pages()->lockForUpdate()->findOrFail($page->id);
+                if ($draft->draft_version !== (int) $input['draft_version']) {
+                    throw ValidationException::withMessages(['draft_version' => 'The saved draft changed. Reload the editor before publishing.']);
+                }
+
+                $subdomain = $current->public_subdomain ?? $input['subdomain'] ?? null;
+                if ($subdomain === null) {
+                    throw ValidationException::withMessages(['subdomain' => 'Choose a subdomain for this website.']);
+                }
+                $url = PublishingHost::url($subdomain);
+                if ($url === null) {
+                    throw ValidationException::withMessages(['subdomain' => 'That subdomain is reserved. Choose another subdomain.']);
+                }
+
+                if ($current->live_publication_id === null) {
+                    $homepageId = (int) ($input['homepage'] ?? 0);
+                    $pages = $current->pages()->whereKey(array_unique([$draft->id, $homepageId]))
+                        ->oldest('id')->lockForUpdate()->get();
+                    $homepage = $pages->find($homepageId);
+                    if ($homepage === null) {
+                        throw ValidationException::withMessages(['homepage' => 'Choose a page on this website as the homepage.']);
+                    }
+                    if ($homepageId !== $draft->id && $homepage->draft_version !== (int) ($input['homepage_version'] ?? 0)) {
+                        throw ValidationException::withMessages(['homepage' => 'The homepage draft changed. Reload before publishing it.']);
+                    }
+                    $snapshot = SiteSnapshot::capture($current, $pages, $homepageId);
+                } else {
+                    $live = $current->publications()->findOrFail($current->live_publication_id);
+                    $snapshot = SiteSnapshot::replacePage($current, $live->snapshot, $draft);
+                }
+
+                $publication = $current->publications()->create(['snapshot' => $snapshot]);
+                $current->public_subdomain = $subdomain;
+                $this->makeLive($current, $publication->id);
+
+                return [
+                    'version' => $current->publication_version,
+                    'draft_version' => $draft->draft_version,
+                    'url' => $url.($snapshot['homepage'] === $draft->slug ? '' : $draft->slug),
+                ];
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['subdomain' => 'That subdomain is already in use.']);
+        }
+
+        return response()->json($result);
+    }
+
     public function restore(Request $request, Site $site, SitePublication $publication): RedirectResponse
     {
         Gate::authorize('update', $site);
@@ -110,6 +179,35 @@ class SitePublicationController extends Controller
         }, 3);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Publication restored.']);
+
+        return to_route('publications.index', $site);
+    }
+
+    public function publishSettings(Request $request, Site $site): RedirectResponse
+    {
+        Gate::authorize('update', $site);
+        $input = $request->validate([
+            'version' => ['required', 'integer', 'min:0'],
+            'source' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/D'],
+        ]);
+
+        DB::transaction(function () use ($site, $input): void {
+            $current = $this->lockCurrent($site, (int) $input['version']);
+            if ($current->live_publication_id === null || PublishingHost::domain() === null) {
+                throw ValidationException::withMessages(['publication' => 'Publish a page before updating the live site settings.']);
+            }
+            if (! hash_equals(SiteSnapshot::settingsFingerprint($current), $input['source'])) {
+                throw ValidationException::withMessages(['source' => 'The saved site settings changed. Review the current settings before publishing.']);
+            }
+
+            $live = $current->publications()->findOrFail($current->live_publication_id);
+            $publication = $current->publications()->create([
+                'snapshot' => SiteSnapshot::replaceSettings($current, $live->snapshot),
+            ]);
+            $this->makeLive($current, $publication->id);
+        }, 3);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Site settings published.']);
 
         return to_route('publications.index', $site);
     }

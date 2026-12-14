@@ -12,9 +12,17 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-/** @phpstan-import-type Snapshot from SitePublication */
+/**
+ * @phpstan-import-type Snapshot from SitePublication
+ * @phpstan-import-type PublishedPage from SitePublication
+ */
 class SiteSnapshot
 {
+    public static function settingsFingerprint(Site $site): string
+    {
+        return hash('sha256', json_encode([$site->name, $site->theme, $site->chrome], JSON_THROW_ON_ERROR));
+    }
+
     /** @param Collection<int, Page> $pages */
     public static function fingerprint(Site $site, Collection $pages): string
     {
@@ -37,21 +45,116 @@ class SiteSnapshot
             throw ValidationException::withMessages(['homepage' => 'Choose a page on this website as the homepage.']);
         }
 
-        $publicPages = $pages->map(fn (Page $page) => [
+        $publicPages = array_values($pages->map(self::page(...))->all());
+
+        return [
+            'name' => $site->name,
+            'theme' => $site->theme ?? SiteDesign::DEFAULT_THEME,
+            'chrome' => $site->chrome,
+            'homepage' => $homepage->slug,
+            'pages' => $publicPages,
+            'images' => self::images($site, self::imageIds($publicPages, $site->chrome['logoId'] ?? null)),
+        ];
+    }
+
+    /** @return PublishedPage */
+    public static function page(Page $page): array
+    {
+        return [
+            'id' => $page->id,
+            'draft_version' => $page->draft_version,
             'title' => $page->title,
             'slug' => $page->slug,
             'seo_title' => $page->seo_title,
             'seo_description' => $page->seo_description,
             'document' => PuckDocument::forPublication($page->content),
-        ]);
-        $imageIds = $publicPages->flatMap(fn (array $page) => SiteDesign::imageIds($page['document']));
-        if ($site->chrome['logoId'] ?? null) {
-            $imageIds->push($site->chrome['logoId']);
+        ];
+    }
+
+    /** @param Snapshot $snapshot */
+    public static function pageIndex(array $snapshot, Page $page): ?int
+    {
+        $legacyIndex = null;
+        foreach ($snapshot['pages'] as $index => $entry) {
+            if (($entry['id'] ?? null) === $page->id) {
+                return $index;
+            }
+            // Prefer a known ID when a rename targets a legacy page's path.
+            if (! isset($entry['id']) && $entry['slug'] === $page->slug) {
+                $legacyIndex = $index;
+            }
         }
 
-        $imageIds = $imageIds->unique();
+        return $legacyIndex;
+    }
+
+    /**
+     * @param  Snapshot  $snapshot
+     * @return Snapshot
+     */
+    public static function replacePage(Site $site, array $snapshot, Page $page): array
+    {
+        $index = self::pageIndex($snapshot, $page);
+        foreach ($snapshot['pages'] as $i => $entry) {
+            if ($i !== $index && $entry['slug'] === $page->slug) {
+                throw ValidationException::withMessages(['publication' => 'That URL is in use on the live website. Choose a different page URL or review the website in Publishing.']);
+            }
+        }
+
+        $entry = self::page($page);
+        $images = self::images($site, SiteDesign::imageIds($entry['document']));
+        if ($index === null) {
+            $snapshot['pages'][] = $entry;
+        } else {
+            if ($snapshot['homepage'] === $snapshot['pages'][$index]['slug']) {
+                $snapshot['homepage'] = $entry['slug'];
+            }
+            $snapshot['pages'][$index] = $entry;
+        }
+
+        $visibleIds = self::imageIds($snapshot['pages'], $snapshot['chrome']['logoId'] ?? null);
+        $snapshot['images'] = array_intersect_key($images + $snapshot['images'], array_flip($visibleIds));
+
+        return $snapshot;
+    }
+
+    /**
+     * @param  Snapshot  $snapshot
+     * @return Snapshot
+     */
+    public static function replaceSettings(Site $site, array $snapshot): array
+    {
+        $logo = $site->chrome['logoId'] ?? null;
+        $images = self::images($site, $logo === null ? [] : [$logo]);
+        $snapshot['name'] = $site->name;
+        $snapshot['theme'] = $site->theme ?? SiteDesign::DEFAULT_THEME;
+        $snapshot['chrome'] = $site->chrome;
+        $snapshot['images'] = array_intersect_key(
+            $images + $snapshot['images'],
+            array_flip(self::imageIds($snapshot['pages'], $logo)),
+        );
+
+        return $snapshot;
+    }
+
+    /**
+     * @param  list<PublishedPage>  $pages
+     * @return list<string>
+     */
+    private static function imageIds(array $pages, ?string $logo): array
+    {
+        return array_values(collect($pages)->flatMap(fn (array $page) => SiteDesign::imageIds($page['document'], $logo))
+            ->unique()->all());
+    }
+
+    /**
+     * @param  list<string>  $imageIds
+     * @return array<string, string>
+     */
+    private static function images(Site $site, array $imageIds): array
+    {
         $images = $site->images()->whereIn('id', $imageIds)->get();
-        if ($images->count() !== $imageIds->count()) {
+        if ($images->count() !== count($imageIds)) {
             throw ValidationException::withMessages(['source' => 'A page uses an unavailable image. Update the draft before publishing.']);
         }
 
@@ -62,13 +165,6 @@ class SiteSnapshot
             }
         }
 
-        return [
-            'name' => $site->name,
-            'theme' => $site->theme ?? SiteDesign::DEFAULT_THEME,
-            'chrome' => $site->chrome,
-            'homepage' => $homepage->slug,
-            'pages' => array_values($publicPages->all()),
-            'images' => $images->pluck('mime_type', 'id')->all(),
-        ];
+        return $images->pluck('mime_type', 'id')->all();
     }
 }

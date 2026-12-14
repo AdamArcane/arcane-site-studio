@@ -21,7 +21,7 @@
 
 `site_images` belongs to a site and stores a UUID, display filename, validated MIME type, and optional archive timestamp. A document stores that UUID in its section props. The bytes live on the private media disk under the owner and site IDs. Archived images remain resolvable by existing documents.
 
-Site creation writes both a site and its initial Home page in one transaction. Page routes use numeric IDs and parent-scoped binding. Slugs are lower-case path segments reserved within each site. The initial Home page is editable like any other page. Owners choose a homepage each time they publish. The chosen homepage slug is captured in the publication and serves the public root path.
+Site creation writes both a site and its initial Home page in one transaction. Page routes use numeric IDs and parent-scoped binding. Slugs are lower-case path segments reserved within each site. The initial Home page is editable like any other page. Owners choose the homepage at setup or during a whole-site publish. The publication captures the homepage slug to serve the public root. An individual homepage publish preserves the homepage's identity if its slug changes.
 
 `draft_version` starts at 1. A full draft update matches the current version and increments it in the same database statement. A stale request receives HTTP 409. Updating a page’s title or slug leaves draft content and draft version intact.
 
@@ -29,7 +29,7 @@ Content uses a Puck root and an ordered list of sections. The Two columns block 
 
 Text blocks can store a formatted body in the optional `bodyHtml` prop with `body` set to null. Laravel validates the markup and text length at save time. Existing plain `body` strings continue to render as literal text, including in revision and publication snapshots. The editor prepares an escaped rich-text value when opening old copy and preserves the plain representation when the body is untouched.
 
-`site_publications` belongs to a site. An immutable JSON snapshot stores the site name, theme, homepage slug, ordered page titles, slugs, search metadata, and documents, optional header and footer settings, and an image manifest keyed by UUID. The manifest includes images in gallery rows, columns, and the site logo. Image bytes remain in the private media disk and are immutable for the lifetime of the site.
+`site_publications` belongs to a site. An immutable JSON snapshot stores the site name, theme, homepage slug, ordered page titles, slugs, search metadata, and documents, optional header and footer settings, and an image manifest keyed by UUID. New page entries also store the page ID and approved draft version. Older entries can be looked up by published slug. The manifest includes images in gallery rows, columns, and the site logo. Image bytes remain in the private media disk and are immutable for the lifetime of the site.
 
 A site reserves its unique `public_subdomain` on first publish. `live_publication_id` identifies the active snapshot within the site's own publications. A null live pointer takes public routes offline and retains the subdomain reservation and publication history. The owner-side operations update this pointer under a site lock and increment `publication_version`. Site deletion cascades to snapshots.
 

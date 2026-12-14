@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { preview } from '@/routes/pages';
-import { destroy, restore, store } from '@/routes/publications';
+import { destroy, restore, settings, store } from '@/routes/publications';
 
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
@@ -25,6 +25,7 @@ type Props = {
     domain: string | null;
     publicUrl: string | null;
     source: string;
+    settingsSource: string;
     homepage: string | null;
     publications: Paginated<{ id: number; created_at: string }>;
 };
@@ -35,6 +36,7 @@ export default function Publishing({
     domain,
     publicUrl,
     source,
+    settingsSource,
     homepage,
     publications,
 }: Props) {
@@ -103,6 +105,48 @@ export default function Publishing({
                     </p>
                 )}
             </section>
+
+            {live && domain && (
+                <section className="space-y-3 rounded-xl border bg-card p-5">
+                    <h2 className="font-serif text-2xl tracking-tight">
+                        Site settings
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        Apply the saved website name, theme, header, and footer
+                        to the live pages.
+                    </p>
+                    <Form
+                        {...settings.form(site.id)}
+                        invalidateCacheTags={siteCacheTag}
+                        errorBag="settings"
+                    >
+                        {({ errors, processing }) => (
+                            <div className="space-y-2">
+                                <input
+                                    type="hidden"
+                                    name="source"
+                                    value={settingsSource}
+                                />
+                                <input
+                                    type="hidden"
+                                    name="version"
+                                    value={site.publication_version}
+                                />
+                                <InputError
+                                    message={
+                                        errors.source ??
+                                        errors.version ??
+                                        errors.publication
+                                    }
+                                />
+                                <Button variant="outline" disabled={processing}>
+                                    Publish site settings
+                                </Button>
+                            </div>
+                        )}
+                    </Form>
+                </section>
+            )}
 
             {domain && defaultHome && (
                 <section className="space-y-4">
@@ -236,7 +280,7 @@ export default function Publishing({
                                 />
                                 <Button disabled={processing}>
                                     {live
-                                        ? 'Publish update'
+                                        ? 'Publish all saved pages'
                                         : 'Publish website'}
                                 </Button>
                             </>

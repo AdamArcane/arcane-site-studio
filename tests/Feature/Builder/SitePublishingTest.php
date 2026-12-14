@@ -242,3 +242,105 @@ it('publishes and rolls back search metadata while keeping later edits private',
     $this->actingAs(User::factory()->create());
     $this->putJson($settings, [...$fields, 'seo_title' => 'Other account'])->assertNotFound();
 });
+
+it('publishes only the current page and an explicitly chosen homepage during setup', function () {
+    $about = addPublishedPage($this->site, 'About draft', 'about');
+    addPublishedPage($this->site, 'Private services', 'services');
+    $publish = publishingDashboardUrl('pages.publish', [$this->site, $about]);
+    $input = [
+        'version' => 0,
+        'draft_version' => 1,
+        'homepage' => $this->home->id,
+        'homepage_version' => 1,
+        'subdomain' => 'studio-north',
+    ];
+
+    $stranger = User::factory()->create();
+    $elsewhere = $stranger->sites()->create(['name' => 'Other']);
+    $foreign = addPublishedPage($elsewhere, 'Foreign', 'foreign');
+    $this->postJson(publishingDashboardUrl('pages.publish', [$this->site, $foreign]), $input)->assertNotFound();
+    $this->postJson($publish, ['homepage' => $foreign->id] + $input)->assertUnprocessable()->assertJsonValidationErrors('homepage');
+    $this->postJson($publish, ['homepage_version' => 2] + $input)->assertUnprocessable()->assertJsonValidationErrors('homepage');
+    $this->actingAs($stranger)->postJson($publish, $input)->assertNotFound();
+
+    $this->actingAs($this->owner)->postJson($publish, $input)->assertOk()
+        ->assertJsonPath('url', $this->publicRoot.'/about')
+        ->assertJsonPath('version', 1);
+    $this->get(publishingDashboardUrl('pages.edit', [$this->site, $about]))->assertInertia(fn (Assert $view) => $view
+        ->where('publication.requiresSetup', false)
+        ->where('publication.publishedVersion', 1)
+        ->where('publication.url', $this->publicRoot.'/about'));
+    $this->get($this->publicRoot.'/')->assertOk();
+    $this->get($this->publicRoot.'/about')->assertOk();
+    $this->get($this->publicRoot.'/services')->assertNotFound();
+});
+
+it('keeps other drafts and shared settings private while publishing a page', function () {
+    $about = addPublishedPage($this->site, 'Live about', 'about');
+    $other = addPublishedPage($this->site, 'Live services', 'services');
+    $publicImages = [];
+    foreach ([$about, $other] as $imagePage) {
+        $image = $this->site->images()->create(['name' => $imagePage->slug.'.png', 'mime_type' => 'image/png']);
+        Storage::disk('site-media')->put(SiteImageStorage::path($this->site, $image->id), $imagePage->slug);
+        $imagePage->update(['content' => ['root' => [], 'content' => [[
+            'type' => 'ImageText',
+            'props' => ['id' => $imagePage->slug, 'heading' => $imagePage->title, 'body' => null, 'assetId' => $image->id, 'alt' => null],
+        ]]]]);
+        $publicImages[$imagePage->slug] = $this->publicRoot.'/_media/'.$image->id;
+    }
+    $this->post(publishingDashboardUrl('publications.store', $this->site), publicationInput($this->site, $this->home))->assertRedirect();
+    $first = $this->site->publications()->sole();
+    $legacy = $first->snapshot;
+    unset($legacy['pages'][2]['id'], $legacy['pages'][2]['draft_version']);
+    $first->update(['snapshot' => $legacy]);
+    $this->site->update(['name' => 'Draft website name']);
+    $other->update(['slug' => 'draft-services', 'title' => 'Private services']);
+    $about->update(['slug' => 'services']);
+    $publish = publishingDashboardUrl('pages.publish', [$this->site, $about]);
+    $this->postJson($publish, ['version' => 1, 'draft_version' => 1])
+        ->assertUnprocessable()->assertJsonValidationErrors('publication');
+    $about->update(['slug' => 'studio', 'title' => 'About the studio']);
+    $draft = ['root' => [], 'content' => [[
+        'type' => 'Text',
+        'props' => ['id' => 'studio', 'heading' => 'New studio draft', 'body' => null],
+    ]]];
+    $save = publishingDashboardUrl('pages.draft', [$this->site, $about]);
+    $input = ['version' => 1, 'document' => $draft, 'autosave' => true];
+    $this->putJson($save, $input)->assertOk()->assertJsonPath('version', 2);
+    $this->putJson($save, $input)->assertOk()->assertJsonPath('version', 2);
+    expect($about->revisions()->count())->toBe(1);
+    $this->get($this->publicRoot.'/about')->assertSee('Live about');
+    $this->get($publicImages['about'])->assertOk();
+    $this->get($this->publicRoot.'/studio')->assertNotFound();
+
+    $this->postJson($publish, ['version' => 1, 'draft_version' => 1])->assertUnprocessable()->assertJsonValidationErrors('draft_version');
+    $this->postJson($publish, ['version' => 0, 'draft_version' => 2])->assertUnprocessable()->assertJsonValidationErrors('version');
+    $this->postJson($publish, ['version' => 1, 'draft_version' => 2])->assertOk()->assertJsonPath('url', $this->publicRoot.'/studio');
+    $snapshot = $this->site->publications()->latest('id')->firstOrFail()->snapshot;
+    expect($snapshot['name'])->toBe($first->snapshot['name'])
+        ->and($snapshot['pages'][2])->toBe($first->snapshot['pages'][2]);
+    $this->get($this->publicRoot.'/studio')->assertOk()->assertSee('New studio draft');
+    $this->get($this->publicRoot.'/about')->assertNotFound();
+    $this->get($publicImages['about'])->assertNotFound();
+    $this->get($publicImages['services'])->assertOk()->assertStreamedContent('services');
+    $this->post(publishingDashboardUrl('publications.restore', [$this->site, $first]), ['version' => 2])->assertRedirect();
+    $this->get($this->publicRoot.'/about')->assertOk()->assertSee('Live about');
+    $this->get($this->publicRoot.'/studio')->assertNotFound();
+});
+
+it('publishes site settings without publishing saved page edits', function () {
+    $this->post(publishingDashboardUrl('publications.store', $this->site), publicationInput($this->site, $this->home))->assertRedirect();
+    $initial = $this->site->publications()->sole()->snapshot;
+    $previous = SiteSnapshot::settingsFingerprint($this->site);
+    $this->site->update(['name' => 'New site name']);
+    $this->home->update(['title' => 'Private page title']);
+    $url = publishingDashboardUrl('publications.settings', $this->site);
+
+    $other = User::factory()->create();
+    $this->actingAs($other)->post($url, ['version' => 1, 'source' => $previous])->assertNotFound();
+    $this->actingAs($this->owner)->post($url, ['version' => 1, 'source' => $previous])->assertSessionHasErrors('source');
+    $this->post($url, ['version' => 1, 'source' => SiteSnapshot::settingsFingerprint($this->site)])->assertRedirect();
+    $snapshot = $this->site->publications()->latest('id')->firstOrFail()->snapshot;
+    expect($snapshot['name'])->toBe('New site name')
+        ->and($snapshot['pages'])->toBe($initial['pages']);
+});

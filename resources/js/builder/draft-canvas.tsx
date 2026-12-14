@@ -1,6 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { Puck } from '@puckeditor/core';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BuilderDocument } from '@/builder/components';
 import { editorConfig } from '@/builder/inspector-fields';
 import { SiteMediaProvider } from '@/builder/site-media';
@@ -9,6 +9,8 @@ import type { SiteDesign } from '@/builder/theme';
 import type { AiEditPage } from './ai-edits-panel';
 import { editorOverrides, EditorWorkspace } from './editor-workspace';
 import type { EditorPage } from './editor-workspace';
+import { PublishPageDialog } from './publish-page-dialog';
+import type { PagePublication, PublishSetup } from './publish-page-dialog';
 import '@puckeditor/core/puck.css';
 
 type Props = {
@@ -26,6 +28,7 @@ type Props = {
     aiEditPage?: AiEditPage;
     revisionsUrl?: string;
     saveLabel?: string;
+    publication?: PagePublication;
 };
 
 export function DraftCanvas({
@@ -43,6 +46,7 @@ export function DraftCanvas({
     aiEditPage,
     revisionsUrl,
     saveLabel,
+    publication,
 }: Props) {
     const config = useMemo(() => editorConfig(design), [design]);
     const editorData = useMemo(
@@ -51,62 +55,199 @@ export function DraftCanvas({
     );
     const currentData = useRef(editorData);
     const savedContent = useRef(JSON.stringify(editorData.content));
-    const saving = useRef(false);
+    const pendingSave = useRef<Promise<boolean> | null>(null);
+    const retryDraft = useRef<{ document: BuilderDocument; version: number }>(
+        null,
+    );
+    const saveTimer = useRef<number | undefined>(undefined);
+    const version = useRef(initialVersion);
+    const publishButton = useRef<HTMLButtonElement>(null);
+    const livePageLink = useRef<HTMLAnchorElement>(null);
+    const [dirty, setDirty] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [isPublishing, setIsPublishing] = useState(false);
     const [status, setStatus] = useState('Ready to edit');
+    const [saveError, setSaveError] = useState(false);
     const [savedVersion, setSavedVersion] = useState(initialVersion);
+    const [live, setLive] = useState(publication);
+    const [setupOpen, setSetupOpen] = useState(false);
+    const [publishError, setPublishError] = useState<string>();
+    const publishing = useRef(false);
 
-    async function save() {
-        if (saving.current) {
+    useEffect(() => {
+        if (!publication) {
             return;
         }
 
-        saving.current = true;
+        function protectDraft(event: BeforeUnloadEvent) {
+            if (
+                savedContent.current !==
+                JSON.stringify(currentData.current.content)
+            ) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        }
+
+        window.addEventListener('beforeunload', protectDraft);
+        return () => {
+            window.removeEventListener('beforeunload', protectDraft);
+            window.clearTimeout(saveTimer.current);
+        };
+    }, [publication]);
+
+    function hasUnsavedChanges() {
+        return (
+            savedContent.current !== JSON.stringify(currentData.current.content)
+        );
+    }
+
+    function saveOne() {
+        if (pendingSave.current) {
+            return pendingSave.current;
+        }
+
+        const attempt = retryDraft.current ?? {
+            document: currentData.current,
+            version: version.current,
+        };
         setIsSaving(true);
+        setSaveError(false);
         setStatus('Saving draft…');
 
-        const document = currentData.current;
-        try {
-            const cookie = window.document.cookie
-                .split('; ')
-                .find((entry) => entry.startsWith('XSRF-TOKEN='));
-            const token = decodeURIComponent(
-                cookie?.slice('XSRF-TOKEN='.length) ?? '',
-            );
-            const response = await fetch(saveUrl, {
-                method: 'PUT',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-XSRF-TOKEN': token,
-                },
-                body: JSON.stringify({
-                    document: saveTextBodies(document),
-                    version: savedVersion,
-                }),
+        pendingSave.current = postJson<{ version: number }>(saveUrl, 'PUT', {
+            document: saveTextBodies(attempt.document),
+            version: attempt.version,
+            ...(publication && { autosave: true }),
+        })
+            .then((result) => {
+                retryDraft.current = null;
+                version.current = result.version;
+                setSavedVersion(result.version);
+                savedContent.current = JSON.stringify(attempt.document.content);
+                setDirty(hasUnsavedChanges());
+                setStatus(
+                    hasUnsavedChanges() ? 'Unsaved changes' : 'Draft saved',
+                );
+                return true;
+            })
+            .catch((error: unknown) => {
+                retryDraft.current =
+                    error instanceof ResponseError ? null : attempt;
+                setSaveError(true);
+                setStatus(
+                    error instanceof ResponseError
+                        ? error.message
+                        : 'Could not confirm the save. Check your connection and retry.',
+                );
+                return false;
+            })
+            .finally(() => {
+                pendingSave.current = null;
+                setIsSaving(false);
             });
 
-            const result = await response.json();
-            if (!response.ok) {
-                setStatus(result.message ?? 'Draft could not be saved.');
+        return pendingSave.current;
+    }
+
+    async function saveDraft() {
+        window.clearTimeout(saveTimer.current);
+
+        if (!publication) {
+            return saveOne();
+        }
+
+        // Await an in-flight autosave before checking the current draft again.
+        while (
+            pendingSave.current ||
+            retryDraft.current ||
+            hasUnsavedChanges()
+        ) {
+            if (!(await saveOne())) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    async function publishPage(setup?: PublishSetup) {
+        if (!live || publishing.current) {
+            return;
+        }
+
+        if (!live.domain) {
+            setPublishError('A hosting domain must be configured to publish.');
+            return;
+        }
+
+        if (live.requiresSetup && !setup) {
+            setPublishError(undefined);
+            setSetupOpen(true);
+            return;
+        }
+
+        publishing.current = true;
+        setIsPublishing(true);
+        setPublishError(undefined);
+
+        try {
+            if (!(await saveDraft())) {
+                setPublishError(
+                    'The latest edits could not be saved. Retry the draft save before publishing.',
+                );
                 return;
             }
 
-            setSavedVersion(result.version);
-            savedContent.current = JSON.stringify(document.content);
-            setStatus(
-                savedContent.current ===
-                    JSON.stringify(currentData.current.content)
-                    ? 'Draft saved.'
-                    : 'Unsaved changes',
-            );
-        } catch {
-            setStatus(
-                'Could not confirm the save. Check your connection and try again.',
+            const result = await postJson<{
+                version: number;
+                draft_version: number;
+                url: string;
+            }>(live.publishUrl, 'POST', {
+                version: live.version,
+                draft_version: version.current,
+                ...setup,
+            });
+            setLive({
+                ...live,
+                version: result.version,
+                publishedVersion: result.draft_version,
+                url: result.url,
+                requiresSetup: false,
+            });
+            router.flushByCacheTags(`site:${design.siteId}`);
+            setSetupOpen(false);
+        } catch (error: unknown) {
+            setPublishError(
+                error instanceof ResponseError
+                    ? error.message
+                    : 'Could not confirm publication. Check your connection and reload to see the current status.',
             );
         } finally {
-            saving.current = false;
-            setIsSaving(false);
+            publishing.current = false;
+            setIsPublishing(false);
+        }
+    }
+
+    function changeDraft(data: BuilderDocument) {
+        if (
+            JSON.stringify(currentData.current.content) ===
+            JSON.stringify(data.content)
+        ) {
+            return;
+        }
+        currentData.current = data;
+        const unsaved = hasUnsavedChanges();
+        setDirty(unsaved);
+        if (!pendingSave.current) {
+            if (!unsaved && !retryDraft.current) {
+                setSaveError(false);
+            }
+            setStatus(unsaved ? 'Unsaved changes' : 'Ready to edit');
+        }
+        if (publication) {
+            window.clearTimeout(saveTimer.current);
+            saveTimer.current = window.setTimeout(() => void saveDraft(), 1000);
         }
     }
 
@@ -126,23 +267,7 @@ export function DraftCanvas({
                 data={editorData}
                 dnd={{ enableDragHandle: true }}
                 overrides={editorOverrides}
-                onChange={(data) => {
-                    currentData.current = data;
-                    if (!saving.current) {
-                        const dirty =
-                            savedContent.current !==
-                            JSON.stringify(data.content);
-                        setStatus((previous) => {
-                            if (dirty) {
-                                return 'Unsaved changes';
-                            }
-
-                            return previous === 'Unsaved changes'
-                                ? 'Ready to edit'
-                                : previous;
-                        });
-                    }
-                }}
+                onChange={changeDraft}
             >
                 <EditorWorkspace
                     title={title}
@@ -155,13 +280,93 @@ export function DraftCanvas({
                     aiEditPage={aiEditPage}
                     savedVersion={savedVersion}
                     revisionsUrl={revisionsUrl}
-                    saveLabel={saveLabel}
+                    saveLabel={
+                        live
+                            ? isPublishing
+                                ? 'Publishing…'
+                                : 'Publish page'
+                            : saveLabel
+                    }
+                    publishButton={live ? publishButton : undefined}
+                    liveUrl={live?.url}
+                    livePageLink={livePageLink}
+                    actionDisabled={
+                        live
+                            ? isPublishing ||
+                              (live.publishedVersion === savedVersion &&
+                                  !dirty &&
+                                  !isSaving)
+                            : isSaving
+                    }
+                    onRetrySave={
+                        publication && saveError
+                            ? () => void saveDraft()
+                            : undefined
+                    }
+                    publishError={setupOpen ? undefined : publishError}
                     onNavigate={confirmNavigation}
-                    onSave={save}
-                    isSaving={isSaving}
-                    status={status}
+                    onSave={
+                        live ? () => void publishPage() : () => void saveDraft()
+                    }
+                    isSaving={isSaving || (Boolean(publication) && dirty)}
+                    status={
+                        live?.url && !dirty && !isSaving && !saveError
+                            ? live.publishedVersion === savedVersion
+                                ? 'Published'
+                                : 'Draft changes'
+                            : status
+                    }
                 />
             </Puck>
+            {live && (
+                <PublishPageDialog
+                    publication={live}
+                    open={setupOpen}
+                    onOpenChange={(open) => {
+                        if (!publishing.current) setSetupOpen(open);
+                    }}
+                    busy={isPublishing}
+                    error={publishError && saveError ? status : publishError}
+                    onCloseAutoFocus={() =>
+                        (livePageLink.current ?? publishButton.current)?.focus()
+                    }
+                    onSubmit={(setup) => void publishPage(setup)}
+                />
+            )}
         </SiteMediaProvider>
     );
+}
+
+class ResponseError extends Error {}
+
+async function postJson<T>(
+    url: string,
+    method: 'PUT' | 'POST',
+    body: object,
+): Promise<T> {
+    const cookie = window.document.cookie
+        .split('; ')
+        .find((entry) => entry.startsWith('XSRF-TOKEN='));
+    const token = decodeURIComponent(cookie?.slice('XSRF-TOKEN='.length) ?? '');
+    const response = await fetch(url, {
+        method,
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': token,
+        },
+        body: JSON.stringify(body),
+    });
+    if (response.status >= 500) {
+        throw new Error('The server could not confirm the request.');
+    }
+
+    const result = await response.json();
+    if (!response.ok) {
+        throw new ResponseError(
+            result.message ?? 'The request could not be completed.',
+        );
+    }
+
+    return result;
 }

@@ -23,7 +23,7 @@ php artisan serve
 
 Open [the app](http://localhost:8000). Register and verify your email. The default local mailer writes verification and password-reset links to `storage/logs/laravel.log`. When using Vite hot reload, run `npm run dev` in a second terminal.
 
-After signing in, open or create a site in **Your websites**. The site opens to **Pages** and starts with a Home page. Select **Edit page** to work on Home, or **Add page** to start a blank draft. Enter a title and adjust the suggested URL path if needed. The new page opens in the page editor, where you can add blocks and select **Save draft**. **Preview draft** on the Pages list opens the persisted draft in a separate tab. The signed-in owner can access it.
+After signing in, open or create a site in **Your websites**. The site opens to **Pages** and starts with a Home page. Select **Edit page** to work on Home, or **Add page** to start a blank draft. Enter a title and adjust the suggested URL path if needed. The page editor saves the private draft after a short pause. Wait for **Draft saved** or **Draft changes** before leaving the editor. **Preview draft** on the Pages list opens the saved draft in a separate tab for the signed-in owner.
 
 The website sidebar links to Pages, AI generation, site theme, header and footer, the media library, publishing, the contact inbox, and website settings. Use **View site** at the bottom of the sidebar to open the live website. On a phone, open the sidebar with **Toggle Sidebar**. In the page editor, use the back arrow to return to the website’s Pages list.
 
@@ -81,9 +81,9 @@ On the website screen, open **Header and footer** and select **Choose logo** to 
 
 ## Publish a website
 
-Set `PUBLISHING_DOMAIN` to a dedicated hostname such as `sites.localhost` for local development. Open the website, select **Publishing**, and preview the saved pages. Choose the subdomain and homepage, then select **Publish website**. With the example local ports and domain, a site called `studio-north` opens at `http://studio-north.sites.localhost:8000/`.
+Set `PUBLISHING_DOMAIN` to a dedicated hostname such as `sites.localhost` for local development. In the page editor, select **Publish page**. On first publish, choose a subdomain and homepage. If you choose another page as the homepage, its saved draft goes live too. With the example local ports and domain, a site called `studio-north` opens at `http://studio-north.sites.localhost:8000/`.
 
-In **Page settings**, you can set an optional search title and description. The publishing screen shows the saved search metadata before approval. Publishing captures the saved pages, search metadata, site theme, and the images they reference. Save and publish a new version when you want draft edits to go live. **Restore publication** makes an earlier snapshot live, and **Unpublish** takes the public pages and images offline. Both actions leave drafts available in the editor.
+**Publish page** saves the latest edits before making that page and its search metadata live. The editor shows **Draft changes** after further edits are saved. In **Publishing**, use **Publish site settings** to update the website name, theme, header, and footer. Use **Publish all saved pages** if you want a site-wide release. **Restore publication** makes an earlier snapshot live, and **Unpublish** takes public pages and images offline. Both actions leave drafts available in the editor.
 
 For hosting, point wildcard DNS and TLS for the publishing domain at Laravel's public document root. Preserve the requested hostname and serve the compiled `/build` assets on customer hosts. For Arcane Sites, set `APP_URL=https://studio.arcanesites.com`, `PUBLISHING_DOMAIN=arcanesites.com`, and `PUBLISHING_RESERVED_SUBDOMAINS=www`. Laravel reserves the dashboard hostname automatically. List other infrastructure names in `PUBLISHING_RESERVED_SUBDOMAINS` as comma-separated labels. Keep session cookies host-only by leaving `SESSION_DOMAIN` unset. Public links use the scheme and port from `APP_URL`. Refresh Laravel's config and route caches after changing these settings. Run the database migrations before enabling publishing.
 
