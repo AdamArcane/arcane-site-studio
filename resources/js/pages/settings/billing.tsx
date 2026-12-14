@@ -69,6 +69,15 @@ export default function Billing({
             ? [{ interval, label: `${money(price)}/${periods[interval]}` }]
             : [];
     });
+    // The renewal terms are for a purchase, so they need something to buy.
+    const canBuy =
+        offers.length > 0 &&
+        websites.some(
+            (website) =>
+                !website.subscription &&
+                !website.included &&
+                !website.suspended,
+        );
     const waiting = websites.some(
         (website) => website.id === checkout && !website.subscription,
     );
@@ -121,7 +130,7 @@ export default function Billing({
                     </ul>
                 )}
 
-                {offers.length > 0 && (
+                {canBuy && (
                     <p className="text-sm text-muted-foreground">
                         Plus renews automatically until you cancel it.
                         {legalPages && (
