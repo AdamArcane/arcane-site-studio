@@ -956,11 +956,7 @@ export function extraBlocks(
             ),
         },
         Video: embed('Video', 'Video', 'YouTube or Vimeo link'),
-        Booking: embed(
-            'Booking',
-            'Booking calendar',
-            'Calendly scheduling link',
-        ),
+        Booking: embed('Booking', 'Calendly', 'Calendly scheduling link'),
         Map: embed('Map', 'Map', 'Google Maps embed URL'),
         Columns: {
             label: 'Two columns',

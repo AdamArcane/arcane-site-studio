@@ -67,7 +67,7 @@ Hover a block to see its outline. Click, tap, or tab to visible editable copy to
 
 Find **Rich text** under **Add blocks** or a column’s **Add widget** menu. Click its body for bold, italic, and list buttons. **Content → Body** uses Puck’s toolbar with underline and a list menu. Previously saved strikethrough still displays.
 
-In **Edit page**, open **Add blocks** to browse sections, widgets, embeds, and layouts. Use **Two columns** to arrange text, images, and buttons side by side. The columns stack on phones. Image fields use the website’s media library. Video, map, and booking embeds accept supported provider links and load after a visitor chooses to open them.
+In **Edit page**, open **Add blocks** to browse sections, widgets, embeds, and layouts. Use **Two columns** to arrange text, images, and buttons side by side. The columns stack on phones. Image fields use the website’s media library. Video, Calendly, and Map embeds accept supported provider links and load after a visitor chooses to open them.
 
 When a block needs content, its canvas placeholder shows what to add. Select **Edit content** on the placeholder to open the block’s fields, or use **Add widget** in an empty column. Placeholder guidance appears only on the edit canvas.
 

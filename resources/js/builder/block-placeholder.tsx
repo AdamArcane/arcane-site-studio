@@ -89,7 +89,7 @@ const placeholders = {
     Video: [Play, 'Add a video', 'Paste a YouTube or Vimeo link.'],
     Booking: [
         CalendarDays,
-        'Add a booking calendar',
+        'Add Calendly',
         'Paste a Calendly scheduling link.',
     ],
     Map: [MapPin, 'Add a map', 'Paste the embed URL from Google Maps.'],

@@ -4,7 +4,7 @@
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Sections | Hero, Rich text, Image and text, Services grid, Gallery, Testimonials, FAQ accordion, Business info, Pricing, Team, Contact form, Call to action |
 | Widgets  | Image, Button group, Social links, Click to call                                                                                                 |
-| Embeds   | Video, Booking calendar, Map                                                                                                                     |
+| Embeds   | Video, Calendly, Map                                                                                                                             |
 | Layout   | Two columns                                                                                                                                      |
 
 **Add blocks** shows square icon tiles in collapsible groups for Sections, Widgets, Embeds, and Layout. Tap a tile on a compact screen to add it to the end of the page, or drag a tile from the desktop drawer to the desired position.
@@ -23,7 +23,7 @@ New Social links blocks start with Instagram, Facebook, TikTok, YouTube, and Lin
 
 The Style tab edits optional `buttonStyle` (`outline`, `solid`, `brand`), `buttonLayout` (`row`, `stack`, `icon-top`), `labelDisplay` (`show`, `hide`), `iconShape` (`none`, `circle`, `square`, `rounded`), and `iconSize` (integer pixels from 12 to 48, default 18). Legacy `small`, `medium`, and `large` size presets render at 14, 18, and 24 px. Optional `iconColor` and `iconBackground` use six-digit hex colors or null to use automatic colors. The background applies when a shape is selected. Automatic icon color contrasts with a custom shape color and otherwise follows the link. Hidden labels provide accessible link names. Existing documents render with automatic icons, visible labels, outline buttons, and a wrapping row when those settings are absent.
 
-Video supports standard YouTube and public Vimeo URLs. Booking calendar accepts Calendly scheduling links. Map accepts the Google Maps embed URL from **Share → Embed a map**. The owner supplies the URL. The visitor chooses to load the iframe, and each embed offers a direct link to the provider.
+Video supports standard YouTube and public Vimeo URLs. The Calendly block accepts Calendly scheduling links. Map accepts the Google Maps embed URL from **Share → Embed a map**. The owner supplies the URL. The visitor chooses to load the iframe, and each embed offers a direct link to the provider.
 
 - [Puck slots and columns](https://puckeditor.com/docs/editor/components-and-fields/multi-column-layouts)
 - [YouTube iframe format](https://developers.google.com/youtube/player_parameters), [Vimeo embeds](https://help.vimeo.com/hc/en-us/articles/12426259908881-How-to-embed-my-video/), [Calendly iframe embeds](https://calendly.com/help/how-to-embed-calendly-with-an-iframe), and [Google Maps embed links](https://support.google.com/maps/answer/7101463)

@@ -4,7 +4,7 @@ import { BlockPlaceholder } from './block-placeholder';
 
 export type EmbedType = 'Video' | 'Booking' | 'Map';
 
-const label = { Video: 'video', Booking: 'booking calendar', Map: 'map' };
+const label = { Video: 'video', Booking: 'Calendly', Map: 'map' };
 
 function embedSource(
     type: EmbedType,
@@ -64,6 +64,11 @@ export function ProviderEmbed({
         ) : null;
     }
 
+    const linkLabel =
+        type === 'Booking'
+            ? 'Open Calendly'
+            : `Open ${label[type]} on its provider`;
+
     if (editing) {
         return (
             <div
@@ -81,7 +86,7 @@ export function ProviderEmbed({
                     className="site-provider-link"
                     editLabel={`Edit provider link for ${label[type]}`}
                 >
-                    Open {label[type]} on its provider
+                    {linkLabel}
                 </CanvasAction>
             </div>
         );
@@ -114,7 +119,7 @@ export function ProviderEmbed({
                     target="_blank"
                     rel="noopener noreferrer"
                 >
-                    Open {label[type]} on its provider
+                    {linkLabel}
                 </a>
             )}
         </div>
