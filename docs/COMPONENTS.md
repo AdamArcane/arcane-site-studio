@@ -7,7 +7,7 @@
 | Embeds   | Video, Booking calendar, Map                                                                                                                     |
 | Layout   | Two columns                                                                                                                                      |
 
-**Add blocks** shows square tiles with an icon and label for each block. Tap a tile on a compact screen to add it to the end of the page, or drag a tile from the desktop drawer to the desired position.
+**Add blocks** shows square icon tiles in collapsible groups for Sections, Widgets, Embeds, and Layout. Tap a tile on a compact screen to add it to the end of the page, or drag a tile from the desktop drawer to the desired position.
 
 Every block has a unique ID within the document. Existing section IDs and props keep their original shapes. A document can contain up to 50 blocks including the contents of columns. Two columns supports equal or asymmetric widths and stacks at phone widths. Each column can contain up to eight text, image, button group, social link, or click-to-call blocks. Slots live in block props. Existing documents with only top-level blocks use the same root and content fields.
 
