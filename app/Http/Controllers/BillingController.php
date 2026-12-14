@@ -78,7 +78,9 @@ class BillingController extends Controller
         $user = $request->user();
         abort_unless(Billing::configured() && $user->hasStripeId(), 404);
 
-        return Inertia::location($this->withStripe(fn (): string => $user->billingPortalUrl(route('billing.edit'))));
+        $options = array_filter(['configuration' => (string) config('billing.portal_configuration')]);
+
+        return Inertia::location($this->withStripe(fn (): string => $user->billingPortalUrl(route('billing.edit'), $options)));
     }
 
     /**
