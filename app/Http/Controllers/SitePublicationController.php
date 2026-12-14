@@ -26,7 +26,7 @@ class SitePublicationController extends Controller
         $live = $site->publications()->find($site->live_publication_id);
 
         return Inertia::render('sites/publishing', [
-            'site' => $site->only('id', 'name', 'public_subdomain', 'publication_version', 'live_publication_id'),
+            'site' => $site->only('id', 'name', 'public_subdomain', 'publication_version', 'live_publication_id', 'suspended_at'),
             'pages' => $pages,
             'domain' => PublishingHost::domain(),
             'publicUrl' => $site->public_subdomain === null ? null : PublishingHost::url($site->public_subdomain),
@@ -89,7 +89,7 @@ class SitePublicationController extends Controller
         $input = $request->validate(['version' => ['required', 'integer', 'min:0']]);
 
         DB::transaction(function () use ($site, $input): void {
-            $current = $this->lockCurrent($site, (int) $input['version']);
+            $current = $this->lockCurrent($site, (int) $input['version'], publishing: false);
             $current->makeLive(null);
         }, 3);
 
@@ -218,9 +218,13 @@ class SitePublicationController extends Controller
         return to_route('publications.index', $site);
     }
 
-    private function lockCurrent(Site $site, int $version): Site
+    /** A suspended website can be taken offline, but nothing new can go live. */
+    private function lockCurrent(Site $site, int $version, bool $publishing = true): Site
     {
         $current = Site::query()->lockForUpdate()->findOrFail($site->id);
+        if ($publishing && $current->isSuspended()) {
+            throw ValidationException::withMessages(['publication' => 'This website is suspended and cannot be published.']);
+        }
         if ($current->publication_version !== $version) {
             throw ValidationException::withMessages(['version' => 'Publishing status changed. Review the current status and try again.']);
         }

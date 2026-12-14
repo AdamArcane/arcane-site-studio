@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $public_subdomain
  * @property int|null $live_publication_id
  * @property int $publication_version
+ * @property Carbon|null $suspended_at
  */
 #[Fillable(['name', 'website_brief', 'website_details'])]
 class Site extends Model
@@ -32,6 +34,12 @@ class Site extends Model
         $this->live_publication_id = $publicationId;
         $this->publication_version++;
         $this->save();
+    }
+
+    /** Whether an operator has suspended this website or the account that owns it. */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null || $this->user->suspended_at !== null;
     }
 
     /** @return BelongsTo<User, $this> */
@@ -85,6 +93,7 @@ class Site extends Model
             'website_details' => 'array',
             'live_publication_id' => 'integer',
             'publication_version' => 'integer',
+            'suspended_at' => 'datetime',
         ];
     }
 }

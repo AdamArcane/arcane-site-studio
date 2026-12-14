@@ -26,7 +26,7 @@ export default function Login({
     canUsePasskeys,
     passkeyOrigins,
 }: Props) {
-    const { registrationEnabled } = usePage().props;
+    const { registrationEnabled, errors: pageErrors } = usePage().props;
 
     return (
         <>
@@ -51,82 +51,88 @@ export default function Login({
                 resetOnSuccess={['password']}
                 className="space-y-5"
             >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">Email address</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                name="email"
-                                required
-                                autoComplete="email"
-                                placeholder="email@example.com"
-                                aria-invalid={Boolean(errors.email)}
-                                aria-describedby={
-                                    errors.email
-                                        ? 'login-email-error'
-                                        : undefined
-                                }
-                                className="h-11 bg-card text-base sm:text-sm"
-                            />
-                            <InputError
-                                id="login-email-error"
-                                message={errors.email}
-                            />
-                        </div>
+                {({ processing, errors }) => {
+                    // A suspended account is redirected here with an error
+                    // that did not come from submitting this form.
+                    const emailError = errors.email ?? pageErrors.email;
 
-                        <div className="grid gap-2">
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                                <Label htmlFor="password">Password</Label>
-                                {canResetPassword && (
-                                    <TextLink
-                                        href={request()}
-                                        className="arcane-login-link text-sm"
-                                    >
-                                        Forgot your password?
-                                    </TextLink>
-                                )}
+                    return (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="email">Email address</Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    required
+                                    autoComplete="email"
+                                    placeholder="email@example.com"
+                                    aria-invalid={Boolean(emailError)}
+                                    aria-describedby={
+                                        emailError
+                                            ? 'login-email-error'
+                                            : undefined
+                                    }
+                                    className="h-11 bg-card text-base sm:text-sm"
+                                />
+                                <InputError
+                                    id="login-email-error"
+                                    message={emailError}
+                                />
                             </div>
-                            <PasswordInput
-                                id="password"
-                                name="password"
-                                required
-                                autoComplete="current-password"
-                                aria-invalid={Boolean(errors.password)}
-                                aria-describedby={
-                                    errors.password
-                                        ? 'login-password-error'
-                                        : undefined
-                                }
-                                className="h-11 bg-card text-base sm:text-sm"
-                            />
-                            <InputError
-                                id="login-password-error"
-                                message={errors.password}
-                            />
-                        </div>
 
-                        <div className="flex min-h-6 items-center gap-2.5">
-                            <Checkbox id="remember" name="remember" />
-                            <Label htmlFor="remember">Remember me</Label>
-                        </div>
+                            <div className="grid gap-2">
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                                    <Label htmlFor="password">Password</Label>
+                                    {canResetPassword && (
+                                        <TextLink
+                                            href={request()}
+                                            className="arcane-login-link text-sm"
+                                        >
+                                            Forgot your password?
+                                        </TextLink>
+                                    )}
+                                </div>
+                                <PasswordInput
+                                    id="password"
+                                    name="password"
+                                    required
+                                    autoComplete="current-password"
+                                    aria-invalid={Boolean(errors.password)}
+                                    aria-describedby={
+                                        errors.password
+                                            ? 'login-password-error'
+                                            : undefined
+                                    }
+                                    className="h-11 bg-card text-base sm:text-sm"
+                                />
+                                <InputError
+                                    id="login-password-error"
+                                    message={errors.password}
+                                />
+                            </div>
 
-                        <Button
-                            type="submit"
-                            className="arcane-login-submit h-11 w-full justify-between px-4"
-                            disabled={processing}
-                            data-test="login-button"
-                        >
-                            Log in
-                            {processing ? (
-                                <Spinner />
-                            ) : (
-                                <ArrowRight aria-hidden="true" />
-                            )}
-                        </Button>
-                    </>
-                )}
+                            <div className="flex min-h-6 items-center gap-2.5">
+                                <Checkbox id="remember" name="remember" />
+                                <Label htmlFor="remember">Remember me</Label>
+                            </div>
+
+                            <Button
+                                type="submit"
+                                className="arcane-login-submit h-11 w-full justify-between px-4"
+                                disabled={processing}
+                                data-test="login-button"
+                            >
+                                Log in
+                                {processing ? (
+                                    <Spinner />
+                                ) : (
+                                    <ArrowRight aria-hidden="true" />
+                                )}
+                            </Button>
+                        </>
+                    );
+                }}
             </Form>
 
             <p className="mt-6 border-t pt-5 text-center text-sm text-muted-foreground">

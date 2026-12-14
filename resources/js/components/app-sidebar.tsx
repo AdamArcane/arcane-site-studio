@@ -103,15 +103,22 @@ function AdminNavigation() {
 
 function SitePublicationFooter() {
     const { sitePublication } = usePage<{
-        sitePublication: { published: boolean; url: string | null } | null;
+        sitePublication: {
+            published: boolean;
+            suspended: boolean;
+            url: string | null;
+        } | null;
     }>().props;
 
     if (!sitePublication) {
         return null;
     }
 
-    const { published, url } = sitePublication;
-    const status = published ? 'Published' : 'Unpublished';
+    const { published, suspended, url } = sitePublication;
+    let status = published ? 'Published' : 'Unpublished';
+    if (suspended) {
+        status = 'Suspended';
+    }
 
     return (
         <SidebarMenu className="border-b border-sidebar-border pb-2">

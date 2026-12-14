@@ -17,6 +17,7 @@ type Props = {
         public_subdomain: string | null;
         live_publication_id: number | null;
         publication_version: number;
+        suspended_at: string | null;
     };
     pages: (SavedPage & {
         seo_title: string | null;
@@ -41,6 +42,11 @@ export default function Publishing({
     publications,
 }: Props) {
     const live = site.live_publication_id !== null;
+    const suspended = site.suspended_at !== null;
+    let status = live ? 'Published' : 'Unpublished';
+    if (suspended) {
+        status = 'Suspended';
+    }
     const siteCacheTag = `site:${site.id}`;
     const defaultHome =
         pages.find((page) => page.slug === homepage) ??
@@ -61,10 +67,10 @@ export default function Publishing({
                         <Globe2 size={19} />
                     </span>
                     <h2 className="font-serif text-2xl tracking-tight">
-                        {live ? 'Published' : 'Unpublished'}
+                        {status}
                     </h2>
                 </div>
-                {live && publicUrl && (
+                {live && !suspended && publicUrl && (
                     <a
                         href={publicUrl}
                         target="_blank"

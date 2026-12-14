@@ -54,10 +54,12 @@ class HandleInertiaRequests extends Middleware
                     return null;
                 }
 
-                $published = $site->live_publication_id !== null;
+                $suspended = $site->suspended_at !== null;
+                $published = ! $suspended && $site->live_publication_id !== null;
 
                 return [
                     'published' => $published,
+                    'suspended' => $suspended,
                     'url' => $published && $site->public_subdomain !== null
                         ? PublishingHost::url($site->public_subdomain)
                         : null,

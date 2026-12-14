@@ -66,6 +66,8 @@ The admin views select account and website metadata and token counts. They do no
 
 Admins can also open and close new registration from `/admin/settings`. The single-row `app_settings` table holds this and any future site-wide operator toggles. Closing it blocks `CreateNewUser` and hides the sign-up links on the welcome, login, and register pages; existing accounts can still sign in. Registration starts open, so a new installation can create its first account. Both deployment models use the same setting.
 
+Admins can suspend and reinstate an account or a website from the account and website lists. `users.suspended_at` and `sites.suspended_at` record it; nothing is deleted, so reinstating restores the same live publication. A suspended account is signed out on its next request, however it signs in, and all its websites stop serving pages, media, and contact forms. A suspended website stops serving and refuses publishing, restoring, and AI requests, including queued ones; its owner can still edit drafts, read the inbox, unpublish, and delete it. Admin accounts cannot be suspended until their admin access is revoked. Each change is written to the application log.
+
 ## Deployment models
 
 Use the same Laravel application, Puck document format, and publication snapshots for self-hosted installations and the Arcane Tech hosted service. Operators configure their own app and publishing hostnames, database, storage, queue, and mail. AI workflows use credentials configured by the operator. Manual building, previewing, publishing, and the contact inbox must work independently of Arcane Tech accounts, billing, and infrastructure.

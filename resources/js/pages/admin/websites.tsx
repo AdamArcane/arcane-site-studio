@@ -5,10 +5,13 @@ import {
     formatDate,
     formatNumber,
 } from '@/components/admin-list';
+import { SuspensionButton } from '@/components/suspension-button';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
+import { Badge } from '@/components/ui/badge';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated } from '@/builder/types';
 import { accounts, websites as websitesRoute } from '@/routes/admin';
+import { suspension } from '@/routes/admin/websites';
 
 type Website = {
     id: number;
@@ -17,6 +20,8 @@ type Website = {
     subdomain: string | null;
     url: string | null;
     published: boolean;
+    suspended: boolean;
+    owner_suspended: boolean;
     last_published_at: string | null;
     created_at: string;
     tokens: number;
@@ -27,6 +32,10 @@ type Props = {
     account: { id: number; email: string } | null;
     websites: Paginated<Website>;
 };
+
+const Status = ({ children }: { children: string }) => (
+    <Badge variant="destructive">{children}</Badge>
+);
 
 export default function AdminWebsites({ search, account, websites }: Props) {
     return (
@@ -98,8 +107,15 @@ export default function AdminWebsites({ search, account, websites }: Props) {
                     },
                     {
                         header: 'Status',
-                        cell: (site) =>
-                            site.published ? 'Published' : 'Unpublished',
+                        cell: (site) => {
+                            if (site.suspended) {
+                                return <Status>Suspended</Status>;
+                            }
+                            if (site.owner_suspended) {
+                                return <Status>Owner suspended</Status>;
+                            }
+                            return site.published ? 'Published' : 'Unpublished';
+                        },
                     },
                     {
                         header: 'Last publish',
@@ -113,6 +129,19 @@ export default function AdminWebsites({ search, account, websites }: Props) {
                         header: 'AI tokens',
                         numeric: true,
                         cell: (site) => formatNumber(site.tokens),
+                    },
+                    {
+                        header: 'Access',
+                        cell: (site) => (
+                            <div className="flex justify-end md:justify-start">
+                                <SuspensionButton
+                                    form={suspension.form(site.id)}
+                                    suspended={site.suspended}
+                                    name={site.name}
+                                    warning="It goes offline and cannot be published until reinstated."
+                                />
+                            </div>
+                        ),
                     },
                 ]}
             />

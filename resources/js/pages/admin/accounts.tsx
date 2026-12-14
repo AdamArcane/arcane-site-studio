@@ -5,11 +5,13 @@ import {
     formatDate,
     formatNumber,
 } from '@/components/admin-list';
+import { SuspensionButton } from '@/components/suspension-button';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 import { Badge } from '@/components/ui/badge';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated } from '@/builder/types';
 import { accounts as accountsRoute, websites } from '@/routes/admin';
+import { suspension } from '@/routes/admin/accounts';
 
 type Account = {
     id: number;
@@ -17,6 +19,7 @@ type Account = {
     email: string;
     verified: boolean;
     is_admin: boolean;
+    suspended: boolean;
     created_at: string | null;
     sites_count: number;
     tokens: number;
@@ -56,6 +59,14 @@ export default function AdminAccounts({ search, accounts }: Props) {
                                         Admin
                                     </Badge>
                                 )}
+                                {account.suspended && (
+                                    <Badge
+                                        variant="destructive"
+                                        className="ml-2"
+                                    >
+                                        Suspended
+                                    </Badge>
+                                )}
                                 <span className="block font-normal text-muted-foreground">
                                     {account.email}
                                 </span>
@@ -90,6 +101,24 @@ export default function AdminAccounts({ search, accounts }: Props) {
                         header: 'AI tokens',
                         numeric: true,
                         cell: (account) => formatNumber(account.tokens),
+                    },
+                    {
+                        header: 'Access',
+                        cell: (account) =>
+                            account.is_admin ? (
+                                <span className="text-muted-foreground">
+                                    Admin
+                                </span>
+                            ) : (
+                                <div className="flex justify-end md:justify-start">
+                                    <SuspensionButton
+                                        form={suspension.form(account.id)}
+                                        suspended={account.suspended}
+                                        name={account.email}
+                                        warning="They are signed out and all their websites go offline."
+                                    />
+                                </div>
+                            ),
                     },
                 ]}
             />

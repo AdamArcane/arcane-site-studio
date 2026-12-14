@@ -34,6 +34,11 @@ class GeneratePageEdit implements ShouldQueue
 
         try {
             $site = $proposal->page->site;
+            if ($site->isSuspended()) {
+                $this->markFailed();
+
+                return;
+            }
             $document = Context::scope(
                 fn () => $generator->generate($proposal->instruction, $proposal->source_document),
                 hidden: [AiUsageRecord::CONTEXT => [

@@ -23,7 +23,7 @@ class SiteController extends Controller
     {
         return Inertia::render('dashboard', [
             'sites' => $request->user()->sites()
-                ->select(['id', 'name'])
+                ->select(['id', 'name', 'suspended_at'])
                 ->withCount('pages')
                 ->latest('id')
                 ->paginate(24),

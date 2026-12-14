@@ -11,7 +11,11 @@ import { dashboard } from '@/routes';
 import { show, store } from '@/routes/sites';
 import './dashboard.css';
 
-type Props = { sites: Paginated<SiteSummary & { pages_count: number }> };
+type Props = {
+    sites: Paginated<
+        SiteSummary & { pages_count: number; suspended_at: string | null }
+    >;
+};
 
 function siteInitial(name: string) {
     // Preserve emoji and other composed characters from website names.
@@ -103,6 +107,11 @@ export default function Dashboard({ sites }: Props) {
                                             {site.pages_count === 1
                                                 ? 'page'
                                                 : 'pages'}
+                                            {site.suspended_at && (
+                                                <span className="font-medium text-destructive">
+                                                    {' · Suspended'}
+                                                </span>
+                                            )}
                                         </p>
                                     </div>
                                     <span

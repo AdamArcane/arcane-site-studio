@@ -65,6 +65,10 @@ class PageEditController extends Controller
                 return $existing;
             }
 
+            if ($site->isSuspended()) {
+                throw ValidationException::withMessages(['instruction' => 'This website is suspended, so AI editing is unavailable.']);
+            }
+
             if (blank(config('services.openai.key'))) {
                 throw ValidationException::withMessages(['instruction' => 'AI editing is unavailable until an OpenAI API key is configured.']);
             }

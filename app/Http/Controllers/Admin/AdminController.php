@@ -11,12 +11,13 @@ use App\Publishing\PublishingHost;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Read-only views across all accounts. Select fields explicitly: drafts,
- * website briefs, and contact messages stay out of the admin area.
+ * Views across all accounts, plus operator controls. Select fields explicitly:
+ * drafts, website briefs, and contact messages stay out of the admin area.
  */
 class AdminController extends Controller
 {
@@ -67,6 +68,7 @@ class AdminController extends Controller
                     'email' => $user->email,
                     'verified' => $user->email_verified_at !== null,
                     'is_admin' => $user->is_admin,
+                    'suspended' => $user->suspended_at !== null,
                     'created_at' => $user->created_at?->toIso8601String(),
                     'sites_count' => (int) $user->getAttribute('sites_count'),
                     'tokens' => (int) $user->getAttribute('input_tokens') + (int) $user->getAttribute('output_tokens'),
@@ -83,8 +85,8 @@ class AdminController extends Controller
             'search' => $search,
             'account' => $account === null ? null : User::query()->findOrFail($account)->only('id', 'email'),
             'websites' => Site::query()
-                ->select(['id', 'user_id', 'name', 'public_subdomain', 'live_publication_id', 'created_at'])
-                ->with('user:id,email')
+                ->select(['id', 'user_id', 'name', 'public_subdomain', 'live_publication_id', 'created_at', 'suspended_at'])
+                ->with('user:id,email,suspended_at')
                 ->when($account !== null, fn (Builder $query) => $query->where('user_id', $account))
                 ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
                     ->whereLike('name', "%{$search}%")
@@ -99,15 +101,58 @@ class AdminController extends Controller
                     'name' => (string) $site->getAttribute('name'),
                     'owner' => $site->user->email,
                     'subdomain' => $site->public_subdomain,
-                    'url' => $site->live_publication_id !== null && $site->public_subdomain !== null
+                    'url' => ! $site->isSuspended() && $site->live_publication_id !== null && $site->public_subdomain !== null
                         ? PublishingHost::url($site->public_subdomain)
                         : null,
                     'published' => $site->live_publication_id !== null,
+                    'suspended' => $site->suspended_at !== null,
+                    'owner_suspended' => $site->user->suspended_at !== null,
                     'last_published_at' => $site->getAttribute('last_published_at'),
                     'created_at' => $site->getAttribute('created_at'),
                     'tokens' => (int) $site->getAttribute('input_tokens') + (int) $site->getAttribute('output_tokens'),
                 ]),
         ]);
+    }
+
+    public function suspendAccount(Request $request, User $user): RedirectResponse
+    {
+        // Also stops admins locking themselves out. Revoke admin access first.
+        abort_if($user->is_admin, 403);
+        $suspended = $this->suspended($request);
+        $user->forceFill(['suspended_at' => $suspended ? $user->suspended_at ?? now() : null])->save();
+
+        return $this->suspensionChanged($request, 'account', $user->id, $suspended);
+    }
+
+    public function suspendWebsite(Request $request, Site $site): RedirectResponse
+    {
+        $suspended = $this->suspended($request);
+        $site->forceFill(['suspended_at' => $suspended ? $site->suspended_at ?? now() : null])->save();
+
+        return $this->suspensionChanged($request, 'website', (int) $site->getKey(), $suspended);
+    }
+
+    private function suspended(Request $request): bool
+    {
+        $request->validate(['suspended' => ['required', 'boolean']]);
+
+        return $request->boolean('suspended');
+    }
+
+    private function suspensionChanged(Request $request, string $type, int $id, bool $suspended): RedirectResponse
+    {
+        Log::info('Suspension changed.', [
+            'admin_id' => $request->user()?->id,
+            'type' => $type,
+            'id' => $id,
+            'suspended' => $suspended,
+        ]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => ucfirst($type).($suspended ? ' suspended.' : ' reinstated.'),
+        ]);
+
+        return back(fallback: route("admin.{$type}s"));
     }
 
     private function search(Request $request): string

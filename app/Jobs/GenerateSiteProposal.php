@@ -35,6 +35,12 @@ class GenerateSiteProposal implements ShouldQueue
             return;
         }
 
+        if ($proposal->site->isSuspended()) {
+            $this->markFailed();
+
+            return;
+        }
+
         try {
             $output = Context::scope(
                 fn () => $generator->generate($proposal->site->name, $proposal->brief),

@@ -53,6 +53,10 @@ class SiteProposalController extends Controller
                 return $existing;
             }
 
+            if ($current->isSuspended()) {
+                throw ValidationException::withMessages(['generation' => 'This website is suspended, so AI generation is unavailable.']);
+            }
+
             if (blank(config('services.openai.key'))) {
                 throw ValidationException::withMessages(['generation' => 'AI generation is unavailable until an OpenAI API key is configured.']);
             }
