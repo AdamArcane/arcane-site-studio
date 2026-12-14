@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Publishing\CustomDomains;
+use App\Publishing\Domains\CloudflareDomainProvider;
+use App\Publishing\Domains\DomainProvider;
+use App\Publishing\Domains\ManualDomainProvider;
 use App\Publishing\PublishingHost;
 use App\SiteGeneration\OpenAiSiteGenerator;
 use App\SiteGeneration\SiteGenerator;
@@ -26,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(SiteGenerator::class, OpenAiSiteGenerator::class);
+        $this->app->bind(DomainProvider::class, fn (): DomainProvider => config('publishing.custom_domain_provider') === 'cloudflare'
+            ? new CloudflareDomainProvider((string) config('publishing.cloudflare.token'), (string) config('publishing.cloudflare.zone'))
+            : new ManualDomainProvider);
     }
 
     /**
@@ -48,10 +55,12 @@ class AppServiceProvider extends ServiceProvider
             ->by($request->getHost().'|'.$request->ip()));
 
         Event::listen(function (RouteMatched $event): void {
-            abort_if(
-                PublishingHost::isCustomerHost($event->request->getHost()) && ! $event->route->named('published.*'),
-                404,
-            );
+            // With custom domains on, only the dashboard host reaches the dashboard.
+            $host = $event->request->getHost();
+            $public = PublishingHost::isCustomerHost($host)
+                || (CustomDomains::enabled() && $host !== PublishingHost::dashboard());
+
+            abort_if($public && ! $event->route->named('published.*'), 404);
         });
     }
 

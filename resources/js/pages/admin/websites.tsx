@@ -8,10 +8,11 @@ import {
 import { SuspensionButton } from '@/components/suspension-button';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated } from '@/builder/types';
 import { accounts, websites as websitesRoute } from '@/routes/admin';
-import { suspension } from '@/routes/admin/websites';
+import { customDomains as domains, suspension } from '@/routes/admin/websites';
 
 type Website = {
     id: number;
@@ -25,19 +26,27 @@ type Website = {
     last_published_at: string | null;
     created_at: string;
     tokens: number;
+    custom_domains: boolean;
+    hostname: string | null;
 };
 
 type Props = {
     search: string;
     account: { id: number; email: string } | null;
     websites: Paginated<Website>;
+    customDomains: boolean;
 };
 
 const Status = ({ children }: { children: string }) => (
     <Badge variant="destructive">{children}</Badge>
 );
 
-export default function AdminWebsites({ search, account, websites }: Props) {
+export default function AdminWebsites({
+    search,
+    account,
+    websites,
+    customDomains,
+}: Props) {
     return (
         <WorkspacePage>
             <Head title="All websites · Admin" />
@@ -133,13 +142,35 @@ export default function AdminWebsites({ search, account, websites }: Props) {
                     {
                         header: 'Access',
                         cell: (site) => (
-                            <div className="flex justify-end md:justify-start">
+                            <div className="flex flex-col items-end gap-2 md:items-start">
                                 <SuspensionButton
                                     form={suspension.form(site.id)}
                                     suspended={site.suspended}
                                     name={site.name}
                                     warning="It goes offline and cannot be published until reinstated."
                                 />
+                                {customDomains && (
+                                    <Button asChild variant="outline" size="sm">
+                                        <Link
+                                            href={domains(site.id)}
+                                            data={{
+                                                enabled: !site.custom_domains,
+                                            }}
+                                            as="button"
+                                            preserveScroll
+                                            aria-label={`${site.custom_domains ? 'Disable' : 'Enable'} custom domain for ${site.name}`}
+                                        >
+                                            {site.custom_domains
+                                                ? 'Disable domain'
+                                                : 'Enable domain'}
+                                        </Link>
+                                    </Button>
+                                )}
+                                {site.hostname && (
+                                    <span className="wrap-anywhere text-muted-foreground">
+                                        {site.hostname}
+                                    </span>
+                                )}
                             </div>
                         ),
                     },

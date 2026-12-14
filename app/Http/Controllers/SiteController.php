@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Page;
 use App\Models\Site;
+use App\Publishing\CustomDomains;
 use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use App\SiteDesign\SiteImageStorage;
@@ -156,8 +157,10 @@ class SiteController extends Controller
     public function destroy(Site $site): RedirectResponse
     {
         Gate::authorize('delete', $site);
+        $providerIds = CustomDomains::providerIds([(int) $site->getKey()]);
         if ($site->delete()) {
             SiteImageStorage::purge($site->user_id, $site->id);
+            CustomDomains::release($providerIds);
         }
 
         return to_route('dashboard');

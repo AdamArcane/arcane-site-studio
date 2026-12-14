@@ -95,6 +95,12 @@ In the editor, **Publish page** saves the latest edits before making that page a
 
 For hosting, point wildcard DNS and TLS for the publishing domain at Laravel's public document root. Preserve the requested hostname and serve the compiled `/build` assets on customer hosts. For Arcane Sites, set `APP_URL=https://studio.arcanesites.com`, `PUBLISHING_DOMAIN=arcanesites.com`, and `PUBLISHING_RESERVED_SUBDOMAINS=www`. Laravel reserves the dashboard hostname automatically. List other infrastructure names in `PUBLISHING_RESERVED_SUBDOMAINS` as comma-separated labels. Keep session cookies host-only by leaving `SESSION_DOMAIN` unset. Public links use the scheme and port from `APP_URL`. Refresh Laravel's config and route caches after changing these settings. Run the database migrations before enabling publishing.
 
+### Custom domains
+
+To let owners connect their own domains, set `CUSTOM_DOMAIN_TARGET` to a hostname that resolves to this application, then turn the feature on per website from **Admin → All websites**. Owners add a CNAME to that hostname and a TXT record shown on the Publishing page.
+
+With `CUSTOM_DOMAIN_PROVIDER=manual`, your web server or proxy must accept those hostnames and issue their certificates. With `cloudflare`, set `CLOUDFLARE_SAAS_TOKEN` (SSL and Certificates edit permission for the zone) and `CLOUDFLARE_ZONE_ID`; see [staging operations](docs/PILOT-OPERATIONS.md#custom-domains). While custom domains are on, the dashboard answers only on the `APP_URL` hostname.
+
 ## Receive contact messages and review revisions
 
 In Puck, add **Contact form**, save the draft, and publish the website. Visitors can send their name, email, and message from the public page. Read submissions under **Contact inbox** on the website screen.

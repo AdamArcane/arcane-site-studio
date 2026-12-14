@@ -6,6 +6,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageEditController;
 use App\Http\Controllers\SiteChromeController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\SiteDomainController;
 use App\Http\Controllers\SiteImageController;
 use App\Http\Controllers\SiteProposalController;
 use App\Http\Controllers\SitePublicationController;
@@ -27,6 +28,9 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('sites/{site}/publishing', [SitePublicationController::class, 'store'])->name('publications.store');
     Route::post('sites/{site}/publishing/settings', [SitePublicationController::class, 'publishSettings'])->name('publications.settings');
     Route::delete('sites/{site}/publishing', [SitePublicationController::class, 'destroy'])->name('publications.destroy');
+    Route::post('sites/{site}/domain', [SiteDomainController::class, 'store'])->name('site-domain.store');
+    Route::post('sites/{site}/domain/check', [SiteDomainController::class, 'check'])->middleware('throttle:10,1')->name('site-domain.check');
+    Route::delete('sites/{site}/domain', [SiteDomainController::class, 'destroy'])->name('site-domain.destroy');
     Route::post('sites/{site}/publishing/{publication}/restore', [SitePublicationController::class, 'restore'])->name('publications.restore');
 
     Route::get('sites/{site}/contact-inbox', [ContactInboxController::class, 'index'])->name('contact-inbox.index');

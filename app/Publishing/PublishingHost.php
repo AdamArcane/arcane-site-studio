@@ -41,14 +41,20 @@ class PublishingHost
             return null;
         }
 
+        return self::origin("{$subdomain}.{$domain}").'/';
+    }
+
+    /** The scheme, host, and port visitors use to reach a host served by this application. */
+    public static function origin(string $host): string
+    {
         $parts = parse_url((string) config('app.url'));
         $scheme = ($parts['scheme'] ?? null) === 'https' ? 'https' : 'http';
         $port = isset($parts['port']) ? ':'.$parts['port'] : '';
 
-        return "{$scheme}://{$subdomain}.{$domain}{$port}/";
+        return "{$scheme}://{$host}{$port}";
     }
 
-    private static function dashboard(): string
+    public static function dashboard(): string
     {
         return rtrim(strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST)), '.');
     }
@@ -58,9 +64,12 @@ class PublishingHost
     {
         $labels = explode(',', strtolower((string) config('publishing.reserved_subdomains')));
         $suffix = '.'.$domain;
-        $dashboard = self::dashboard();
-        if (str_ends_with($dashboard, $suffix)) {
-            $labels[] = substr($dashboard, 0, -strlen($suffix));
+        // No website may take the dashboard's name or the custom domain target's.
+        $target = rtrim(strtolower((string) config('publishing.custom_domain_target')), '.');
+        foreach ([self::dashboard(), $target] as $host) {
+            if (str_ends_with($host, $suffix)) {
+                $labels[] = substr($host, 0, -strlen($suffix));
+            }
         }
 
         return array_values(array_filter(

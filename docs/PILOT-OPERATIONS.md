@@ -9,6 +9,19 @@ The existing Ploi deployment is staging. The dashboard is at `https://studio.arc
 - Verify the dashboard and `/up` over HTTPS. Check the configured application URL, publishing domain, wildcard DNS and TLS, proxy headers, and session cookie scope before testing customer subdomains.
 - The existing Ploi site has since deployed successfully, uses MySQL and private R2 media, and has a supervised queue worker and health URL. Its deployment script stops on errors and restarts the worker, but still runs migrations after the frontend build; correct that ordering.
 
+## Custom domains
+
+Not yet set up on staging. Each step changes shared infrastructure, so do them in order and check the dashboard and a published site after the web server change.
+
+1. In Cloudflare, enable Cloudflare for SaaS on the `arcanesites.com` zone (SSL/TLS, Custom Hostnames). It needs a payment method; the first 100 hostnames are free.
+2. Add a proxied `origin.arcanesites.com` A record for the server and set it as the fallback origin. Add a proxied `customers.arcanesites.com` CNAME to it.
+3. Create an API token limited to that zone with SSL and Certificates edit permission.
+4. Make this site's Nginx server block the default for unknown hostnames on port 443, because Cloudflare forwards the customer's hostname. Other sites share the server, so check for an existing default first.
+5. Set `CUSTOM_DOMAIN_TARGET=customers.arcanesites.com`, `CUSTOM_DOMAIN_PROVIDER=cloudflare`, `CLOUDFLARE_SAAS_TOKEN`, and `CLOUDFLARE_ZONE_ID`, add `origin` to `PUBLISHING_RESERVED_SUBDOMAINS`, then redeploy and check that the queue worker restarted.
+6. Enable one test website, connect a domain you own, and confirm HTTPS, images, the contact form, and disconnecting.
+
+The zone's SSL mode is Full, which does not verify the origin certificate. A Cloudflare origin certificate would allow Full (strict).
+
 ## Admin access
 
 Register and verify the account, turn on two-factor authentication under Security settings, then run `php artisan admin:set you@example.com` on the server. Add `--revoke` to remove access. The admin area is at `/admin`.

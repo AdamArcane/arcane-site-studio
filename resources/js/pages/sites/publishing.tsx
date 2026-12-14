@@ -2,6 +2,8 @@ import { ArrowUpRight, Globe2, History } from 'lucide-react';
 import { Form, Head } from '@inertiajs/react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SavedPage, SiteSummary } from '@/builder/types';
+import { CustomDomainSection } from '@/components/custom-domain';
+import type { CustomDomain } from '@/components/custom-domain';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +31,7 @@ type Props = {
     settingsSource: string;
     homepage: string | null;
     publications: Paginated<{ id: number; created_at: string }>;
+    customDomain: CustomDomain | null;
 };
 
 export default function Publishing({
@@ -40,6 +43,7 @@ export default function Publishing({
     settingsSource,
     homepage,
     publications,
+    customDomain,
 }: Props) {
     const live = site.live_publication_id !== null;
     const suspended = site.suspended_at !== null;
@@ -111,6 +115,13 @@ export default function Publishing({
                     </p>
                 )}
             </section>
+
+            {customDomain && (
+                <CustomDomainSection
+                    siteId={site.id}
+                    customDomain={customDomain}
+                />
+            )}
 
             {live && domain && (
                 <section className="space-y-3 rounded-xl border bg-card p-5">

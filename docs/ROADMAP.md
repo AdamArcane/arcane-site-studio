@@ -40,7 +40,7 @@ Free hosted sites carry a small “Made with Arcane Sites” badge, which Plus r
 7. Launch billing after custom domains work end to end. Before building it, ask a few businesses to pay, by manual invoice if needed. Explain each upgrade where owners use it. Show when paid access ends and when the custom address will stop serving the site. After the communicated grace period, serve the same publication at its reserved hosted address. Owners retain their drafts, editor access, and inbox. Add the Free badge in the same release, controlled by hosted-service configuration, so Plus can remove it from that day.
 8. Add visitor confirmations to Plus, with editable acknowledgement and sign-off. Limit them, since anyone can type any address into a form.
 
-Start Plus at about $10 a month or $96 a year per website, and confirm the price and AI and email allowances after measuring usage and delivery costs. Start with included allowances and no automatic overages. Reusable brand kits and saved section presets are candidates for later Plus customization.
+Decided December 14, 2026: build custom domains before any billing code, sell Plus per website at a price the operator can configure, and add a Plan and billing page for owners along with billing. Until then an admin enables custom domains per website. Start Plus at about $10 a month or $96 a year per website, and confirm the price and AI and email allowances after measuring usage and delivery costs. Start with included allowances and no automatic overages. Reusable brand kits and saved section presets are candidates for later Plus customization.
 
 ### License
 

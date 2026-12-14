@@ -10,15 +10,15 @@ use Illuminate\Support\Facades\DB;
 
 class PublishedContactController extends Controller
 {
-    public function store(Request $request, string $subdomain, string $slug): JsonResponse
+    public function store(Request $request): JsonResponse
     {
+        $slug = (string) $request->route('slug');
         abort_unless($request->isJson(), 415);
         $origin = $request->headers->get('Origin');
-        $publicUrl = PublishingHost::url($subdomain);
-        abort_if($origin !== null && ($publicUrl === null || $origin !== rtrim($publicUrl, '/')), 403);
+        abort_if($origin !== null && $origin !== PublishingHost::origin($request->getHost()), 403);
 
-        DB::transaction(function () use ($request, $subdomain, $slug): void {
-            [$site, $publication] = LivePublication::resolve($request, $subdomain, lock: true);
+        DB::transaction(function () use ($request, $slug): void {
+            [$site, $publication] = LivePublication::resolve($request, lock: true);
             $page = collect($publication->snapshot['pages'])->firstWhere('slug', $slug);
             abort_if($page === null, 404);
 

@@ -7,6 +7,7 @@ use App\Models\AiUsageRecord;
 use App\Models\AppSetting;
 use App\Models\Site;
 use App\Models\User;
+use App\Publishing\CustomDomains;
 use App\Publishing\PublishingHost;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -82,11 +83,12 @@ class AdminController extends Controller
         $account = $request->integer('account') ?: null;
 
         return Inertia::render('admin/websites', [
+            'customDomains' => CustomDomains::enabled(),
             'search' => $search,
             'account' => $account === null ? null : User::query()->findOrFail($account)->only('id', 'email'),
             'websites' => Site::query()
-                ->select(['id', 'user_id', 'name', 'public_subdomain', 'live_publication_id', 'created_at', 'suspended_at'])
-                ->with('user:id,email,suspended_at')
+                ->select(['id', 'user_id', 'name', 'public_subdomain', 'live_publication_id', 'created_at', 'suspended_at', 'custom_domains_enabled'])
+                ->with('user:id,email,suspended_at', 'domain:id,site_id,hostname,status')
                 ->when($account !== null, fn (Builder $query) => $query->where('user_id', $account))
                 ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
                     ->whereLike('name', "%{$search}%")
@@ -104,6 +106,8 @@ class AdminController extends Controller
                     'url' => ! $site->isSuspended() && $site->live_publication_id !== null && $site->public_subdomain !== null
                         ? PublishingHost::url($site->public_subdomain)
                         : null,
+                    'custom_domains' => $site->custom_domains_enabled,
+                    'hostname' => $site->domain?->hostname,
                     'published' => $site->live_publication_id !== null,
                     'suspended' => $site->suspended_at !== null,
                     'owner_suspended' => $site->user->suspended_at !== null,
@@ -130,6 +134,17 @@ class AdminController extends Controller
         $site->forceFill(['suspended_at' => $suspended ? $site->suspended_at ?? now() : null])->save();
 
         return $this->suspensionChanged($request, 'website', (int) $site->getKey(), $suspended);
+    }
+
+    public function customDomains(Request $request, Site $site): RedirectResponse
+    {
+        abort_unless(CustomDomains::enabled(), 404);
+        $enabled = (bool) $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+        $site->forceFill(['custom_domains_enabled' => $enabled])->save();
+        Log::info('Custom domains changed.', ['admin_id' => $request->user()?->id, 'site_id' => $site->getKey(), 'enabled' => $enabled]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $enabled ? 'Custom domain enabled.' : 'Custom domain disabled.']);
+
+        return back(fallback: route('admin.websites'));
     }
 
     private function suspended(Request $request): bool

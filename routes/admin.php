@@ -10,6 +10,7 @@ Route::middleware(['auth', 'verified', EnsureAdmin::class])->prefix('admin')->na
     Route::get('websites', [AdminController::class, 'websites'])->name('websites');
     Route::patch('accounts/{user}/suspension', [AdminController::class, 'suspendAccount'])->name('accounts.suspension');
     Route::patch('websites/{site}/suspension', [AdminController::class, 'suspendWebsite'])->name('websites.suspension');
+    Route::patch('websites/{site}/custom-domains', [AdminController::class, 'customDomains'])->name('websites.custom-domains');
     Route::get('settings', [AdminController::class, 'settings'])->name('settings');
     Route::patch('settings', [AdminController::class, 'updateSettings'])->name('settings.update');
 });

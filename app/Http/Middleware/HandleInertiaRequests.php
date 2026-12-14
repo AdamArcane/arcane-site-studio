@@ -5,7 +5,7 @@ namespace App\Http\Middleware;
 use App\LegalDocuments;
 use App\Models\AppSetting;
 use App\Models\Site;
-use App\Publishing\PublishingHost;
+use App\Publishing\PublicAddress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -62,9 +62,7 @@ class HandleInertiaRequests extends Middleware
                 return [
                     'published' => $published,
                     'suspended' => $suspended,
-                    'url' => $published && $site->public_subdomain !== null
-                        ? PublishingHost::url($site->public_subdomain)
-                        : null,
+                    'url' => $published ? PublicAddress::for($site) : null,
                 ];
             }),
         ];

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Site;
+use App\Models\SiteDomain;
 use App\Models\SitePublication;
 use App\Publishing\LivePublication;
-use App\Publishing\PublishingHost;
+use App\Publishing\PublicAddress;
 use App\Rules\PuckDocument;
 use App\SiteDesign\SiteDesign;
 use App\SiteDesign\SiteImageStorage;
@@ -15,23 +17,25 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PublishedSiteController extends Controller
 {
-    public function home(Request $request, string $subdomain): Response
+    // These read route parameters by name because custom domains have no subdomain.
+    public function home(Request $request): Response
     {
-        [, $publication] = LivePublication::resolve($request, $subdomain);
+        [$site, $publication] = LivePublication::resolve($request);
 
-        return $this->render($publication, $publication->snapshot['homepage'], $subdomain);
+        return $this->render($site, $publication, $publication->snapshot['homepage']);
     }
 
-    public function page(Request $request, string $subdomain, string $slug): Response
+    public function page(Request $request): Response
     {
-        [, $publication] = LivePublication::resolve($request, $subdomain);
+        [$site, $publication] = LivePublication::resolve($request);
 
-        return $this->render($publication, $slug, $subdomain);
+        return $this->render($site, $publication, (string) $request->route('slug'));
     }
 
-    public function image(Request $request, string $subdomain, string $image): StreamedResponse
+    public function image(Request $request): StreamedResponse
     {
-        [$site, $publication] = LivePublication::resolve($request, $subdomain);
+        $image = (string) $request->route('image');
+        [$site, $publication] = LivePublication::resolve($request);
         $type = $publication->snapshot['images'][$image] ?? null;
         abort_if($type === null, 404);
 
@@ -46,7 +50,16 @@ class PublishedSiteController extends Controller
         ]);
     }
 
-    private function render(SitePublication $publication, string $slug, string $subdomain): Response
+    /** Answers the request this application makes to confirm a domain reaches it. */
+    public function domainCheck(Request $request): Response
+    {
+        $token = SiteDomain::query()->where('claimed_hostname', $request->getHost())->value('token');
+        abort_if(! is_string($token), 404);
+
+        return response($token, 200, ['Content-Type' => 'text/plain', 'Cache-Control' => 'no-store']);
+    }
+
+    private function render(Site $site, SitePublication $publication, string $slug): Response
     {
         $snapshot = $publication->snapshot;
         $pages = collect($snapshot['pages']);
@@ -72,7 +85,7 @@ class PublishedSiteController extends Controller
         return response()->view('published', [
             'title' => $page['seo_title'] ?? "{$page['title']} · {$snapshot['name']}",
             'description' => $page['seo_description'] ?? null,
-            'canonical' => PublishingHost::url($subdomain).($slug === $snapshot['homepage'] ? '' : $slug),
+            'canonical' => PublicAddress::for($site).($slug === $snapshot['homepage'] ? '' : $slug),
             'payload' => [
                 'name' => $snapshot['name'],
                 'navigation' => $navigation,

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -24,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $live_publication_id
  * @property int $publication_version
  * @property Carbon|null $suspended_at
+ * @property bool $custom_domains_enabled
+ * @property SiteDomain|null $domain
  */
 #[Fillable(['name', 'website_brief', 'website_details'])]
 class Site extends Model
@@ -46,6 +49,12 @@ class Site extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return HasOne<SiteDomain, $this> */
+    public function domain(): HasOne
+    {
+        return $this->hasOne(SiteDomain::class);
     }
 
     /** @return HasMany<AiUsageRecord, $this> */
@@ -94,6 +103,7 @@ class Site extends Model
             'live_publication_id' => 'integer',
             'publication_version' => 'integer',
             'suspended_at' => 'datetime',
+            'custom_domains_enabled' => 'boolean',
         ];
     }
 }

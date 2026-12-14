@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Publishing\CustomDomains;
 use App\SiteDesign\SiteImageStorage;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -51,10 +52,13 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
+        $providerIds = CustomDomains::providerIds(array_values($user->sites()->pluck('id')->map(intval(...))->all()));
+
         Auth::logout();
 
         if ($user->delete()) {
             SiteImageStorage::purge($user->id);
+            CustomDomains::release($providerIds);
         }
 
         $request->session()->invalidate();

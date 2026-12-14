@@ -75,6 +75,16 @@ Admins can suspend and reinstate an account or a website from the account and we
 
 `/terms` and `/privacy` render `terms.md` and `privacy.md` from the folder named by `LEGAL_PATH`, and the welcome, login, and register pages link to them. Both files must exist. With the setting unset, the pages return 404 and no links appear, so a self-hosted installation never shows another operator's terms. Raw HTML and unsafe links are removed. The hosted service's drafts are in `legal/arcanetech`. The Markdown files are the single source, so the planned marketing site should render or link to them and not keep copies.
 
+## Custom domains
+
+A website can connect one domain. The feature is off until `CUSTOM_DOMAIN_TARGET` names the hostname owners point a CNAME at, and an admin must then enable it for each website (`sites.custom_domains_enabled`). Hosted billing should set that same flag.
+
+A domain is served only after two proofs. A TXT record with a per-request token shows control of DNS, and an HTTPS request to `/.well-known/arcane-domain` shows that the hostname reaches this application with a valid certificate. That request is never sent to a private or reserved address. Only a proven domain holds the unique claim, so asking for a name reserves nothing, and a later proof from another website takes it over.
+
+`DomainProvider` obtains certificates. `manual` leaves that to the operator's web server or proxy. `cloudflare` registers a Cloudflare for SaaS custom hostname, and deleting a domain, website, or account queues its removal. Public routes then accept any host outside the dashboard and publishing domain, and no other host can reach the dashboard. The hosted subdomain keeps working, the canonical URL follows the connected domain, and a website with custom domains switched off redirects back to its subdomain.
+
+Checks run when the owner asks. Nothing yet rechecks a connected domain, so a domain whose DNS later moves away stays listed as connected.
+
 ## Deployment models
 
 Use the same Laravel application, Puck document format, and publication snapshots for self-hosted installations and the Arcane Tech hosted service. Operators configure their own app and publishing hostnames, database, storage, queue, and mail. AI workflows use credentials configured by the operator. Manual building, previewing, publishing, and the contact inbox must work independently of Arcane Tech accounts, billing, and infrastructure.
@@ -85,7 +95,6 @@ Apply the hosted service’s plans, quotas, and managed provisioning at the boun
 
 - Resolve website entitlements in Laravel after owner authorization for paid site operations. Plus is subscribed per website, while the Free AI allowance belongs to the account. Keep subscription and usage state outside Puck documents and publication snapshots. Reserve AI usage transactionally against the existing request identifier, count it for a validated proposal, and release it on failure.
 - Save contact submissions through the existing active-publication validation before queuing any email. Owner notifications need no subscription. Before delivering a visitor confirmation, check the website's entitlement and the form's email settings. Check the sending allowance before any delivery. Track the submission and notification type so a retried job can recognize a completed send. Send from a verified Arcane address. Owner notifications go to the verified owner, and visitor confirmations can set the verified owner as Reply-To. Confirmations acknowledge receipt without including the submitted message. A custom domain is optional for these emails. Account verification and password reset use the existing account mail flow.
-- Route verified custom hostnames to the same approved publication and its media and contact endpoints. Activate the custom hostname after HTTPS is working. Keep the hosted subdomain reserved for fallback, with the canonical URL following the active public address.
 
 ## Hosting direction
 

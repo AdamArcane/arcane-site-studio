@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Page;
 use App\Models\Site;
 use App\Models\SitePublication;
+use App\Publishing\CustomDomains;
+use App\Publishing\PublicAddress;
 use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -29,12 +31,34 @@ class SitePublicationController extends Controller
             'site' => $site->only('id', 'name', 'public_subdomain', 'publication_version', 'live_publication_id', 'suspended_at'),
             'pages' => $pages,
             'domain' => PublishingHost::domain(),
-            'publicUrl' => $site->public_subdomain === null ? null : PublishingHost::url($site->public_subdomain),
+            'publicUrl' => PublicAddress::for($site),
+            'customDomain' => $this->customDomain($site),
             'source' => SiteSnapshot::fingerprint($site, $pages),
             'settingsSource' => SiteSnapshot::settingsFingerprint($site),
             'homepage' => $live->snapshot['homepage'] ?? null,
             'publications' => $site->publications()->latest('id')->paginate(12, ['id', 'created_at']),
         ]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function customDomain(Site $site): ?array
+    {
+        $domain = $site->domain;
+        if (! CustomDomains::enabled() || (! $site->custom_domains_enabled && $domain === null)) {
+            return null;
+        }
+
+        return [
+            'allowed' => $site->custom_domains_enabled,
+            'target' => CustomDomains::target(),
+            'domain' => $domain === null ? null : [
+                'hostname' => $domain->hostname,
+                'status' => $domain->status,
+                'problem' => $domain->problem,
+                'txtName' => CustomDomains::TXT_LABEL.'.'.$domain->hostname,
+                'txtValue' => $domain->token,
+            ],
+        ];
     }
 
     public function store(Request $request, Site $site): RedirectResponse

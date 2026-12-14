@@ -6,6 +6,7 @@ use App\Builder\DraftHistory;
 use App\Models\Page;
 use App\Models\PageRevision;
 use App\Models\Site;
+use App\Publishing\PublicAddress;
 use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use App\Rules\PuckDocument;
@@ -50,7 +51,7 @@ class PageController extends Controller
         $snapshot = $site->publications()->find($site->live_publication_id)?->snapshot;
         $index = $snapshot === null ? null : SiteSnapshot::pageIndex($snapshot, $page);
         $published = $index === null ? null : $snapshot['pages'][$index];
-        $publicUrl = $site->public_subdomain === null ? null : PublishingHost::url($site->public_subdomain);
+        $publicUrl = PublicAddress::for($site);
         $matchesPublication = false;
         if ($published !== null) {
             $draft = SiteSnapshot::page($page);

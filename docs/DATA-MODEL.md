@@ -35,6 +35,8 @@ A site reserves its unique `public_subdomain` on first publish. `live_publicatio
 
 `pages.archived_at` marks an archived page; its slug stays reserved within the site.
 
+`site_domains` holds at most one custom domain per site: `hostname`, `status` (`pending`, `securing`, or `active`), the TXT `token`, the provider's identifier, and the last problem. `claimed_hostname` is unique and set only once DNS proves control. `sites.custom_domains_enabled` is the operator's switch.
+
 `contact_submissions` belongs to a site and records the publication ID, captured page title and form heading, the visitor's name, email and message, and the received timestamp. Messages remain available in the site inbox after a different publication goes live. Deleting the site cascades to its messages.
 
 `ai_usage_records` holds one row for each AI provider response that reports token usage: the account, website ID, request ID, operation, model, input and output tokens, and the cached and reasoning tokens included in those totals. It holds no prompt or output. Rows outlive the pages and websites they describe. `site_id` has no foreign key, and deleting an account clears `user_id`.
