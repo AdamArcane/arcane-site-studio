@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\LegalDocuments;
 use App\Models\AppSetting;
 use App\Models\Site;
 use App\Publishing\PublishingHost;
@@ -48,6 +49,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'registrationEnabled' => fn (): bool => AppSetting::current()->registration_enabled,
+            'legalPages' => fn (): bool => LegalDocuments::available(),
             'sitePublication' => Inertia::always(function () use ($request): ?array {
                 $site = $request->route('site');
                 if (! $site instanceof Site || Gate::denies('view', $site)) {

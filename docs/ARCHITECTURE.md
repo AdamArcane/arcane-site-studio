@@ -68,6 +68,10 @@ Admins can also open and close new registration from `/admin/settings`. The sing
 
 Admins can suspend and reinstate an account or a website from the account and website lists. `users.suspended_at` and `sites.suspended_at` record it; nothing is deleted, so reinstating restores the same live publication. A suspended account is signed out on its next request, however it signs in, and all its websites stop serving pages, media, and contact forms. A suspended website stops serving and refuses publishing, restoring, and AI requests, including queued ones; its owner can still edit drafts, read the inbox, unpublish, and delete it. Admin accounts cannot be suspended until their admin access is revoked. Each change is written to the application log.
 
+## Terms and privacy pages
+
+`/terms` and `/privacy` render `terms.md` and `privacy.md` from the folder named by `LEGAL_PATH`, and the welcome, login, and register pages link to them. Both files must exist. With the setting unset, the pages return 404 and no links appear, so a self-hosted installation never shows another operator's terms. Raw HTML and unsafe links are removed. The hosted service's drafts are in `legal/arcanetech`. The Markdown files are the single source, so the planned marketing site should render or link to them and not keep copies.
+
 ## Deployment models
 
 Use the same Laravel application, Puck document format, and publication snapshots for self-hosted installations and the Arcane Tech hosted service. Operators configure their own app and publishing hostnames, database, storage, queue, and mail. AI workflows use credentials configured by the operator. Manual building, previewing, publishing, and the contact inbox must work independently of Arcane Tech accounts, billing, and infrastructure.

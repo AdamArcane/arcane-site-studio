@@ -1,0 +1,78 @@
+# Privacy Policy
+
+Effective [effective date]
+
+This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, “we”, “us”) handles personal information in Arcane Sites, our hosted service for building and publishing websites. It covers the Arcane Sites app and the websites published through it.
+
+## Two kinds of people
+
+- **Account holders** use Arcane Sites to build websites. We decide how their account information is handled.
+- **Visitors** use a website that an account holder published. That website’s owner decides what happens with information visitors send, and we process it on the owner’s behalf. If you are a visitor, contact the website owner first. You can also write to us.
+
+## What we collect
+
+**Account information:** your name, email address, password (stored only as a one-way hash), and any two-factor authentication or passkey details you set up.
+
+**Website content:** pages, drafts, earlier versions, settings, business details you describe, images, and published copies. Uploaded images are re-encoded to remove camera metadata such as location.
+
+**Contact form messages:** the name, email address, and message a visitor sends, with the page and form used. The website’s owner can read them.
+
+**AI requests:** your instructions, website name, business brief, the page content being edited, and the drafts returned. We also keep a record of how much each request used, such as the model and number of tokens.
+
+**Technical information:** IP address, browser type, and times of requests, used to keep you signed in, limit abuse, and diagnose problems.
+
+We do not currently ask for payment information.
+
+## How we use it
+
+We use this information to provide the service, keep accounts signed in and secure, send account emails such as verification and password reset, generate the AI drafts you ask for, prevent abuse, enforce our [Terms of Service](/terms), fix problems, understand costs, and meet legal obligations.
+
+We do not sell personal information, use it for advertising, or share it for others to advertise to you.
+
+Our administrators can see account and website details, such as names, email addresses, website addresses, and AI usage. The administration screens do not show drafts, business briefs, or contact messages. We may access stored content when needed to support you, investigate abuse, keep the service secure, or comply with the law.
+
+## Who else receives it
+
+- **OpenAI** processes AI requests when you use an AI feature. We ask it not to store responses for later retrieval. It may keep request data for a limited time under its own terms, for example to monitor abuse.
+- **Cloudflare** delivers and protects our websites, and may store uploaded images.
+- **Hosting, server management, and email providers** run the service and deliver its emails.
+- **Authorities and others** when the law requires it, or to protect people’s rights and safety.
+- **A successor** if the business or the service is sold or reorganized. This policy would continue to apply to information already collected.
+
+These providers may process information in the United States and other countries.
+
+## Embedded content on published websites
+
+Website owners can embed YouTube, Vimeo, Calendly, or Google Maps. That content loads only after a visitor chooses to load it. The provider then receives information such as your IP address and may set its own cookies, under its own privacy policy. Published websites can also link to other sites, which we do not control.
+
+## Cookies
+
+We use cookies to keep you signed in, protect forms from forgery, and remember display choices such as light or dark mode and the sidebar. Staying signed in with “Remember me” uses a longer-lived cookie. We do not use advertising or analytics cookies in Arcane Sites. Our delivery provider may set cookies needed for security.
+
+## How long we keep it
+
+We keep account information and website content while your account is open. Deleting a website removes its pages, versions, contact messages, and uploaded images. Deleting your account removes your account and all of your websites. Records of AI usage amounts are kept, no longer linked to your account and without the text of your requests.
+
+Copies may remain for a limited time in backups and server logs, and we may keep information longer when the law requires it or to deal with abuse or a dispute. Suspending an account or website does not delete its content.
+
+## Your choices and rights
+
+You can view and change your account details, and delete your account, in account settings. Deleting a website removes its contact messages and images. To delete a single message or image, or to ask for a copy, correction, or deletion of your personal information, write to us. Depending on where you live, you may have other rights, including to object to some uses or to complain to a regulator. We may need to confirm your identity first, and we will not treat you worse for asking.
+
+## Security
+
+We use measures such as encrypted connections, hashed passwords, and access controls. No system is completely secure.
+
+## Children
+
+Arcane Sites is for people aged 18 and over. We do not knowingly create accounts for children. If you believe a child has given us personal information, write to us.
+
+## Changes
+
+We may update this policy and will change the effective date when we do. If a change is significant, we will give notice by email or in the service.
+
+## Contact
+
+Arcane Technology Solutions, LLC\
+PO Box 293, Marlborough, CT 06447, USA\
+<privacy@arcanetechsolutions.com>

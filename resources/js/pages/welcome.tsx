@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { LegalLinks } from '@/components/legal-links';
 import { ArrowRight } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Button } from '@/components/ui/button';
@@ -62,6 +63,7 @@ export default function Welcome() {
                     </Button>
                 </div>
             </section>
+            <LegalLinks className="py-6" />
         </main>
     );
 }

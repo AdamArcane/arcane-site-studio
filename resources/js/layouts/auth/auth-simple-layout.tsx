@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Layers3, PanelsTopLeft } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { LegalLinks } from '@/components/legal-links';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 import './auth-brand.css';
@@ -76,6 +77,7 @@ export default function AuthSimpleLayout({
                         )}
                     </header>
                     {children}
+                    <LegalLinks className="mt-8" />
                 </div>
             </main>
         </div>

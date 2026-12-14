@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { login } from '@/routes';
+import { login, privacy, terms } from '@/routes';
 import { store } from '@/routes/register';
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
 };
 
 export default function Register({ passwordRules }: Props) {
-    const { registrationEnabled } = usePage().props;
+    const { registrationEnabled, legalPages } = usePage().props;
 
     if (!registrationEnabled) {
         return (
@@ -114,6 +114,22 @@ export default function Register({ passwordRules }: Props) {
                                 {processing && <Spinner />}
                                 Create account
                             </Button>
+                            {legalPages && (
+                                <p className="-mt-2 text-center text-xs text-muted-foreground">
+                                    By creating an account, you agree to the{' '}
+                                    <a href={terms.url()} className="underline">
+                                        Terms of Service
+                                    </a>{' '}
+                                    and acknowledge the{' '}
+                                    <a
+                                        href={privacy.url()}
+                                        className="underline"
+                                    >
+                                        Privacy Policy
+                                    </a>
+                                    .
+                                </p>
+                            )}
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">

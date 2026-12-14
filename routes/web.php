@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ContactInboxController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageEditController;
 use App\Http\Controllers\SiteChromeController;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Route;
 Route::withoutMiddleware('web')->group(__DIR__.'/published.php');
 
 Route::inertia('/', 'welcome')->name('home');
+Route::get('terms', [LegalController::class, 'show'])->defaults('document', 'terms')->name('terms');
+Route::get('privacy', [LegalController::class, 'show'])->defaults('document', 'privacy')->name('privacy');
 
 Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('dashboard', [SiteController::class, 'index'])->name('dashboard');
