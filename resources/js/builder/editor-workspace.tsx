@@ -22,6 +22,7 @@ import {
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AssetPicker } from '@/components/asset-picker';
 import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { AiEditsPanel } from './ai-edits-panel';
 import type { AiEditPage } from './ai-edits-panel';
 import { CanvasEditing } from './canvas-content';
@@ -161,6 +162,10 @@ export function EditorWorkspace({
     const [tool, setTool] = useState<(typeof rail)[number]['name']>('Layers');
     const [device, setDevice] =
         useState<(typeof devices)[number]['name']>('Desktop');
+    const isMobile = useIsMobile();
+    const previewScreen = isMobile
+        ? 'mobile'
+        : (devices.find(({ name }) => name === device)?.key ?? null);
     const [panel, setPanel] = useState<'tools' | 'canvas' | 'inspector' | 'ai'>(
         'canvas',
     );
@@ -347,28 +352,30 @@ export function EditorWorkspace({
                     <FileText size={15} className="editor-context-icon" />
                     <span className="truncate">{editorLabel}</span>
                 </div>
-                <div
-                    className="editor-devices"
-                    role="group"
-                    aria-label="Canvas viewport"
-                >
-                    {devices.map(({ name, icon: Icon }) => (
-                        <button
-                            type="button"
-                            key={name}
-                            aria-label={name}
-                            aria-pressed={device === name}
-                            title={name}
-                            onClick={() => {
-                                setDevice(name);
-                                setPanel('canvas');
-                            }}
-                        >
-                            <Icon size={15} />
-                            <span>{name}</span>
-                        </button>
-                    ))}
-                </div>
+                {!isMobile && (
+                    <div
+                        className="editor-devices"
+                        role="group"
+                        aria-label="Canvas viewport"
+                    >
+                        {devices.map(({ name, icon: Icon }) => (
+                            <button
+                                type="button"
+                                key={name}
+                                aria-label={name}
+                                aria-pressed={device === name}
+                                title={name}
+                                onClick={() => {
+                                    setDevice(name);
+                                    setPanel('canvas');
+                                }}
+                            >
+                                <Icon size={15} />
+                                <span>{name}</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
                 <div className="editor-utilities">
                     {aiEditPage && !previewing && (
                         <Button
@@ -535,7 +542,7 @@ export function EditorWorkspace({
                 <main className="editor-canvas" aria-label="Page canvas">
                     <div
                         className="editor-artboard"
-                        data-device={device}
+                        data-device={isMobile ? undefined : device}
                         data-empty={emptyDraft}
                     >
                         {emptyDraft && (
@@ -559,12 +566,7 @@ export function EditorWorkspace({
                                 </Button>
                             </div>
                         )}
-                        <PreviewScreen.Provider
-                            value={
-                                devices.find(({ name }) => name === device)
-                                    ?.key ?? null
-                            }
-                        >
+                        <PreviewScreen.Provider value={previewScreen}>
                             <OpenBlockInspector.Provider
                                 value={openBlockInspector}
                             >

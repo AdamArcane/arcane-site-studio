@@ -47,6 +47,10 @@
     border-bottom: 1px solid var(--editor-line);
 }
 
+.editor-toolbar:not(:has(.editor-devices)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .editor-top {
     justify-content: space-between;
     min-height: 3.6rem;
@@ -541,10 +545,6 @@
         max-width: 100%;
     }
 
-    .editor-toolbar {
-        grid-template-columns: minmax(0, 1fr) auto auto;
-    }
-
     .editor-context,
     .editor-utilities {
         gap: 0.125rem;
@@ -555,8 +555,7 @@
     }
 
     .editor-history,
-    .editor-context-icon,
-    .editor-devices span {
+    .editor-context-icon {
         display: none;
     }
 
