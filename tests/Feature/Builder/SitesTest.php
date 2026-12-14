@@ -61,12 +61,14 @@ it('saves full drafts and renders only the persisted version in the private prev
     $page = $site->pages()->sole();
     $params = [$site, $page];
 
-    $this->get(route('pages.edit', $params))->assertInertia(fn (Assert $view) => $view
-        ->component('builder/edit')
-        ->has('pages', 1)
-        ->where('pages.0.slug', 'home')
-        ->where('page.draft_version', 1)
-        ->where('document.content.0.type', 'Hero'));
+    $this->get(route('pages.edit', $params))
+        ->assertHeaderMissing('Link')
+        ->assertInertia(fn (Assert $view) => $view
+            ->component('builder/edit')
+            ->has('pages', 1)
+            ->where('pages.0.slug', 'home')
+            ->where('page.draft_version', 1)
+            ->where('document.content.0.type', 'Hero'));
 
     $document = [
         'root' => ['props' => []],
