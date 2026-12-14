@@ -8,6 +8,12 @@ The long-term plan is to release Arcane Sites as open-source software that peopl
 
 Use PHP 8.3 or later with Laravel’s required extensions, `exif`, `gd` (with JPEG, PNG, and WebP support), and `iconv`, Composer 2, Node.js 24, and npm. The example configuration uses SQLite for local development, which requires `pdo_sqlite`. For MySQL, enable `pdo_mysql`, create an empty `arcane_sites` database, and set the `DB_*` entries in `.env` before migrating.
 
+### DDEV
+
+DDEV runs MySQL 8.4, matching the hosted deployment, and creates the `arcane_sites_test` database used by Pest. From a fresh checkout, set `DB_CONNECTION=mysql`, `DB_HOST=db`, `DB_DATABASE=db`, `DB_USERNAME=db`, and `DB_PASSWORD=db` in `.env`, then run `ddev start`. Run the setup and check commands below inside DDEV, for example `ddev composer ci:check`.
+
+### Without DDEV
+
 Run these commands from a fresh checkout.
 
 ```sh
@@ -102,7 +108,7 @@ npm run build
 composer ci:check
 ```
 
-The check command runs frontend formatting, linting, TypeScript and Vitest, followed by PHP formatting, Larastan and Pest. Pest defaults to an in-memory SQLite database. To test with MySQL, set the connection variables in the command environment and use a dedicated empty test database. The test suite can migrate or drop its tables. CI uses MySQL 8.4.
+The check command runs frontend formatting, linting, TypeScript and Vitest, followed by PHP formatting, Larastan and Pest. Pest uses MySQL and defaults to the DDEV test database, so run `ddev composer ci:check`. Outside DDEV, set the `DB_*` variables in the command environment and use a dedicated empty test database. The test suite can migrate or drop its tables. CI uses MySQL 8.4.
 
 ## Repository guide
 

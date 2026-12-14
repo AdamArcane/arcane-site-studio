@@ -108,11 +108,11 @@ it('reviews a queued edit privately, applies the saved review once and restores 
     Http::assertSent(fn (Request $request) => $request['store'] === false
         && $request['text']['format']['name'] === 'arcane_page_edit'
         && $request['text']['format']['strict'] === true
-        && json_decode($request['input'], true) === [
+        && sortKeys(json_decode($request['input'], true)) === sortKeys([
             'edit_request' => 'Shorten the headline.',
             'saved_sections' => $this->draft->content['content'],
             'editable_fields' => [],
-        ]);
+        ]));
 
     $this->get($show)->assertInertia(fn (Assert $view) => $view
         ->component('page-edits/show')->where('proposal.status', PageEditProposal::READY));
@@ -299,8 +299,8 @@ it('edits nested copy while preserving additional blocks and their settings', fu
         ['linkIcon' => true, 'ctaStyle' => true],
     ) === []);
     expect($proposal->refresh()->status)->toBe(PageEditProposal::READY)
-        ->and($proposal->document['content'][0]['props']['presentation'])->toBe(['tone' => 'accent', 'anchor' => 'studio'])
-        ->and($proposal->document['content'][0]['props']['contentStyle'])->toBe(['headingSize' => 64, 'bodyColor' => '#ffffff'])
+        ->and(sortKeys($proposal->document['content'][0]['props']['presentation']))->toBe(sortKeys(['tone' => 'accent', 'anchor' => 'studio']))
+        ->and(sortKeys($proposal->document['content'][0]['props']['contentStyle']))->toBe(sortKeys(['headingSize' => 64, 'bodyColor' => '#ffffff']))
         ->and($proposal->document['content'][1]['props']['left'][0]['props']['heading'])->toBe('Updated layout text')
         ->and($proposal->document['content'][1]['props']['width'])->toBe('right')
         ->and($proposal->document['content'][2]['props']['heading'])->toBe('Book a ceramics class')

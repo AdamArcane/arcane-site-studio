@@ -1,6 +1,6 @@
 # Architecture
 
-Laravel 13 serves HTTP routes, Fortify authentication, policies, and Eloquent persistence. Inertia 3 passes server data to React 19 and TypeScript. Tailwind 4 and shadcn/ui provide the application UI. The project is one Laravel deployment with MySQL in hosted environments. SQLite supports lightweight local use and isolated tests.
+Laravel 13 serves HTTP routes, Fortify authentication, policies, and Eloquent persistence. Inertia 3 passes server data to React 19 and TypeScript. Tailwind 4 and shadcn/ui provide the application UI. The project is one Laravel deployment with MySQL in hosted environments. DDEV and CI use MySQL 8.4, and Pest defaults to a separate MySQL test database so JSON storage behaves as it does when hosted. SQLite supports lightweight local use.
 
 ## Current request flow
 

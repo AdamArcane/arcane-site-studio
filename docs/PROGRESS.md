@@ -6,6 +6,10 @@
 - Revised the Free and Plus plan in the roadmap, product scope, and architecture: owner notifications are free, Plus is per website with a starting price of about $10 a month, and custom domains come before billing and visitor confirmations. Added AI usage tracking and limits, a separate customer-site domain, and server rendering to the delivery order, and recorded the open license decision. Documentation only. Next, verify the Free workflow in staging.
 - Replaced the main page-card actions with icon buttons and added **Publish page** for the saved draft. Desktop and mobile Chromium verified the icon layout, draft preview, keyboard focus, first-publish setup, and publishing another page to the same site. The production build, frontend checks, TypeScript, 18 Vitest tests, Pint, PHPStan, and 109 Pest tests passed across an isolated checkout and DDEV. Next, verify the Pages list publish flow on staging.
 
+## 2026-12-14
+
+- Made MySQL 8.4 the database for DDEV and the default for Pest, matching the Ploi server. Fixed five tests that depended on JSON key order, which MySQL does not keep. The existing local database was rebuilt from migrations with its rows reloaded. `ddev composer ci:check` passed with 18 Vitest and 109 Pest tests. Next, verify the signed-in editor on the live site, which quick deploy updated from `main`.
+
 ## 2026-12-13
 
 - Renamed the booking embed to **Calendly** in the block picker, canvas prompts, and visitor controls. Existing embeds keep their saved headings and scheduling links. Chromium verified the picker and saved preview on desktop and mobile, including keyboard insertion on mobile. The production build, frontend checks, TypeScript, and 18 Vitest tests passed in an isolated copy. Pint, PHPStan, and 109 Pest tests passed when run directly in DDEV. Next, verify the renamed block in staging.

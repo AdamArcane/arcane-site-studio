@@ -89,9 +89,9 @@ it('saves the library and publishes nested images and the selected header and fo
     $payload = $this->get($public.'/')->assertOk()->viewData('payload');
     expect($payload['design']['pageLinks']['/home'])->toBe('/')
         ->and($payload['design']['chrome']['settings']['footerText'])->toBe('Open on Saturdays.')
-        ->and($payload['document']['content'][0]['props']['contentStyle'])->toBe($document['content'][0]['props']['contentStyle'])
-        ->and($payload['document']['content'][0]['props']['presentation'])->toBe($document['content'][0]['props']['presentation'])
-        ->and($payload['document']['content'][11]['props']['left'][0]['props']['contentStyle'])->toBe($document['content'][11]['props']['left'][0]['props']['contentStyle'])
+        ->and(sortKeys($payload['document']['content'][0]['props']['contentStyle']))->toBe(sortKeys($document['content'][0]['props']['contentStyle']))
+        ->and(sortKeys($payload['document']['content'][0]['props']['presentation']))->toBe(sortKeys($document['content'][0]['props']['presentation']))
+        ->and(sortKeys($payload['document']['content'][11]['props']['left'][0]['props']['contentStyle']))->toBe(sortKeys($document['content'][11]['props']['left'][0]['props']['contentStyle']))
         ->and($payload['design']['images'][0]['url'])->toBe('/_media/'.$this->image->id);
     $this->get($public.'/_media/'.$this->image->id)->assertOk();
 });
@@ -115,7 +115,7 @@ it('saves and publishes formatted text inside columns while preserving plain tex
     ])->assertRedirect();
 
     $payload = $this->get('http://formatted-studio.sites.example.test/')->assertOk()->viewData('payload');
-    expect($payload['document']['content'])->toBe([$plain, $columns]);
+    expect(sortKeys($payload['document']['content']))->toBe(sortKeys([$plain, $columns]));
 });
 
 it('rejects unsupported markup and conflicting text bodies', function () {
@@ -294,7 +294,7 @@ it('publishes section styles, anchors, and styled CTA icons while keeping draft-
     $payload = $this->get($public.'/')->assertOk()->assertDontSee('Private example')->viewData('payload');
     expect($payload['design']['images'])->toBe([])
         ->and($payload['document']['content'][0]['props']['linkIcon'])->toBe('lucide:ArrowRight')
-        ->and($payload['document']['content'][0]['props']['ctaStyle'])->toBe($ctaStyle)
+        ->and(sortKeys($payload['document']['content'][0]['props']['ctaStyle']))->toBe(sortKeys($ctaStyle))
         ->and($payload['document']['content'][1]['props']['presentation']['anchor'])->toBe('details')
         ->and($payload['document']['content'][1]['props']['presentation']['visibility'])->toBe('mobile-desktop')
         ->and($payload['document']['content'][2]['props']['left'])->toBe([]);
