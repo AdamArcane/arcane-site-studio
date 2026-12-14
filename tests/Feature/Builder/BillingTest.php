@@ -251,6 +251,11 @@ it('opens the Stripe billing portal for a paying owner', function () {
     ($this->subscribe)();
 
     ($this->as)($this->owner)->post(($this->path)('billing.portal'))->assertRedirect('https://billing.stripe.test/portal');
+    expect($this->stripe->sent('post /v1/billing_portal/sessions')[0])->not->toHaveKey('configuration');
+
+    config(['billing.portal_configuration' => 'bpc_sites']);
+    ($this->as)($this->owner)->post(($this->path)('billing.portal'))->assertRedirect();
+    expect($this->stripe->sent('post /v1/billing_portal/sessions')[1]['configuration'])->toBe('bpc_sites');
 });
 
 it('stops charging when a website is deleted', function () {

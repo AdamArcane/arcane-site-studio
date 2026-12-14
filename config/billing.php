@@ -11,4 +11,8 @@ return [
         'monthly' => env('STRIPE_PRICE_MONTHLY'),
         'yearly' => env('STRIPE_PRICE_YEARLY'),
     ],
+
+    // A billing portal configuration of this application's own, for a Stripe
+    // account whose default portal serves something else.
+    'portal_configuration' => env('STRIPE_PORTAL_CONFIGURATION'),
 ];
