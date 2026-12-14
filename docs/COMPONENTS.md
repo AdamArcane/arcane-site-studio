@@ -7,6 +7,8 @@
 | Embeds   | Video, Booking calendar, Map                                                                                                                     |
 | Layout   | Two columns                                                                                                                                      |
 
+**Add blocks** shows square tiles with an icon and label for each block. Tap a tile on a compact screen to add it to the end of the page, or drag a tile from the desktop drawer to the desired position.
+
 Every block has a unique ID within the document. Existing section IDs and props keep their original shapes. A document can contain up to 50 blocks including the contents of columns. Two columns supports equal or asymmetric widths and stacks at phone widths. Each column can contain up to eight text, image, button group, social link, or click-to-call blocks. Slots live in block props. Existing documents with only top-level blocks use the same root and content fields.
 
 Hover a block in Edit to see its outline. Click visible editable copy, including text inside cards and FAQ answers, to edit it in place. Click an image or its placeholder to open the site’s media library. Site buttons and links open Content, with the matching item expanded when a block contains several links. Switch to Preview to follow links and use the page as a visitor. Empty lists and embeds offer **Edit content**. Each column offers **Add widget**.

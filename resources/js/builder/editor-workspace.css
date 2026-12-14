@@ -568,6 +568,55 @@
     display: none;
 }
 
+.editor-draggable-blocks [data-puck-drawer] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin-inline: 0.45rem;
+}
+
+.editor-block-tile {
+    display: flex;
+    width: 100%;
+    aspect-ratio: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.35rem;
+    border: 1px solid var(--editor-line);
+    border-radius: 0.55rem;
+    background: #fffdfc;
+    font-size: 0.75rem;
+    font-weight: 550;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.editor-block-tile svg {
+    flex: none;
+    color: var(--editor-accent);
+}
+
+button.editor-block-tile:not(:disabled):hover,
+.editor-draggable-blocks
+    [data-puck-drawer-item]:hover
+    .editor-block-tile:not([data-disabled]),
+[data-puck-drawer-item]:focus-visible .editor-block-tile {
+    border-color: var(--editor-accent);
+    background: var(--editor-soft);
+}
+
+.editor-draggable-blocks
+    [data-puck-drawer-item]:has(.editor-block-tile:not([data-disabled])) {
+    cursor: grab;
+}
+
+.editor-block-tile:is(:disabled, [data-disabled]) {
+    opacity: 0.5;
+}
+
 @media (max-width: 1050px) {
     .editor-draggable-blocks {
         display: none;
@@ -575,20 +624,14 @@
 
     .editor-tap-blocks {
         display: grid;
-        gap: 0.4rem;
+        max-width: 38rem;
+        grid-template-columns: repeat(
+            auto-fill,
+            minmax(min(100%, 5.75rem), 1fr)
+        );
+        gap: 0.5rem;
         padding: 0 0.85rem 0.85rem;
         list-style: none;
-    }
-
-    .editor-tap-blocks button {
-        display: flex;
-        align-items: center;
-        gap: 0.45rem;
-        width: 100%;
-        padding: 0.7rem;
-        border: 1px solid var(--editor-line);
-        border-radius: 0.4rem;
-        text-align: left;
     }
 }
 

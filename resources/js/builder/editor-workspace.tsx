@@ -4,22 +4,43 @@ import type { Overrides } from '@puckeditor/core';
 import {
     ArrowLeft,
     ArrowUpRight,
+    AppWindow,
+    BriefcaseBusiness,
+    CalendarDays,
     Check,
+    CircleHelp,
+    Columns2,
     Eye,
     FileText,
     Globe2,
     History,
+    Image,
+    Images,
     Layers3,
+    LayoutGrid,
+    Link2,
+    Mail,
+    MapPin,
+    MousePointer2,
     PanelLeft,
+    PanelsTopLeft,
     Pencil,
+    Phone,
+    Play,
     Plus,
+    Quote,
+    RectangleEllipsis,
     Redo2,
     Search,
     SlidersHorizontal,
     Sparkles,
+    Tags,
+    Type,
     Undo2,
+    Users,
     X,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { AssetPicker } from '@/components/asset-picker';
@@ -31,6 +52,7 @@ import { CanvasEditing } from './canvas-content';
 import type { CanvasImageTarget } from './canvas-content';
 import { OpenBlockInspector } from './block-placeholder';
 import { PreviewScreen, screenOptions } from './block-presentation';
+import type { BuilderDocument } from './components';
 import './editor-workspace.css';
 
 export type EditorPage = {
@@ -76,7 +98,58 @@ const devices = [
     { name: 'Phone', ...screenOptions[2] },
 ] as const;
 
+const blockIcons = {
+    Hero: AppWindow,
+    Text: Type,
+    ImageText: PanelsTopLeft,
+    Services: LayoutGrid,
+    Gallery: Images,
+    Testimonials: Quote,
+    Faq: CircleHelp,
+    BusinessInfo: BriefcaseBusiness,
+    Pricing: Tags,
+    Team: Users,
+    ContactForm: Mail,
+    CallToAction: MousePointer2,
+    Image,
+    ButtonGroup: RectangleEllipsis,
+    SocialLinks: Link2,
+    ClickToCall: Phone,
+    Video: Play,
+    Booking: CalendarDays,
+    Map: MapPin,
+    Columns: Columns2,
+} satisfies Record<BuilderDocument['content'][number]['type'], LucideIcon>;
+
+function BlockTileContent({ type, label }: { type: string; label: string }) {
+    const Icon = blockIcons[type as keyof typeof blockIcons] ?? LayoutGrid;
+
+    return (
+        <>
+            <Icon size={22} aria-hidden="true" />
+            <span>{label}</span>
+        </>
+    );
+}
+
 export const editorOverrides = {
+    drawerItem: function BlockDrawerTile({ name }) {
+        const { config, getPermissions } = usePuck();
+
+        return (
+            <div
+                className="editor-block-tile"
+                data-disabled={
+                    !getPermissions({ type: name }).insert || undefined
+                }
+            >
+                <BlockTileContent
+                    type={name}
+                    label={config.components[name]?.label ?? name}
+                />
+            </div>
+        );
+    },
     iframe: function CanvasFrame({ children, document }) {
         useEffect(() => {
             if (!document) {
@@ -187,6 +260,7 @@ export function EditorWorkspace({
         null,
     );
     const toolHeading = useRef<HTMLHeadingElement>(null);
+    const canvas = useRef<HTMLElement>(null);
     const inspectorHeading = useRef<HTMLHeadingElement>(null);
     const inspectorToggle = useRef<HTMLButtonElement>(null);
     const aiEditsToggle = useRef<HTMLButtonElement>(null);
@@ -215,6 +289,9 @@ export function EditorWorkspace({
             destinationZone: 'root:default-zone',
         });
         setPanel('canvas');
+        requestAnimationFrame(() =>
+            canvas.current?.focus({ preventScroll: true }),
+        );
     }
 
     function togglePreview() {
@@ -565,12 +642,23 @@ export function EditorWorkspace({
                                             <li key={type}>
                                                 <button
                                                     type="button"
+                                                    className="editor-block-tile"
+                                                    disabled={
+                                                        !getPermissions({
+                                                            type,
+                                                        }).insert
+                                                    }
                                                     onClick={() =>
                                                         appendSection(type)
                                                     }
                                                 >
-                                                    <Plus size={16} />{' '}
-                                                    {component.label ?? type}
+                                                    <BlockTileContent
+                                                        type={type}
+                                                        label={
+                                                            component.label ??
+                                                            type
+                                                        }
+                                                    />
                                                 </button>
                                             </li>
                                         ),
@@ -581,7 +669,12 @@ export function EditorWorkspace({
                     </section>
                 </aside>
 
-                <main className="editor-canvas" aria-label="Page canvas">
+                <main
+                    ref={canvas}
+                    className="editor-canvas"
+                    aria-label="Page canvas"
+                    tabIndex={-1}
+                >
                     <div
                         className="editor-artboard"
                         data-device={isMobile ? undefined : device}
