@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- Added an **Admin** link to the user menu for admins. Chromium verified keyboard access on desktop and at phone width, and `ddev composer ci:check` passed with 18 Vitest and 124 Pest tests. Next, confirm the link on staging.
 - Added a read-only admin area at `/admin` for accounts, websites, and AI usage, granted with `php artisan admin:set` and requiring two-factor authentication. `ddev composer ci:check` passed with 18 Vitest and 124 Pest tests, and the production build passed. Chromium verified the three pages on desktop and at phone width, keyboard search, the empty search state, and the account to websites link, using temporary local data. Pagination was not exercised in the browser. Next, grant admin on staging, then add account and website suspension and the option to close registration.
 - Started AI usage tracking (delivery step 2). Each provider response with token usage is now recorded against the account, website, and request, and the record remains after the website or account is deleted. No allowance or limit is applied yet. `ddev composer ci:check` passed with 18 Vitest and 115 Pest tests, using simulated provider responses. Next, confirm records from real requests on staging, then add allowances once costs are measured.
 - Licensed Arcane Sites under AGPL-3.0-or-later (`LICENSE`, Composer and npm metadata, README) and recorded the Free-site badge as part of the plan, to ship with billing. No application code changed. Next, add a source link before releasing the repository.
