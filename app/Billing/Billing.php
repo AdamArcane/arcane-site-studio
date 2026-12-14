@@ -47,6 +47,12 @@ class Billing
         return self::selling() || $user->subscriptions->isNotEmpty();
     }
 
+    /** Whether to suggest Plus to this website's owner: it can be bought, and they lack it. */
+    public static function offersUpgrade(Site $site): bool
+    {
+        return self::selling() && ! $site->isSuspended() && ! $site->customDomainsAllowed();
+    }
+
     /**
      * What each interval costs, read from Stripe. An interval whose price
      * cannot be read is left out rather than sold without a shown amount.

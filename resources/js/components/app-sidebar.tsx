@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     ChartColumn,
     Circle,
+    CircleArrowUp,
     ExternalLink,
     FileText,
     Globe,
@@ -34,6 +35,7 @@ import {
     usage as adminUsage,
     websites as adminWebsites,
 } from '@/routes/admin';
+import { edit as billing } from '@/routes/billing';
 import { index as inbox } from '@/routes/contact-inbox';
 import { index as proposals } from '@/routes/proposals';
 import { index as publishing } from '@/routes/publications';
@@ -107,6 +109,7 @@ function SitePublicationFooter() {
             published: boolean;
             suspended: boolean;
             url: string | null;
+            upgrade: boolean;
         } | null;
     }>().props;
 
@@ -114,7 +117,7 @@ function SitePublicationFooter() {
         return null;
     }
 
-    const { published, suspended, url } = sitePublication;
+    const { published, suspended, url, upgrade } = sitePublication;
     let status = published ? 'Published' : 'Unpublished';
     if (suspended) {
         status = 'Suspended';
@@ -154,6 +157,20 @@ function SitePublicationFooter() {
                     </div>
                 )}
             </SidebarMenuItem>
+            {upgrade && (
+                <SidebarMenuItem>
+                    <SidebarMenuButton
+                        asChild
+                        tooltip={{ children: 'Upgrade to Plus' }}
+                        className="font-medium text-primary"
+                    >
+                        <Link href={billing()}>
+                            <CircleArrowUp aria-hidden="true" />
+                            <span>Upgrade to Plus</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            )}
         </SidebarMenu>
     );
 }

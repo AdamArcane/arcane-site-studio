@@ -1,13 +1,15 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
+import { PlusComingSoon } from '@/components/plus-coming-soon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 import { siteToolLayout } from '@/layouts/app/site-tool-layout';
+import { edit as billing } from '@/routes/billing';
 import * as sites from '@/routes/sites';
 
 type TextField =
@@ -393,7 +395,32 @@ function WebsiteSettingsForm({
                     )}
                 </Form>
             </section>
+            <PlanSummary />
         </WorkspacePage>
+    );
+}
+
+/** Shown only while this website can still be upgraded. */
+function PlanSummary() {
+    const { sitePublication } = usePage<{
+        sitePublication: { upgrade: boolean } | null;
+    }>().props;
+
+    if (!sitePublication?.upgrade) {
+        return null;
+    }
+
+    return (
+        <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
+            <h2 className="font-serif text-2xl tracking-tight">Plan</h2>
+            <p className="text-sm">
+                This website is on Free. Plus adds your own domain.
+            </p>
+            <PlusComingSoon />
+            <Button asChild variant="outline">
+                <Link href={billing()}>See Plus</Link>
+            </Button>
+        </section>
     );
 }
 

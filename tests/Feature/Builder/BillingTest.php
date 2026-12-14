@@ -300,3 +300,22 @@ it('shows operators which websites pay', function () {
         ->where('websites.data.0.paid', true)
         ->where('websites.data.0.custom_domains', false));
 });
+
+it('suggests Plus only for a website that can still be upgraded', function () {
+    $owner = User::factory()->create();
+    $site = $owner->sites()->create(['name' => 'Studio']);
+    $upgrade = fn (bool $expected) => $this->actingAs($owner->fresh())->get(route('sites.settings', $site))
+        ->assertInertia(fn (Assert $page) => $page->where('sitePublication.upgrade', $expected));
+
+    $upgrade(true);
+
+    $site->forceFill(['suspended_at' => now()])->save();
+    $upgrade(false);
+
+    $site->forceFill(['suspended_at' => null, 'custom_domains_enabled' => true])->save();
+    $upgrade(false);
+
+    $site->forceFill(['custom_domains_enabled' => false])->save();
+    config(['billing.prices' => []]);
+    $upgrade(false);
+});

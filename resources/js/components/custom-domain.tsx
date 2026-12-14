@@ -1,5 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import InputError from '@/components/input-error';
+import { PlusComingSoon } from '@/components/plus-coming-soon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,9 +29,12 @@ const statuses = {
 export function CustomDomainSection({
     siteId,
     customDomain: { allowed, upgrade, target, domain },
+    liveUrl,
 }: {
     siteId: number;
     customDomain: CustomDomain;
+    /** The address visitors use now, or null while the website is not live. */
+    liveUrl: string | null;
 }) {
     return (
         <section className="space-y-4 rounded-xl border bg-card p-5">
@@ -45,9 +49,12 @@ export function CustomDomainSection({
             )}
             {upgrade && (
                 <div className="space-y-3">
-                    <p className="text-sm">
-                        Use your own domain for this website with Plus.
+                    <p className="text-sm wrap-anywhere">
+                        {liveUrl
+                            ? `Your website is live at ${new URL(liveUrl).host}. Use your own domain instead with Plus.`
+                            : 'Use your own domain for this website with Plus.'}
                     </p>
+                    <PlusComingSoon />
                     <Button asChild>
                         <Link href={editBilling()}>See Plus</Link>
                     </Button>
