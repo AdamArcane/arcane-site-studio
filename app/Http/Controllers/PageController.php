@@ -134,7 +134,11 @@ class PageController extends Controller
                 return null;
             }
 
-            DraftHistory::replace($current, $attributes['document'], PageRevision::MANUAL);
+            if ($attributes['autosave'] ?? false) {
+                DraftHistory::autosave($current, $attributes['document']);
+            } else {
+                DraftHistory::replace($current, $attributes['document'], PageRevision::MANUAL);
+            }
 
             return $current->draft_version;
         }, 3);

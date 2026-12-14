@@ -93,7 +93,7 @@ For hosting, point wildcard DNS and TLS for the publishing domain at Laravel's p
 
 In Puck, add **Contact form**, save the draft, and publish the website. Visitors can send their name, email, and message from the public page. Read submissions under **Contact inbox** on the website screen.
 
-Open **Revision history** from the page editor or website screen. Select an earlier version to preview its sections, compare it with the current draft, or restore it. Restoring creates a new saved draft and keeps the replaced version in history.
+Open **Revision history** from the page editor or website screen. Autosaved edits are grouped, so history keeps the page as it was before each stretch of editing: a new entry starts after 10 minutes, after publishing, or after an AI change or restore. Select an earlier version to preview its sections, compare it with the current draft, or restore it. Restoring creates a new saved draft and keeps the replaced version in history.
 
 ## Checks
 

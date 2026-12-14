@@ -13,7 +13,7 @@
 
 `page_edit_proposals` belongs to a page. It stores the edit instruction, per-page request key, queue status, source draft version and document, proposed document, and proposal review version.
 
-`page_revisions` belongs to a page. It stores an immutable document snapshot keyed by the replaced draft version within that page. Every draft replacement creates a snapshot. New revision rows record the operation that superseded the version and the time it happened. Restoring an earlier document advances the same draft version and preserves the replaced content as another revision. Existing history entries keep their original versions and timestamps. Deleting a page removes its proposals and revisions.
+`page_revisions` belongs to a page. It stores an immutable document snapshot keyed by the replaced draft version within that page. A proposal, AI edit, or restore always creates a snapshot. Editor autosaves share one snapshot, holding the draft as it was before the session, for 10 minutes from when it was taken. A publication or another kind of replacement ends the session. Version numbers in history can therefore skip. New revision rows record the operation that superseded the version and the time it happened. Restoring an earlier document advances the same draft version and preserves the replaced content as another revision. Existing history entries keep their original versions and timestamps. Deleting a page removes its proposals and revisions.
 
 `sites.theme` stores the brand and page background colors as six-digit hex values and the heading and body font presets. A null theme uses the default burgundy and white palette and the existing serif headings and sans-serif body. Theme changes leave page documents and draft versions intact.
 
