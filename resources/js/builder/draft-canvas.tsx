@@ -1,8 +1,8 @@
 import { Head } from '@inertiajs/react';
 import { Puck } from '@puckeditor/core';
 import { useMemo, useRef, useState } from 'react';
-import { builderConfig } from '@/builder/components';
 import type { BuilderDocument } from '@/builder/components';
+import { editorConfig } from '@/builder/inspector-fields';
 import { SiteMediaProvider } from '@/builder/site-media';
 import { prepareTextBodies, saveTextBodies } from '@/builder/text-body';
 import type { SiteDesign } from '@/builder/theme';
@@ -43,7 +43,7 @@ export function DraftCanvas({
     revisionsUrl,
     saveLabel,
 }: Props) {
-    const config = useMemo(() => builderConfig(design), [design]);
+    const config = useMemo(() => editorConfig(design), [design]);
     const editorData = useMemo(
         () => prepareTextBodies(initialData),
         [initialData],
@@ -153,7 +153,6 @@ export function DraftCanvas({
                     previewUrl={previewUrl}
                     aiEditsUrl={aiEditsUrl}
                     revisionsUrl={revisionsUrl}
-                    theme={design.theme}
                     saveLabel={saveLabel}
                     onNavigate={confirmNavigation}
                     onSave={save}

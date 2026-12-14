@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ActionBar, Puck, usePuck } from '@puckeditor/core';
+import { ActionBar, Puck, setDeep, usePuck } from '@puckeditor/core';
 import type { Overrides } from '@puckeditor/core';
 import {
     ArrowLeft,
@@ -20,12 +20,12 @@ import {
     X,
 } from 'lucide-react';
 import { useContext, useEffect, useRef, useState } from 'react';
+import { AssetPicker } from '@/components/asset-picker';
 import { Button } from '@/components/ui/button';
-import { BlockInspector } from './block-inspector';
-import type { InspectorTab } from './block-inspector';
+import { CanvasEditing } from './canvas-content';
+import type { CanvasImageTarget } from './canvas-content';
 import { OpenBlockInspector } from './block-placeholder';
 import { PreviewScreen, screenOptions } from './block-presentation';
-import type { SiteTheme } from './theme';
 import './editor-workspace.css';
 
 export type EditorPage = {
@@ -43,7 +43,6 @@ type Props = {
     backUrl: string;
     backLabel: string;
     previewUrl?: string;
-    theme: SiteTheme;
     aiEditsUrl?: string;
     revisionsUrl?: string;
     saveLabel?: string;
@@ -147,7 +146,6 @@ export function EditorWorkspace({
     backUrl,
     backLabel,
     previewUrl,
-    theme,
     aiEditsUrl,
     revisionsUrl,
     saveLabel = 'Save draft',
@@ -162,7 +160,9 @@ export function EditorWorkspace({
     const [panel, setPanel] = useState<'tools' | 'canvas' | 'inspector'>(
         'canvas',
     );
-    const [inspectorTab, setInspectorTab] = useState<InspectorTab>('Content');
+    const [canvasImage, setCanvasImage] = useState<CanvasImageTarget | null>(
+        null,
+    );
     const toolHeading = useRef<HTMLHeadingElement>(null);
     const inspectorHeading = useRef<HTMLHeadingElement>(null);
     const inspectorToggle = useRef<HTMLButtonElement>(null);
@@ -172,6 +172,8 @@ export function EditorWorkspace({
         config,
         dispatch,
         getSelectorForId,
+        getItemById,
+        getPermissions,
         history,
     } = usePuck();
     const previewing = appState.ui.previewMode === 'interactive';
@@ -198,17 +200,72 @@ export function EditorWorkspace({
         setPanel('canvas');
     }
 
-    function openBlockInspector(contentBlockId?: string) {
+    function openBlockInspector(contentBlockId?: string, itemIndex?: number) {
         if (contentBlockId) {
             const itemSelector = getSelectorForId(contentBlockId);
             if (!itemSelector) {
                 return;
             }
-            dispatch({ type: 'setUi', ui: { itemSelector } });
-            setInspectorTab('Content');
+            const arrayState = appState.ui.arrayState;
+            const items: unknown = getItemById(contentBlockId)?.props.items;
+            const arrayId = `${contentBlockId}_array_items`;
+            // Match Puck's stock array field IDs and preserve its IDs after reordering.
+            const rows =
+                arrayState[arrayId]?.items ??
+                (Array.isArray(items)
+                    ? items.map((_, index) => ({
+                          _arrayId: `${arrayId}-${index}`,
+                          _currentIndex: index,
+                          _originalIndex: index,
+                      }))
+                    : []);
+            const row =
+                itemIndex === undefined
+                    ? undefined
+                    : rows.find(
+                          ({ _currentIndex }) => _currentIndex === itemIndex,
+                      );
+
+            dispatch({
+                type: 'setUi',
+                ui: {
+                    itemSelector,
+                    fieldTab: 'Content',
+                    ...(row && {
+                        arrayState: {
+                            ...arrayState,
+                            [arrayId]: { items: rows, openId: row._arrayId },
+                        },
+                    }),
+                },
+            });
         }
         setPanel('inspector');
         requestAnimationFrame(() => inspectorHeading.current?.focus());
+    }
+
+    function openCanvasImage(target: CanvasImageTarget) {
+        const item = getItemById(target.blockId);
+        if (item && getPermissions({ item }).edit) {
+            setCanvasImage(target);
+        }
+    }
+
+    function saveCanvasImage(value: string | null) {
+        if (!canvasImage) {
+            return;
+        }
+        const { blockId, path } = canvasImage;
+        const item = getItemById(blockId);
+        const selector = getSelectorForId(blockId);
+        if (item && selector && getPermissions({ item }).edit) {
+            dispatch({
+                type: 'replace',
+                destinationIndex: selector.index,
+                destinationZone: selector.zone,
+                data: { ...item, props: setDeep(item.props, path, value) },
+            });
+        }
     }
 
     return (
@@ -490,7 +547,11 @@ export function EditorWorkspace({
                             <OpenBlockInspector.Provider
                                 value={openBlockInspector}
                             >
-                                <Puck.Preview />
+                                <CanvasEditing.Provider
+                                    value={{ openImage: openCanvasImage }}
+                                >
+                                    <Puck.Preview />
+                                </CanvasEditing.Provider>
                             </OpenBlockInspector.Provider>
                         </PreviewScreen.Provider>
                     </div>
@@ -523,13 +584,20 @@ export function EditorWorkspace({
                             Close
                         </Button>
                     </div>
-                    <BlockInspector
-                        theme={theme}
-                        tab={inspectorTab}
-                        onTabChange={setInspectorTab}
-                    />
+                    <Puck.Fields />
                 </aside>
             </div>
+            {canvasImage && (
+                <AssetPicker
+                    label="Library image"
+                    value={canvasImage.value}
+                    onChange={saveCanvasImage}
+                    canvasDialog={{
+                        onClose: () => setCanvasImage(null),
+                        trigger: canvasImage.trigger,
+                    }}
+                />
+            )}
         </div>
     );
 }

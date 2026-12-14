@@ -1,0 +1,395 @@
+import { createUsePuck, FieldGroup, FieldTab } from '@puckeditor/core';
+import type { CustomField, SelectField } from '@puckeditor/core';
+import { AlignCenter, AlignLeft, AlignRight, RotateCcw } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { createContext, useContext, useId } from 'react';
+import type { ReactNode } from 'react';
+import type { Appearance } from './appearance';
+import { AppearancePanel } from './appearance-panel';
+import {
+    screenOptions,
+    screensFor,
+    styleOptions,
+    toggleScreen,
+} from './block-presentation';
+import type { BlockPresentation } from './block-presentation';
+import { builderConfig } from './components';
+import {
+    defaultSocialAppearance,
+    socialAppearanceFields,
+} from './social-links';
+import type { RenderDesign, SiteTheme } from './theme';
+
+const PresentationSettings = createContext(false);
+const useInspectorPuck = createUsePuck();
+
+const columnWidthField: SelectField = {
+    type: 'select',
+    label: 'Column widths',
+    options: [
+        { value: 'equal', label: 'Equal' },
+        { value: 'left', label: 'Wider left' },
+        { value: 'right', label: 'Wider right' },
+    ],
+};
+
+const alignmentOptions = [
+    { key: 'default', label: 'Block default', icon: RotateCcw },
+    { key: 'left', label: 'Align left', icon: AlignLeft },
+    { key: 'center', label: 'Align center', icon: AlignCenter },
+    { key: 'right', label: 'Align right', icon: AlignRight },
+] as const;
+
+function IconOptions<T extends string>({
+    label,
+    options,
+    selected,
+    onToggle,
+    disabled,
+}: {
+    label: string;
+    options: readonly { key: T; label: string; icon: LucideIcon }[];
+    selected: readonly T[];
+    onToggle: (key: T) => void;
+    disabled: boolean;
+}) {
+    return (
+        <div className="editor-inspector-field">
+            <span>{label}</span>
+            <div
+                className="editor-inspector-icon-bar"
+                role="group"
+                aria-label={label}
+            >
+                {options.map(({ key, label, icon: Icon }) => (
+                    <button
+                        key={key}
+                        type="button"
+                        title={label}
+                        aria-label={label}
+                        aria-pressed={selected.includes(key)}
+                        disabled={disabled}
+                        onClick={() => onToggle(key)}
+                    >
+                        <Icon size={18} aria-hidden="true" />
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function InspectorSelect<T extends string>({
+    label,
+    options,
+    value,
+    update,
+    disabled,
+}: {
+    label: string;
+    options: Record<T, string>;
+    value: T;
+    update: (value: T) => void;
+    disabled: boolean;
+}) {
+    return (
+        <label className="editor-inspector-field">
+            <span>{label}</span>
+            <select
+                value={value}
+                disabled={disabled}
+                onChange={(event) => update(event.target.value as T)}
+            >
+                {Object.entries(options).map(([key, title]) => (
+                    <option key={key} value={key}>
+                        {String(title)}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+}
+
+type AppearanceField = CustomField<Appearance | null | undefined>;
+type PresentationField = CustomField<BlockPresentation | null | undefined>;
+
+function ContentAppearance({
+    type,
+    theme,
+    value,
+    readOnly = false,
+    onChange,
+}: Parameters<AppearanceField['render']>[0] & {
+    type: string;
+    theme: SiteTheme;
+}) {
+    const selectedItem = useInspectorPuck((state) => state.selectedItem);
+    const dispatch = useInspectorPuck((state) => state.dispatch);
+    const getSelectorForId = useInspectorPuck(
+        (state) => state.getSelectorForId,
+    );
+    const presentation: BlockPresentation =
+        selectedItem?.props.presentation ?? {};
+    const backgroundColor = presentation.container?.backgroundColor;
+    const sectionBackground =
+        typeof backgroundColor === 'string' ? backgroundColor : undefined;
+
+    function reset() {
+        if (type !== 'SocialLinks' && type !== 'Columns') {
+            onChange(null);
+            return;
+        }
+
+        // A single history entry restores the style and the separate widget props.
+        if (!selectedItem || readOnly) {
+            return;
+        }
+
+        const selector = getSelectorForId(selectedItem.props.id);
+        if (!selector) {
+            return;
+        }
+
+        const defaults =
+            type === 'SocialLinks'
+                ? defaultSocialAppearance
+                : { width: 'equal' };
+        dispatch({
+            type: 'replace',
+            destinationIndex: selector.index,
+            destinationZone: selector.zone,
+            data: {
+                ...selectedItem,
+                props: {
+                    ...selectedItem.props,
+                    ...defaults,
+                    contentStyle: null,
+                },
+            },
+        });
+    }
+
+    return (
+        <div className="editor-inspector-controls">
+            <AppearancePanel
+                type={type}
+                value={value}
+                theme={theme}
+                accentSection={
+                    !sectionBackground &&
+                    (presentation.tone === 'accent' ||
+                        (type === 'Hero' &&
+                            (!presentation.tone ||
+                                presentation.tone === 'default')))
+                }
+                sectionBackground={sectionBackground}
+                readOnly={readOnly}
+                onChange={onChange}
+                onReset={reset}
+            />
+        </div>
+    );
+}
+
+function PresentationControls({
+    theme,
+    value: saved,
+    onChange,
+    readOnly = false,
+}: Parameters<PresentationField['render']>[0] & { theme: SiteTheme }) {
+    const settings = useContext(PresentationSettings);
+    const helpId = useId();
+    const value = saved ?? {};
+
+    function update(patch: Partial<BlockPresentation>) {
+        onChange({ ...value, ...patch });
+    }
+
+    if (settings) {
+        const visibility = value.visibility ?? 'all';
+        const visibleScreens = screensFor(visibility);
+        const anchor = value.anchor ?? '';
+        const invalidAnchor =
+            anchor !== '' && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(anchor);
+
+        return (
+            <div className="editor-inspector-controls">
+                <IconOptions
+                    label="Visibility"
+                    options={screenOptions}
+                    selected={visibleScreens}
+                    disabled={readOnly}
+                    onToggle={(screen) =>
+                        update({ visibility: toggleScreen(visibility, screen) })
+                    }
+                />
+                {!visibleScreens.length && (
+                    <p className="editor-anchor-help">Draft editor only</p>
+                )}
+                <label className="editor-inspector-field">
+                    <span>Anchor name</span>
+                    <input
+                        value={anchor}
+                        maxLength={60}
+                        placeholder="faq"
+                        disabled={readOnly}
+                        aria-describedby={helpId}
+                        aria-invalid={invalidAnchor}
+                        onChange={(event) =>
+                            update({ anchor: event.target.value || null })
+                        }
+                    />
+                </label>
+                <p className="editor-anchor-help" id={helpId}>
+                    Use lowercase letters, numbers, and hyphens. Link to the
+                    block with{' '}
+                    <code>
+                        #section-{!invalidAnchor && anchor ? anchor : 'faq'}
+                    </code>
+                    .
+                </p>
+            </div>
+        );
+    }
+
+    return (
+        <div className="editor-inspector-controls">
+            <InspectorSelect
+                label="Background"
+                options={styleOptions.tone}
+                value={value.tone ?? 'default'}
+                disabled={readOnly}
+                update={(tone) => {
+                    const container = { ...value.container };
+                    delete container.backgroundColor;
+                    update({
+                        tone,
+                        container: Object.keys(container).length
+                            ? container
+                            : null,
+                    });
+                }}
+            />
+            {value.container?.backgroundColor && (
+                <p className="editor-anchor-help">
+                    The custom background is active.
+                </p>
+            )}
+            <IconOptions
+                label="Alignment"
+                options={alignmentOptions}
+                selected={[value.alignment ?? 'default']}
+                disabled={readOnly}
+                onToggle={(alignment) => update({ alignment })}
+            />
+            <InspectorSelect
+                label="Vertical spacing"
+                options={styleOptions.spacing}
+                value={value.spacing ?? 'default'}
+                disabled={readOnly}
+                update={(spacing) => update({ spacing })}
+            />
+            <InspectorSelect
+                label="Content width"
+                options={styleOptions.width}
+                value={value.width ?? 'default'}
+                disabled={readOnly}
+                update={(width) => update({ width })}
+            />
+            <AppearancePanel
+                type="Container"
+                value={value.container}
+                theme={theme}
+                accentSection={false}
+                readOnly={readOnly}
+                onChange={(container) => update({ container })}
+                onReset={() =>
+                    update({
+                        tone: 'default',
+                        alignment: 'default',
+                        spacing: 'default',
+                        width: 'default',
+                        container: null,
+                    })
+                }
+            />
+        </div>
+    );
+}
+
+function withInspectorFields<T extends { fields?: object }>(
+    type: string,
+    component: T,
+    theme: SiteTheme,
+): T {
+    const appearanceKey = type === 'CallToAction' ? 'ctaStyle' : 'contentStyle';
+    const appearance: AppearanceField = {
+        type: 'custom',
+        render: (props) => (
+            <ContentAppearance {...props} type={type} theme={theme} />
+        ),
+    };
+    const presentation: PresentationField = {
+        type: 'custom',
+        render: (props) => <PresentationControls {...props} theme={theme} />,
+    };
+    const social = type === 'SocialLinks' ? socialAppearanceFields : {};
+    const widths = type === 'Columns' ? { width: columnWidthField } : {};
+    const additionalFields = {
+        [appearanceKey]: appearance,
+        presentation,
+        ...social,
+        ...widths,
+    };
+
+    return {
+        ...component,
+        fields: { ...component.fields, ...additionalFields },
+        renderFields: ({ fields }: { fields: Record<string, ReactNode> }) => (
+            <>
+                <FieldTab label="Content">
+                    {Object.entries(fields)
+                        .filter(
+                            ([key]) => !Object.hasOwn(additionalFields, key),
+                        )
+                        .map(([, field]) => field)}
+                </FieldTab>
+                <FieldTab label="Style">
+                    {type === 'SocialLinks' && (
+                        <FieldGroup
+                            label="Social link appearance"
+                            variant="flush"
+                            collapsible={false}
+                        >
+                            {Object.keys(social).map((key) => fields[key])}
+                        </FieldGroup>
+                    )}
+                    {type === 'Columns' && fields.width}
+                    {fields[appearanceKey]}
+                </FieldTab>
+                <FieldTab label="Block Style">{fields.presentation}</FieldTab>
+                <FieldTab label="Settings">
+                    <PresentationSettings.Provider value>
+                        {fields.presentation}
+                    </PresentationSettings.Provider>
+                </FieldTab>
+            </>
+        ),
+    };
+}
+
+export function editorConfig(design: RenderDesign) {
+    const config = builderConfig(design);
+    type BlockType = keyof typeof config.components;
+
+    function registerFields<K extends BlockType>(type: K) {
+        config.components[type] = withInspectorFields(
+            type,
+            config.components[type],
+            design.theme,
+        );
+    }
+
+    (Object.keys(config.components) as BlockType[]).forEach(registerFields);
+    return config;
+}

@@ -28,16 +28,18 @@ export function AssetPicker({
     value,
     onChange,
     disabled,
+    canvasDialog,
 }: {
     id?: string;
     label: string;
     value: string | null;
     onChange: (id: string | null) => void;
     disabled?: boolean;
+    canvasDialog?: { onClose: () => void; trigger: HTMLElement };
 }) {
     const media = useSiteMedia();
     const [open, setOpen] = useState(false);
-    const [pending, setPending] = useState<string | null>(null);
+    const [pending, setPending] = useState<string | null>(value);
     const [query, setQuery] = useState('');
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState('');
@@ -106,67 +108,82 @@ export function AssetPicker({
         }
     }
 
+    function changeOpen(next: boolean) {
+        if (canvasDialog) {
+            if (!next) {
+                canvasDialog.onClose();
+            }
+            return;
+        }
+        if (next) {
+            setPending(value);
+            setQuery('');
+            setError('');
+        }
+        setOpen(next);
+    }
+
     return (
-        <Dialog
-            open={open}
-            onOpenChange={(next) => {
-                if (next) {
-                    setPending(value);
-                    setQuery('');
-                    setError('');
-                }
-                setOpen(next);
-            }}
-        >
-            <div className="flex min-w-0 items-center gap-2">
-                <DialogTrigger asChild>
-                    <Button
-                        ref={trigger}
-                        id={id}
-                        type="button"
-                        variant="outline"
-                        className="h-auto min-h-11 min-w-0 flex-1 justify-start px-2 py-1.5"
-                        aria-label={
-                            value
-                                ? `Change ${label.toLowerCase()}, ${selectedName ?? 'image unavailable'}`
-                                : `Choose ${label.toLowerCase()}`
-                        }
-                        disabled={disabled || !media}
-                    >
-                        {selected ? (
-                            <img
-                                src={selected.url}
-                                alt=""
-                                className="size-9 shrink-0 rounded bg-muted object-contain"
-                            />
-                        ) : (
-                            <ImageIcon className="ml-1 text-muted-foreground" />
-                        )}
-                        <span className="min-w-0 truncate">
-                            {selectedName ??
-                                (value
-                                    ? 'Image unavailable'
-                                    : `Choose ${label.toLowerCase()}`)}
-                        </span>
-                    </Button>
-                </DialogTrigger>
-                {value && !disabled && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="size-11 shrink-0"
-                        aria-label={`Remove ${label.toLowerCase()}`}
-                        onClick={() => {
-                            onChange(null);
-                            trigger.current?.focus();
-                        }}
-                    >
-                        <X aria-hidden="true" />
-                    </Button>
-                )}
-            </div>
-            <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-3xl">
+        <Dialog open={Boolean(canvasDialog) || open} onOpenChange={changeOpen}>
+            {!canvasDialog && (
+                <div className="flex min-w-0 items-center gap-2">
+                    <DialogTrigger asChild>
+                        <Button
+                            ref={trigger}
+                            id={id}
+                            type="button"
+                            variant="outline"
+                            className="h-auto min-h-11 min-w-0 flex-1 justify-start px-2 py-1.5"
+                            aria-label={
+                                value
+                                    ? `Change ${label.toLowerCase()}, ${selectedName ?? 'image unavailable'}`
+                                    : `Choose ${label.toLowerCase()}`
+                            }
+                            disabled={disabled || !media}
+                        >
+                            {selected ? (
+                                <img
+                                    src={selected.url}
+                                    alt=""
+                                    className="size-9 shrink-0 rounded bg-muted object-contain"
+                                />
+                            ) : (
+                                <ImageIcon className="ml-1 text-muted-foreground" />
+                            )}
+                            <span className="min-w-0 truncate">
+                                {selectedName ??
+                                    (value
+                                        ? 'Image unavailable'
+                                        : `Choose ${label.toLowerCase()}`)}
+                            </span>
+                        </Button>
+                    </DialogTrigger>
+                    {value && !disabled && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="size-11 shrink-0"
+                            aria-label={`Remove ${label.toLowerCase()}`}
+                            onClick={() => {
+                                onChange(null);
+                                trigger.current?.focus();
+                            }}
+                        >
+                            <X aria-hidden="true" />
+                        </Button>
+                    )}
+                </div>
+            )}
+            <DialogContent
+                onCloseAutoFocus={(event) => {
+                    if (canvasDialog?.trigger.isConnected) {
+                        event.preventDefault();
+                        canvasDialog.trigger.focus();
+                    }
+                }}
+                className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-3xl"
+            >
                 <header className="space-y-1.5 border-b px-5 py-4 pr-12">
                     <DialogTitle>Choose {label.toLowerCase()}</DialogTitle>
                     <DialogDescription>
@@ -302,7 +319,7 @@ export function AssetPicker({
                         onClick={() => {
                             if (candidate) {
                                 onChange(candidate.id);
-                                setOpen(false);
+                                changeOpen(false);
                             }
                         }}
                     >

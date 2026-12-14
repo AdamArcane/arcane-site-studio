@@ -1,6 +1,9 @@
 import type { CustomField } from '@puckeditor/core';
-import type { ReactNode } from 'react';
+import { useContext } from 'react';
 import { AssetPicker } from '@/components/asset-picker';
+import { BlockPlaceholder } from './block-placeholder';
+import { CanvasButton, CanvasEditing } from './canvas-content';
+import type { CanvasImageTarget } from './canvas-content';
 import { useSiteImage } from './site-media';
 import type { RenderDesign } from './theme';
 
@@ -80,12 +83,41 @@ export function SitePicture({
     assetId,
     alt,
     design,
-    fallback = null,
-}: Picture & { design?: RenderDesign; fallback?: ReactNode }) {
+    editTarget,
+}: Picture & {
+    design?: RenderDesign;
+    editTarget?: Pick<CanvasImageTarget, 'blockId' | 'path'>;
+}) {
     const image = useSiteImage(assetId, design);
-    return image ? (
+    const editing = useContext(CanvasEditing);
+    const picture = image && (
         <img src={image.url} alt={alt ?? ''} loading="lazy" decoding="async" />
-    ) : (
-        fallback
+    );
+
+    if (editTarget && editing) {
+        const label = assetId ? 'Change image' : 'Choose an image';
+        return (
+            <CanvasButton
+                className="editor-canvas-image"
+                aria-label={alt ? `${label}: ${alt}` : label}
+                title={label}
+                onClick={(event) =>
+                    editing.openImage({
+                        ...editTarget,
+                        value: assetId,
+                        trigger: event.currentTarget,
+                    })
+                }
+            >
+                {picture ?? <BlockPlaceholder kind="Image" image />}
+            </CanvasButton>
+        );
+    }
+
+    return (
+        picture ??
+        (editTarget && (
+            <BlockPlaceholder kind="Image" blockId={editTarget.blockId} image />
+        ))
     );
 }

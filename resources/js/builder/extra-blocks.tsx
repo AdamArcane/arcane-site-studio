@@ -2,6 +2,7 @@ import type { Config, Slot } from '@puckeditor/core';
 import type { StyledBlocks } from './block-presentation';
 import { registerOverlayPortal, usePuck } from '@puckeditor/core';
 import type { ComponentProps, ReactNode } from 'react';
+import { CanvasAction, CanvasText, showCanvasCopy } from './canvas-content';
 import { BlockPlaceholder } from './block-placeholder';
 import {
     copyFields,
@@ -100,12 +101,37 @@ const widgetLabels = {
     ClickToCall: 'Click to call',
 };
 
-function Section({ heading, body, children }: Copy & { children: ReactNode }) {
+function Section({
+    id,
+    heading,
+    body,
+    editing,
+    children,
+}: Copy & { id: string; editing: boolean; children: ReactNode }) {
     return (
         <section className="site-section">
             <div className="site-section-inner">
-                <h2>{heading}</h2>
-                {body && <p>{body}</p>}
+                <h2>
+                    <CanvasText
+                        blockId={id}
+                        path="heading"
+                        value={heading}
+                        editing={editing}
+                        label="Heading"
+                    />
+                </h2>
+                {showCanvasCopy(body, editing) && (
+                    <p>
+                        <CanvasText
+                            blockId={id}
+                            path="body"
+                            value={body}
+                            editing={editing}
+                            label="Body"
+                            multiline
+                        />
+                    </p>
+                )}
                 {children}
             </div>
         </section>
@@ -135,11 +161,15 @@ function BlockCollection({
 }
 
 function FeedLink({
+    id,
+    itemIndex,
     label,
     href,
     editing,
     button,
 }: {
+    id: string;
+    itemIndex?: number;
     label: string;
     href?: string;
     editing: boolean;
@@ -147,7 +177,14 @@ function FeedLink({
 }) {
     if (editing) {
         return (
-            <span className={button ? 'site-button' : undefined}>{label}</span>
+            <CanvasAction
+                blockId={id}
+                itemIndex={itemIndex}
+                className={button ? 'site-button' : 'editor-canvas-text-action'}
+                editLabel={`Edit ${button ? 'button' : 'link'}: ${label || 'Untitled'}`}
+            >
+                {label || 'Add a button label'}
+            </CanvasAction>
         );
     }
 
@@ -184,13 +221,53 @@ function OfferGrid({
                         assetId={item.assetId ?? null}
                         alt={item.alt ?? null}
                         design={design}
+
+                        editTarget={
+                            editing && kind === 'Services'
+                                ? {
+                                      blockId: id,
+                                      path: `items[${index}].assetId`,
+                                  }
+                                : undefined
+                        }
                     />
-                    <h3>{item.title}</h3>
-                    {item.price && <strong>{item.price}</strong>}
-                    {item.body && <p>{item.body}</p>}
+                    <h3>
+                        <CanvasText
+                            blockId={id}
+                            path={`items[${index}].title`}
+                            value={item.title}
+                            editing={editing}
+                            label="Name"
+                        />
+                    </h3>
+                    {showCanvasCopy(item.price, editing) && (
+                        <strong>
+                            <CanvasText
+                                blockId={id}
+                                path={`items[${index}].price`}
+                                value={item.price}
+                                editing={editing}
+                                label="Price"
+                            />
+                        </strong>
+                    )}
+                    {showCanvasCopy(item.body, editing) && (
+                        <p>
+                            <CanvasText
+                                blockId={id}
+                                path={`items[${index}].body`}
+                                value={item.body}
+                                editing={editing}
+                                label="Description"
+                                multiline
+                            />
+                        </p>
+                    )}
                     {item.url && (
                         <div className="site-content-action">
                             <FeedLink
+                                id={id}
+                                itemIndex={index}
                                 label={item.linkLabel || 'Learn more'}
                                 href={pageLink(item.url, design)}
                                 editing={editing}
@@ -266,7 +343,12 @@ export function extraBlocks(
         fields: { ...copyFields, url: text(linkLabel) },
         defaultProps: { heading: label, body: null, url: null },
         render: ({ id, heading, body, url, puck }) => (
-            <Section heading={heading} body={body}>
+            <Section
+                id={id}
+                heading={heading}
+                body={body}
+                editing={puck.isEditing}
+            >
                 <ProviderEmbed
                     type={type}
                     blockId={id}
@@ -298,7 +380,12 @@ export function extraBlocks(
             },
             defaultProps: { heading: 'Our services', body: null, items: [] },
             render: ({ id, heading, body, items, puck }) => (
-                <Section heading={heading} body={body}>
+                <Section
+                    id={id}
+                    heading={heading}
+                    body={body}
+                    editing={puck.isEditing}
+                >
                     <OfferGrid
                         id={id}
                         kind="Services"
@@ -325,7 +412,12 @@ export function extraBlocks(
             },
             defaultProps: { heading: 'Gallery', body: null, items: [] },
             render: ({ id, heading, body, items, puck }) => (
-                <Section heading={heading} body={body}>
+                <Section
+                    id={id}
+                    heading={heading}
+                    body={body}
+                    editing={puck.isEditing}
+                >
                     <BlockCollection
                         id={id}
                         kind="Gallery"
@@ -340,19 +432,27 @@ export function extraBlocks(
                                         <SitePicture
                                             {...item}
                                             design={design}
-                                            fallback={
-                                                puck.isEditing && (
-                                                    <BlockPlaceholder
-                                                        kind="Image"
-                                                        blockId={id}
-                                                        image
-                                                    />
-                                                )
+                                            editTarget={
+                                                puck.isEditing
+                                                    ? {
+                                                          blockId: id,
+                                                          path: `items[${index}].assetId`,
+                                                      }
+                                                    : undefined
                                             }
                                         />
-                                        {item.caption && (
+                                        {showCanvasCopy(
+                                            item.caption,
+                                            puck.isEditing,
+                                        ) && (
                                             <figcaption>
-                                                {item.caption}
+                                                <CanvasText
+                                                    blockId={id}
+                                                    path={`items[${index}].caption`}
+                                                    value={item.caption}
+                                                    editing={puck.isEditing}
+                                                    label="Caption"
+                                                />
                                             </figcaption>
                                         )}
                                     </figure>
@@ -385,20 +485,59 @@ export function extraBlocks(
                 items: [],
             },
             render: ({ id, heading, body, items, puck }) => (
-                <Section heading={heading} body={body}>
+                <Section
+                    id={id}
+                    heading={heading}
+                    body={body}
+                    editing={puck.isEditing}
+                >
                     <BlockCollection
                         id={id}
                         kind="Testimonials"
-                        empty={!items.some((item) => item.quote || item.name)}
+                        empty={
+                            puck.isEditing
+                                ? items.length === 0
+                                : !items.some((item) => item.quote || item.name)
+                        }
                         editing={puck.isEditing}
                     >
                         {items.map((item, index) => (
                             <figure className="site-block-card" key={index}>
-                                <blockquote>{item.quote}</blockquote>
+                                <blockquote>
+                                    <CanvasText
+                                        blockId={id}
+                                        path={`items[${index}].quote`}
+                                        value={item.quote}
+                                        editing={puck.isEditing}
+                                        label="Quote"
+                                        multiline
+                                    />
+                                </blockquote>
                                 <figcaption>
-                                    <strong>{item.name}</strong>
-                                    {item.detail && (
-                                        <span> · {item.detail}</span>
+                                    <strong>
+                                        <CanvasText
+                                            blockId={id}
+                                            path={`items[${index}].name`}
+                                            value={item.name}
+                                            editing={puck.isEditing}
+                                            label="Attribution"
+                                        />
+                                    </strong>
+                                    {showCanvasCopy(
+                                        item.detail,
+                                        puck.isEditing,
+                                    ) && (
+                                        <span>
+                                            {' '}
+                                            ·{' '}
+                                            <CanvasText
+                                                blockId={id}
+                                                path={`items[${index}].detail`}
+                                                value={item.detail}
+                                                editing={puck.isEditing}
+                                                label="Role or context"
+                                            />
+                                        </span>
                                     )}
                                 </figcaption>
                             </figure>
@@ -429,20 +568,55 @@ export function extraBlocks(
                 items: [],
             },
             render: ({ id, heading, body, items, puck }) => (
-                <Section heading={heading} body={body}>
+                <Section
+                    id={id}
+                    heading={heading}
+                    body={body}
+                    editing={puck.isEditing}
+                >
                     <BlockCollection
                         id={id}
                         kind="Faq"
                         empty={
-                            !items.some((item) => item.question || item.answer)
+                            puck.isEditing
+                                ? items.length === 0
+                                : !items.some(
+                                      (item) => item.question || item.answer,
+                                  )
                         }
                         editing={puck.isEditing}
                         className="site-faq"
                     >
                         {items.map((item, index) => (
-                            <details key={index}>
-                                <summary>{item.question}</summary>
-                                <p>{item.answer}</p>
+                            <details
+                                key={index}
+                                open={puck.isEditing || undefined}
+                            >
+                                <summary
+                                    onClick={
+                                        puck.isEditing
+                                            ? (event) => event.preventDefault()
+                                            : undefined
+                                    }
+                                >
+                                    <CanvasText
+                                        blockId={id}
+                                        path={`items[${index}].question`}
+                                        value={item.question}
+                                        editing={puck.isEditing}
+                                        label="Question"
+                                    />
+                                </summary>
+                                <p>
+                                    <CanvasText
+                                        blockId={id}
+                                        path={`items[${index}].answer`}
+                                        value={item.answer}
+                                        editing={puck.isEditing}
+                                        label="Answer"
+                                        multiline
+                                    />
+                                </p>
                             </details>
                         ))}
                     </BlockCollection>
@@ -476,19 +650,42 @@ export function extraBlocks(
                 directions,
                 puck,
             }) => (
-                <Section heading={heading} body={body}>
+                <Section
+                    id={id}
+                    heading={heading}
+                    body={body}
+                    editing={puck.isEditing}
+                >
                     <BlockCollection
                         id={id}
                         kind="BusinessInfo"
-                        empty={!address && !directions && !hours && !phone}
+                        empty={
+                            !showCanvasCopy(address, puck.isEditing) &&
+                            !showCanvasCopy(hours, puck.isEditing) &&
+                            !directions &&
+                            !phone
+                        }
                         editing={puck.isEditing}
                     >
-                        {(address || directions) && (
+                        {(showCanvasCopy(address, puck.isEditing) ||
+                            directions) && (
                             <div className="site-block-card">
                                 <h3>Location</h3>
-                                {address && <address>{address}</address>}
+                                {showCanvasCopy(address, puck.isEditing) && (
+                                    <address>
+                                        <CanvasText
+                                            blockId={id}
+                                            path="address"
+                                            value={address}
+                                            editing={puck.isEditing}
+                                            label="Address"
+                                            multiline
+                                        />
+                                    </address>
+                                )}
                                 {directions && (
                                     <FeedLink
+                                        id={id}
                                         label="Get directions"
                                         href={httpsLink(directions)}
                                         editing={puck.isEditing}
@@ -496,16 +693,26 @@ export function extraBlocks(
                                 )}
                             </div>
                         )}
-                        {hours && (
+                        {showCanvasCopy(hours, puck.isEditing) && (
                             <div className="site-block-card">
                                 <h3>Opening hours</h3>
-                                <p>{hours}</p>
+                                <p>
+                                    <CanvasText
+                                        blockId={id}
+                                        path="hours"
+                                        value={hours}
+                                        editing={puck.isEditing}
+                                        label="Opening hours"
+                                        multiline
+                                    />
+                                </p>
                             </div>
                         )}
                         {phone && (
                             <div className="site-block-card">
                                 <h3>Phone</h3>
                                 <FeedLink
+                                    id={id}
                                     label={phone}
                                     href={phoneLink(phone)}
                                     editing={puck.isEditing}
@@ -531,7 +738,12 @@ export function extraBlocks(
             },
             defaultProps: { heading: 'Pricing', body: null, items: [] },
             render: ({ id, heading, body, items, puck }) => (
-                <Section heading={heading} body={body}>
+                <Section
+                    id={id}
+                    heading={heading}
+                    body={body}
+                    editing={puck.isEditing}
+                >
                     <OfferGrid
                         id={id}
                         kind="Pricing"
@@ -567,27 +779,74 @@ export function extraBlocks(
             },
             defaultProps: { heading: 'Meet the team', body: null, items: [] },
             render: ({ id, heading, body, items, puck }) => (
-                <Section heading={heading} body={body}>
+                <Section
+                    id={id}
+                    heading={heading}
+                    body={body}
+                    editing={puck.isEditing}
+                >
                     <BlockCollection
                         id={id}
                         kind="Team"
                         empty={
-                            !items.some(
-                                (item) =>
-                                    item.name ||
-                                    item.assetId ||
-                                    item.role ||
-                                    item.body,
-                            )
+                            puck.isEditing
+                                ? items.length === 0
+                                : !items.some(
+                                      (item) =>
+                                          item.name ||
+                                          item.assetId ||
+                                          item.role ||
+                                          item.body,
+                                  )
                         }
                         editing={puck.isEditing}
                     >
                         {items.map((item, index) => (
                             <article className="site-block-card" key={index}>
-                                <SitePicture {...item} design={design} />
-                                <h3>{item.name}</h3>
-                                {item.role && <strong>{item.role}</strong>}
-                                {item.body && <p>{item.body}</p>}
+                                <SitePicture
+                                    {...item}
+                                    design={design}
+                                    editTarget={
+                                        puck.isEditing
+                                            ? {
+                                                  blockId: id,
+                                                  path: `items[${index}].assetId`,
+                                              }
+                                            : undefined
+                                    }
+                                />
+                                <h3>
+                                    <CanvasText
+                                        blockId={id}
+                                        path={`items[${index}].name`}
+                                        value={item.name}
+                                        editing={puck.isEditing}
+                                        label="Name"
+                                    />
+                                </h3>
+                                {showCanvasCopy(item.role, puck.isEditing) && (
+                                    <strong>
+                                        <CanvasText
+                                            blockId={id}
+                                            path={`items[${index}].role`}
+                                            value={item.role}
+                                            editing={puck.isEditing}
+                                            label="Role"
+                                        />
+                                    </strong>
+                                )}
+                                {showCanvasCopy(item.body, puck.isEditing) && (
+                                    <p>
+                                        <CanvasText
+                                            blockId={id}
+                                            path={`items[${index}].body`}
+                                            value={item.body}
+                                            editing={puck.isEditing}
+                                            label="Bio"
+                                            multiline
+                                        />
+                                    </p>
+                                )}
                             </article>
                         ))}
                     </BlockCollection>
@@ -604,17 +863,23 @@ export function extraBlocks(
                         assetId={assetId}
                         alt={alt}
                         design={design}
-                        fallback={
-                            puck.isEditing && (
-                                <BlockPlaceholder
-                                    kind="Image"
-                                    blockId={id}
-                                    image
-                                />
-                            )
+                        editTarget={
+                            puck.isEditing
+                                ? { blockId: id, path: 'assetId' }
+                                : undefined
                         }
                     />
-                    {caption && <figcaption>{caption}</figcaption>}
+                    {showCanvasCopy(caption, puck.isEditing) && (
+                        <figcaption>
+                            <CanvasText
+                                blockId={id}
+                                path="caption"
+                                value={caption}
+                                editing={puck.isEditing}
+                                label="Caption"
+                            />
+                        </figcaption>
+                    )}
                 </figure>
             ),
         },
@@ -626,7 +891,9 @@ export function extraBlocks(
                 <div className="site-widget site-widget-links">
                     {items.map((item, index) => (
                         <FeedLink
+                            id={id}
                             key={index}
+                            itemIndex={index}
                             label={item.label}
                             href={pageLink(item.url, design)}
                             editing={puck.isEditing}
@@ -678,6 +945,7 @@ export function extraBlocks(
                         <BlockPlaceholder kind="ClickToCall" blockId={id} />
                     ) : (
                         <FeedLink
+                            id={id}
                             label={label}
                             href={phoneLink(phone)}
                             editing={puck.isEditing}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CanvasAction } from './canvas-content';
 import { BlockPlaceholder } from './block-placeholder';
 
 export type EmbedType = 'Video' | 'Booking' | 'Map';
@@ -68,10 +69,20 @@ export function ProviderEmbed({
             <div
                 className={`site-provider site-provider-${type.toLowerCase()}`}
             >
-                <span className="site-button">Load {label[type]}</span>
-                <span className="site-provider-link">
+                <CanvasAction
+                    blockId={blockId}
+                    className="site-button"
+                    editLabel={`Edit ${label[type]} URL`}
+                >
+                    Load {label[type]}
+                </CanvasAction>
+                <CanvasAction
+                    blockId={blockId}
+                    className="site-provider-link"
+                    editLabel={`Edit provider link for ${label[type]}`}
+                >
                     Open {label[type]} on its provider
-                </span>
+                </CanvasAction>
             </div>
         );
     }

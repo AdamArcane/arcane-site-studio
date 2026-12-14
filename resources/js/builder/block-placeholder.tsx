@@ -1,3 +1,4 @@
+import { registerOverlayPortal } from '@puckeditor/core';
 import {
     CalendarDays,
     CircleHelp,
@@ -19,7 +20,7 @@ import { createContext, useContext, useId } from 'react';
 import type { ReactNode } from 'react';
 
 export const OpenBlockInspector = createContext<
-    ((contentBlockId?: string) => void) | null
+    ((contentBlockId?: string, itemIndex?: number) => void) | null
 >(null);
 
 const placeholders = {
@@ -110,9 +111,10 @@ export function BlockPlaceholder({
     const openInspector = useContext(OpenBlockInspector);
     const titleId = useId();
     const [Icon, title, hint] = placeholders[kind];
+    const Container = image ? 'span' : 'div';
 
     return (
-        <div
+        <Container
             className={
                 image
                     ? 'site-block-placeholder site-image-placeholder'
@@ -120,7 +122,7 @@ export function BlockPlaceholder({
             }
         >
             <Icon size={21} aria-hidden="true" />
-            <div className="site-block-placeholder-copy">
+            <Container className="site-block-placeholder-copy">
                 <strong id={titleId}>{title}</strong>
                 <span>{hint}</span>
                 {children}
@@ -128,6 +130,11 @@ export function BlockPlaceholder({
                     <button
                         type="button"
                         className="site-block-placeholder-action"
+                        ref={(element) =>
+                            registerOverlayPortal(element, {
+                                disableDrag: true,
+                            })
+                        }
                         aria-describedby={titleId}
                         onClick={(event) => {
                             event.stopPropagation();
@@ -137,7 +144,7 @@ export function BlockPlaceholder({
                         Edit content
                     </button>
                 )}
-            </div>
-        </div>
+            </Container>
+        </Container>
     );
 }

@@ -4,8 +4,14 @@ import type { Config, CustomField, Data } from '@puckeditor/core';
 import { ChosenIcon, IconPicker } from '@/components/icon-picker';
 import type { LucideIconSelection } from '@/components/icon-picker';
 import { Button } from '@/components/ui/button';
+import { CanvasAction, CanvasText, showCanvasCopy } from './canvas-content';
 import { BlockPlaceholder } from './block-placeholder';
-import { pageLink, pictureFields, SitePicture } from './block-fields';
+import {
+    copyFields,
+    pageLink,
+    pictureFields,
+    SitePicture,
+} from './block-fields';
 import { PresentedBlock } from './block-presentation';
 import type { BlockPresentation, StyledBlocks } from './block-presentation';
 import type { Copy } from './block-fields';
@@ -38,21 +44,6 @@ type Sections = StyledBlocks<
 
 export type BuilderDocument = Data<Sections>;
 
-const inlineCopyFields = {
-    heading: {
-        type: 'text',
-        label: 'Heading',
-        contentEditable: true,
-        placeholder: 'Add a heading',
-    },
-    body: {
-        type: 'textarea',
-        label: 'Body',
-        contentEditable: true,
-        placeholder: 'Add body text',
-    },
-} as const;
-
 function InlineTextBodyMenu() {
     return (
         <div className="editor-inline-formatting">
@@ -67,45 +58,6 @@ function InlineTextBodyMenu() {
                 </RichTextMenu.Group>
             </RichTextMenu>
         </div>
-    );
-}
-
-function CanvasCopy({
-    children,
-    editing,
-    label,
-    multiline = false,
-}: {
-    children: ReactNode;
-    editing: boolean;
-    label: string;
-    multiline?: boolean;
-}) {
-    if (!editing) {
-        return children;
-    }
-
-    return (
-        <span
-            ref={(wrapper) => {
-                // Puck's inline field becomes editable on focus or hover.
-                const field =
-                    wrapper?.querySelector<HTMLElement>('[contenteditable]');
-                if (field) {
-                    field.tabIndex = 0;
-                    field.setAttribute('role', 'textbox');
-                    field.setAttribute('aria-label', label);
-                    field.setAttribute('aria-multiline', String(multiline));
-                }
-            }}
-            onClickCapture={(event) => {
-                event.currentTarget
-                    .querySelector<HTMLElement>('[contenteditable]')
-                    ?.focus({ preventScroll: true });
-            }}
-        >
-            {children}
-        </span>
     );
 }
 
@@ -204,7 +156,7 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
         components: {
             ...extraBlocks(design),
             Hero: {
-                fields: inlineCopyFields,
+                fields: copyFields,
                 defaultProps: {
                     heading: 'Tell your story',
                     body: null,
@@ -213,22 +165,24 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                     <section className="site-section site-hero">
                         <div className="site-section-inner">
                             <h1>
-                                <CanvasCopy
+                                <CanvasText
+                                    blockId={id}
+                                    path="heading"
+                                    value={heading}
                                     editing={puck.isEditing}
                                     label="Hero heading"
-                                >
-                                    {heading}
-                                </CanvasCopy>
+                                />
                             </h1>
-                            {body ? (
+                            {showCanvasCopy(body, puck.isEditing) ? (
                                 <p>
-                                    <CanvasCopy
+                                    <CanvasText
+                                        blockId={id}
+                                        path="body"
+                                        value={body}
                                         editing={puck.isEditing}
                                         label="Hero body"
                                         multiline
-                                    >
-                                        {body}
-                                    </CanvasCopy>
+                                    />
                                 </p>
                             ) : (
                                 puck.isEditing && (
@@ -245,7 +199,7 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
             Text: {
                 label: 'Rich text',
                 fields: {
-                    heading: inlineCopyFields.heading,
+                    heading: copyFields.heading,
                     body: { type: 'textarea', visible: false },
                     bodyHtml: {
                         type: 'richtext',
@@ -272,12 +226,13 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                     <section className="site-section">
                         <div className="site-section-inner">
                             <h2>
-                                <CanvasCopy
+                                <CanvasText
+                                    blockId={id}
+                                    path="heading"
+                                    value={heading}
                                     editing={puck.isEditing}
                                     label="Rich text heading"
-                                >
-                                    {heading}
-                                </CanvasCopy>
+                                />
                             </h2>
                             {bodyHtml ? (
                                 <div
@@ -308,16 +263,32 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
             ContactForm: {
                 label: 'Contact form',
                 fields: {
-                    heading: { type: 'text', label: 'Heading' },
-                    body: { type: 'textarea', label: 'Body' },
+                    ...copyFields,
                 },
                 defaultProps: { heading: 'Get in touch', body: null },
                 render: ({ id, heading, body, puck }) => (
                     <section className="site-section">
                         <div className="site-section-inner">
-                            <h2>{heading}</h2>
-                            {body ? (
-                                <p>{body}</p>
+                            <h2>
+                                <CanvasText
+                                    blockId={id}
+                                    path="heading"
+                                    value={heading}
+                                    editing={puck.isEditing}
+                                    label="Contact form heading"
+                                />
+                            </h2>
+                            {showCanvasCopy(body, puck.isEditing) ? (
+                                <p>
+                                    <CanvasText
+                                        blockId={id}
+                                        path="body"
+                                        value={body}
+                                        editing={puck.isEditing}
+                                        label="Contact form body"
+                                        multiline
+                                    />
+                                </p>
                             ) : (
                                 puck.isEditing && (
                                     <BlockPlaceholder
@@ -334,8 +305,7 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
             ImageText: {
                 label: 'Image and text',
                 fields: {
-                    heading: { type: 'text', label: 'Heading' },
-                    body: { type: 'textarea', label: 'Body' },
+                    ...copyFields,
                     ...pictureFields(),
                 },
                 defaultProps: {
@@ -348,21 +318,36 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                     <section className="site-section site-image-text">
                         <div className="site-section-inner">
                             <div className="site-image-text-copy">
-                                <h2>{heading}</h2>
-                                {body && <p>{body}</p>}
+                                <h2>
+                                    <CanvasText
+                                        blockId={id}
+                                        path="heading"
+                                        value={heading}
+                                        editing={puck.isEditing}
+                                        label="Image and text heading"
+                                    />
+                                </h2>
+                                {showCanvasCopy(body, puck.isEditing) && (
+                                    <p>
+                                        <CanvasText
+                                            blockId={id}
+                                            path="body"
+                                            value={body}
+                                            editing={puck.isEditing}
+                                            label="Image and text body"
+                                            multiline
+                                        />
+                                    </p>
+                                )}
                             </div>
                             <SitePicture
                                 assetId={assetId}
                                 alt={alt}
                                 design={design}
-                                fallback={
-                                    puck.isEditing && (
-                                        <BlockPlaceholder
-                                            kind="Image"
-                                            blockId={id}
-                                            image
-                                        />
-                                    )
+                                editTarget={
+                                    puck.isEditing
+                                        ? { blockId: id, path: 'assetId' }
+                                        : undefined
                                 }
                             />
                         </div>
@@ -372,12 +357,10 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
             CallToAction: {
                 label: 'Call to action',
                 fields: {
-                    ...inlineCopyFields,
+                    ...copyFields,
                     linkLabel: {
                         type: 'text',
                         label: 'Button label',
-                        contentEditable: true,
-                        placeholder: 'Add a button label',
                     },
                     linkUrl: {
                         type: 'text',
@@ -401,7 +384,16 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                     ctaStyle,
                     puck,
                 }) => {
-                    const Tag = puck.isEditing ? 'span' : 'a';
+                    const buttonContent = (
+                        <>
+                            <ChosenIcon
+                                value={linkIcon ?? undefined}
+                                size={18}
+                                fallback={null}
+                            />
+                            <span>{linkLabel}</span>
+                        </>
+                    );
 
                     return (
                         <section
@@ -413,22 +405,24 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                         >
                             <div className="site-section-inner">
                                 <h2>
-                                    <CanvasCopy
+                                    <CanvasText
+                                        blockId={id}
+                                        path="heading"
+                                        value={heading}
                                         editing={puck.isEditing}
                                         label="Call to action heading"
-                                    >
-                                        {heading}
-                                    </CanvasCopy>
+                                    />
                                 </h2>
-                                {body ? (
+                                {showCanvasCopy(body, puck.isEditing) ? (
                                     <p>
-                                        <CanvasCopy
+                                        <CanvasText
+                                            blockId={id}
+                                            path="body"
+                                            value={body}
                                             editing={puck.isEditing}
                                             label="Call to action body"
                                             multiline
-                                        >
-                                            {body}
-                                        </CanvasCopy>
+                                        />
                                     </p>
                                 ) : (
                                     puck.isEditing && (
@@ -439,28 +433,22 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                                     )
                                 )}
                                 <div className="site-cta-action">
-                                    <Tag
-                                        className="site-button"
-                                        href={
-                                            puck.isEditing
-                                                ? undefined
-                                                : pageLink(linkUrl, design)
-                                        }
-                                    >
-                                        <ChosenIcon
-                                            value={linkIcon ?? undefined}
-                                            size={18}
-                                            fallback={null}
-                                        />
-                                        <span>
-                                            <CanvasCopy
-                                                editing={puck.isEditing}
-                                                label="Call to action button label"
-                                            >
-                                                {linkLabel}
-                                            </CanvasCopy>
-                                        </span>
-                                    </Tag>
+                                    {puck.isEditing ? (
+                                        <CanvasAction
+                                            blockId={id}
+                                            className="site-button"
+                                            editLabel={`Edit button: ${linkLabel}`}
+                                        >
+                                            {buttonContent}
+                                        </CanvasAction>
+                                    ) : (
+                                        <a
+                                            className="site-button"
+                                            href={pageLink(linkUrl, design)}
+                                        >
+                                            {buttonContent}
+                                        </a>
+                                    )}
                                 </div>
                             </div>
                         </section>

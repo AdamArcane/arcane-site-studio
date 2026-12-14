@@ -404,33 +404,9 @@
     display: none;
 }
 
-.editor-inspector-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 0.7rem;
-    padding-inline: 0.85rem;
-    border-bottom: 1px solid var(--editor-line);
-    font-size: 0.75rem;
-}
-
-.editor-inspector-tabs > * {
-    padding-block: 0.45rem;
-}
-
-.editor-inspector-tabs button[aria-pressed='true']:not(:disabled) {
-    color: var(--editor-accent);
-    border-bottom: 2px solid var(--editor-accent);
-    font-weight: 650;
-}
-
-.editor-inspector-tabs button:disabled {
-    color: var(--editor-muted);
-}
-
 .editor-inspector-controls {
     display: grid;
     gap: 1rem;
-    padding: 1rem 0.85rem;
 }
 
 .editor-inspector-field {
@@ -650,17 +626,6 @@
     opacity: 0.6;
 }
 
-.editor-social-style {
-    display: grid;
-    min-width: 0;
-    gap: 0.85rem;
-}
-
-.editor-social-style h3 {
-    font-size: 0.9rem;
-    font-weight: 700;
-}
-
 .editor-social-options-labeled button {
     width: auto;
     height: auto;
@@ -758,4 +723,37 @@
 
 .editor-style-color button:disabled {
     opacity: 0.5;
+}
+
+[data-puck-overlay] {
+    --puck-slot-component-color-overlay: transparent;
+    --puck-slot-component-color-overlay-border: var(--puck-color-azure-06);
+    --puck-slot-component-color-border-selected: var(--puck-color-focus-ring);
+}
+
+.editor-canvas-image {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.editor-canvas-text-action,
+button.site-provider-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.editor-canvas-text-action {
+    display: inline-block;
+    margin-top: 0.6rem;
+    color: inherit;
+    text-decoration: underline;
 }

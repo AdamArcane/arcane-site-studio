@@ -23,8 +23,8 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { ChosenIcon, IconPicker } from '@/components/icon-picker';
 import type { LucideIconSelection } from '@/components/icon-picker';
-import { useId } from 'react';
 import type { CSSProperties } from 'react';
+import { CanvasAction } from './canvas-content';
 import { httpsLink, pageLink } from './block-fields';
 import type { RenderDesign } from './theme';
 import { hexColor, StyleColorField } from './style-color-field';
@@ -207,65 +207,39 @@ export const socialIconField: CustomField<SocialLinkItem['icon']> = {
     ),
 };
 
-export function SocialLinkStyle({
-    value,
-    onChange,
-    readOnly,
-}: {
-    value: SocialAppearance;
-    onChange: (patch: Partial<SocialAppearance>) => void;
-    readOnly: boolean;
-}) {
-    const headingId = useId();
-    const sizeId = useId();
-    const size = iconPixels(value.iconSize);
+function socialChoiceField<Value extends string>(
+    label: string,
+    options: readonly IconOption<Value>[],
+    fallback: Value,
+): CustomField<Value | undefined> {
+    return {
+        type: 'custom',
+        render: ({ value, onChange, readOnly }) => (
+            <IconChoices
+                label={label}
+                options={options}
+                value={value ?? fallback}
+                onChange={onChange}
+                readOnly={readOnly}
+                showLabels
+            />
+        ),
+    };
+}
 
-    return (
-        <section className="editor-social-style" aria-labelledby={headingId}>
-            <h3 id={headingId}>Social link appearance</h3>
-            <IconChoices
-                label="Button style"
-                options={styles}
-                value={value.buttonStyle ?? defaultSocialAppearance.buttonStyle}
-                onChange={(buttonStyle) => onChange({ buttonStyle })}
-                readOnly={readOnly}
-                showLabels
-            />
-            <IconChoices
-                label="Button layout"
-                options={layouts}
-                value={
-                    value.buttonLayout ?? defaultSocialAppearance.buttonLayout
-                }
-                onChange={(buttonLayout) => onChange({ buttonLayout })}
-                readOnly={readOnly}
-                showLabels
-            />
-            <IconChoices
-                label="Labels"
-                options={labelOptions}
-                value={
-                    value.labelDisplay ?? defaultSocialAppearance.labelDisplay
-                }
-                onChange={(labelDisplay) => onChange({ labelDisplay })}
-                readOnly={readOnly}
-                showLabels
-            />
-            <IconChoices
-                label="Icon shape"
-                options={iconShapes}
-                value={value.iconShape ?? defaultSocialAppearance.iconShape}
-                onChange={(iconShape) => onChange({ iconShape })}
-                readOnly={readOnly}
-                showLabels
-            />
+const iconSizeField: CustomField<SocialAppearance['iconSize']> = {
+    type: 'custom',
+    render: ({ id, value, onChange, readOnly }) => {
+        const size = iconPixels(value);
+
+        return (
             <div className="editor-social-style-field">
                 <div className="editor-social-size-label">
-                    <label htmlFor={sizeId}>Icon size</label>
-                    <output htmlFor={sizeId}>{size} px</output>
+                    <label htmlFor={id}>Icon size</label>
+                    <output htmlFor={id}>{size} px</output>
                 </div>
                 <input
-                    id={sizeId}
+                    id={id}
                     type="range"
                     min={minIconSize}
                     max={maxIconSize}
@@ -274,29 +248,57 @@ export function SocialLinkStyle({
                     aria-valuetext={`${size} pixels`}
                     disabled={readOnly}
                     onChange={(event) =>
-                        onChange({
-                            iconSize: event.currentTarget.valueAsNumber,
-                        })
+                        onChange(event.currentTarget.valueAsNumber)
                     }
                 />
             </div>
+        );
+    },
+};
+
+function socialColorField(
+    label: string,
+    defaultSwatch: string,
+): CustomField<string | null | undefined> {
+    return {
+        type: 'custom',
+        render: ({ value, onChange, readOnly }) => (
             <StyleColorField
-                label="Icon color"
-                defaultSwatch="#24292f"
-                value={value.iconColor}
-                onChange={(iconColor) => onChange({ iconColor })}
-                readOnly={readOnly}
+                label={label}
+                defaultSwatch={defaultSwatch}
+                value={value}
+                onChange={onChange}
+                readOnly={readOnly ?? false}
             />
-            <StyleColorField
-                label="Shape color"
-                defaultSwatch="#eeeeee"
-                value={value.iconBackground}
-                onChange={(iconBackground) => onChange({ iconBackground })}
-                readOnly={readOnly}
-            />
-        </section>
-    );
+        ),
+    };
 }
+
+export const socialAppearanceFields = {
+    buttonStyle: socialChoiceField(
+        'Button style',
+        styles,
+        defaultSocialAppearance.buttonStyle,
+    ),
+    buttonLayout: socialChoiceField(
+        'Button layout',
+        layouts,
+        defaultSocialAppearance.buttonLayout,
+    ),
+    labelDisplay: socialChoiceField(
+        'Labels',
+        labelOptions,
+        defaultSocialAppearance.labelDisplay,
+    ),
+    iconShape: socialChoiceField(
+        'Icon shape',
+        iconShapes,
+        defaultSocialAppearance.iconShape,
+    ),
+    iconSize: iconSizeField,
+    iconColor: socialColorField('Icon color', '#24292f'),
+    iconBackground: socialColorField('Shape color', '#eeeeee'),
+};
 
 export function defaultSocialLinks(): SocialLinkItem[] {
     return platforms.slice(0, 5).map(({ label }) => ({ label, url: null }));
@@ -360,6 +362,7 @@ export function SocialLinks({
     labelDisplay = defaultSocialAppearance.labelDisplay,
     design,
     editing,
+    blockId,
 }: SocialLinksProps & {
     blockId?: string;
     design?: RenderDesign;
@@ -396,24 +399,11 @@ export function SocialLinks({
         >
             {links.map(({ item, href }, index) => {
                 const { key } = socialIcon(item);
-                const Tag = editing ? 'span' : 'a';
                 const label = item.label || 'Social profile';
                 const iconOnly = labelDisplay === 'hide';
 
-                return (
-                    <Tag
-                        key={index}
-                        className="site-social-link"
-                        href={editing ? undefined : href}
-                        aria-label={
-                            iconOnly
-                                ? `${label}${editing && !href ? ', no link added' : ''}`
-                                : undefined
-                        }
-                        title={iconOnly ? label : undefined}
-                        data-icon={key}
-                        data-configured={editing ? Boolean(href) : undefined}
-                    >
+                const content = (
+                    <>
                         <span className="site-social-icon" aria-hidden="true">
                             <SocialIcon item={item} size={18} />
                         </span>
@@ -428,7 +418,32 @@ export function SocialLinks({
                                 !
                             </span>
                         )}
-                    </Tag>
+                    </>
+                );
+
+                return editing ? (
+                    <CanvasAction
+                        key={index}
+                        blockId={blockId}
+                        itemIndex={index}
+                        className="site-social-link"
+                        editLabel={`Edit social link: ${label}${!href ? ', no link added' : ''}`}
+                        data-icon={key}
+                        data-configured={Boolean(href)}
+                    >
+                        {content}
+                    </CanvasAction>
+                ) : (
+                    <a
+                        key={index}
+                        className="site-social-link"
+                        href={href}
+                        aria-label={iconOnly ? label : undefined}
+                        title={iconOnly ? label : undefined}
+                        data-icon={key}
+                    >
+                        {content}
+                    </a>
                 );
             })}
         </nav>
