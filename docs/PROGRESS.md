@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- Simplified the Pages list cards after trying them on a phone: the title opens the editor, preview is an icon beside the title, and publish, archive, and delete fit on one row. Revision history is opened from the editor. Type, lint, build, and Vitest checks passed, with a browser check at 360px and desktop width.
 - Added permanent delete for contact messages and images, and archive, restore, and delete buttons on the Pages list. An image still shown somewhere cannot be deleted. Adds a migration. 150 Pest tests passed on MySQL and SQLite, with Vitest, PHPStan, Pint, type, lint and build checks. Browser walkthrough passed on desktop and at phone width. Next, deploy, then try each on the live dashboard.
 - Drafted Terms of Service and a Privacy Policy for the hosted service in `legal/arcanetech`, with `/terms` and `/privacy` pages that stay off until `LEGAL_PATH` is set. Include both in the marketing site when it is built. The effective date is provisionally December 14, 2026. Deployed with the pages off. Next, owner and legal review, confirm the date, then set `LEGAL_PATH=legal/arcanetech` on Ploi.
 - Deployed account and website suspension. Decided to keep customer sites on `*.arcanesites.com` for now and revisit before opening registration; the roadmap records the tradeoff. Next, suspend and reinstate a test website on staging, then publish terms and a privacy policy.

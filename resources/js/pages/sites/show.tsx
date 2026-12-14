@@ -5,8 +5,6 @@ import {
     ChevronDown,
     Eye,
     FileText,
-    History,
-    Pencil,
     Rocket,
     Sparkles,
     Trash2,
@@ -198,9 +196,40 @@ export default function Site({
                                             <FileText size={19} />
                                         </span>
                                         <div className="min-w-0">
-                                            <h2 className="font-serif text-xl leading-tight tracking-tight wrap-anywhere">
-                                                {page.title}
-                                            </h2>
+                                            <div>
+                                                <h2 className="inline font-serif text-xl leading-tight tracking-tight wrap-anywhere">
+                                                    {archived ? (
+                                                        page.title
+                                                    ) : (
+                                                        <Link
+                                                            href={pages.edit(
+                                                                params,
+                                                            )}
+                                                            title="Edit page"
+                                                            className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                                        >
+                                                            {page.title}
+                                                        </Link>
+                                                    )}
+                                                </h2>
+                                                {!archived && (
+                                                    <a
+                                                        href={pages.preview.url(
+                                                            params,
+                                                        )}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        aria-label={`Preview draft of ${page.title}`}
+                                                        title="Preview draft"
+                                                        className="-my-2 ml-1 inline-grid size-9 place-items-center rounded-md align-middle text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                                                    >
+                                                        <Eye
+                                                            aria-hidden="true"
+                                                            className="size-[18px]"
+                                                        />
+                                                    </a>
+                                                )}
+                                            </div>
                                             <p className="text-sm wrap-anywhere text-muted-foreground">
                                                 /{page.slug}
                                             </p>
@@ -213,82 +242,6 @@ export default function Site({
                                     >
                                         {!archived && (
                                             <>
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <Button
-                                                            asChild
-                                                            variant="outline"
-                                                            size="icon"
-                                                            className="size-11"
-                                                        >
-                                                            <a
-                                                                href={pages.preview.url(
-                                                                    params,
-                                                                )}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                aria-label="Preview draft"
-                                                            >
-                                                                <Eye
-                                                                    aria-hidden="true"
-                                                                    className="size-[18px]"
-                                                                />
-                                                            </a>
-                                                        </Button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        Preview draft
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <Button
-                                                            asChild
-                                                            size="icon"
-                                                            className="size-11"
-                                                        >
-                                                            <Link
-                                                                href={pages.edit(
-                                                                    params,
-                                                                )}
-                                                                aria-label="Edit page"
-                                                            >
-                                                                <Pencil
-                                                                    aria-hidden="true"
-                                                                    className="size-[18px]"
-                                                                />
-                                                            </Link>
-                                                        </Button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        Edit page
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <Button
-                                                            asChild
-                                                            variant="outline"
-                                                            size="icon"
-                                                            className="size-11"
-                                                        >
-                                                            <Link
-                                                                href={pages.revisions(
-                                                                    params,
-                                                                )}
-                                                                aria-label="Revision history"
-                                                            >
-                                                                <History
-                                                                    aria-hidden="true"
-                                                                    className="size-[18px]"
-                                                                />
-                                                            </Link>
-                                                        </Button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        Revision history
-                                                    </TooltipContent>
-                                                </Tooltip>
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
                                                         <Button
