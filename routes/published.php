@@ -26,7 +26,8 @@ if ($domain !== null) {
         // Any host that is neither the dashboard nor part of the publishing domain.
         $reserved = '(?:'.preg_quote(PublishingHost::dashboard()).'|(?:[a-z0-9-]+\.)*'.preg_quote($domain).')';
 
-        Route::domain('{host}')->where(['host' => '(?!'.$reserved.'$)[a-z0-9.-]+'])->group(function () use ($website): void {
+        // Cached routes match "host./path" as one string, so "$" alone would never end the host.
+        Route::domain('{host}')->where(['host' => '(?!'.$reserved.'(?:\./|$))[a-z0-9.-]+'])->group(function () use ($website): void {
             Route::get(DomainCheck::PATH, [PublishedSiteController::class, 'domainCheck'])->name('published.custom.check');
             $website('published.custom.');
         });
