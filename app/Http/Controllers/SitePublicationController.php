@@ -98,7 +98,7 @@ class SitePublicationController extends Controller
         return to_route('publications.index', $site);
     }
 
-    public function publishPage(Request $request, Site $site, Page $page): JsonResponse
+    public function publishPage(Request $request, Site $site, Page $page): JsonResponse|RedirectResponse
     {
         Gate::authorize('update', $page);
         $input = $request->validate([
@@ -118,7 +118,7 @@ class SitePublicationController extends Controller
                 $current = $this->lockCurrent($site, (int) $input['version']);
                 $draft = $current->pages()->lockForUpdate()->findOrFail($page->id);
                 if ($draft->draft_version !== (int) $input['draft_version']) {
-                    throw ValidationException::withMessages(['draft_version' => 'The saved draft changed. Reload the editor before publishing.']);
+                    throw ValidationException::withMessages(['draft_version' => 'The saved draft changed. Reload before publishing.']);
                 }
 
                 $subdomain = $current->public_subdomain ?? $input['subdomain'] ?? null;
@@ -161,7 +161,13 @@ class SitePublicationController extends Controller
             throw ValidationException::withMessages(['subdomain' => 'That subdomain is already in use.']);
         }
 
-        return response()->json($result);
+        if ($request->expectsJson()) {
+            return response()->json($result);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Page published.']);
+
+        return back(fallback: route('sites.show', $site));
     }
 
     public function restore(Request $request, Site $site, SitePublication $publication): RedirectResponse

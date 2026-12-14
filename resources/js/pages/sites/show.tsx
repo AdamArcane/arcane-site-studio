@@ -1,12 +1,32 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import { ChevronDown, FileText, Sparkles } from 'lucide-react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import {
+    ChevronDown,
+    Eye,
+    FileText,
+    History,
+    Pencil,
+    Rocket,
+    Sparkles,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Pagination } from '@/builder/pagination';
-import type { Paginated, PageSummary, SiteSummary } from '@/builder/types';
+import { PublishPageDialog } from '@/builder/publish-page-dialog';
+import type {
+    PagePublication,
+    PublishSetup,
+} from '@/builder/publish-page-dialog';
+import type { Paginated, SavedPage, SiteSummary } from '@/builder/types';
 import { AddPageDialog } from '@/components/add-page-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { WorkspacePage } from '@/components/workspace-page';
 import { dashboard } from '@/routes';
 import * as pages from '@/routes/pages';
@@ -17,16 +37,53 @@ import './show.css';
 type Props = {
     site: SiteSummary;
     pages: Paginated<
-        PageSummary & {
+        SavedPage & {
             seo_title: string | null;
             seo_description: string | null;
             live: boolean;
             liveHomepage: boolean;
         }
     >;
+    publication: Pick<
+        PagePublication,
+        'domain' | 'subdomain' | 'requiresSetup' | 'version' | 'pages'
+    >;
 };
 
-export default function Site({ site, pages: pageList }: Props) {
+export default function Site({ site, pages: pageList, publication }: Props) {
+    const [publishTarget, setPublishTarget] = useState<SavedPage>();
+    const [publishOpen, setPublishOpen] = useState(false);
+    const [publishing, setPublishing] = useState(false);
+    const [publishError, setPublishError] = useState<string>();
+    const publishTrigger = useRef<HTMLButtonElement>(null);
+
+    function publishPage(setup?: PublishSetup) {
+        if (!publishTarget) {
+            return;
+        }
+
+        router.post(
+            pages.publish.url({ site: site.id, page: publishTarget.id }),
+            {
+                version: publication.version,
+                draft_version: publishTarget.draft_version,
+                ...setup,
+            },
+            {
+                errorBag: 'publish-page',
+                preserveScroll: true,
+                invalidateCacheTags: `site:${site.id}`,
+                onStart: () => {
+                    setPublishing(true);
+                    setPublishError(undefined);
+                },
+                onError: (errors) => setPublishError(Object.values(errors)[0]),
+                onSuccess: () => setPublishOpen(false),
+                onFinish: () => setPublishing(false),
+            },
+        );
+    }
+
     return (
         <WorkspacePage>
             <Head title={`Pages · ${site.name}`} />
@@ -81,28 +138,129 @@ export default function Site({ site, pages: pageList }: Props) {
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        <Button asChild variant="outline">
-                                            <a
-                                                href={pages.preview.url(params)}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                            >
+                                    <div
+                                        className="flex flex-wrap gap-2"
+                                        role="group"
+                                        aria-label={`${page.title} actions`}
+                                    >
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    asChild
+                                                    variant="outline"
+                                                    size="icon"
+                                                    className="size-11"
+                                                >
+                                                    <a
+                                                        href={pages.preview.url(
+                                                            params,
+                                                        )}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        aria-label="Preview draft"
+                                                    >
+                                                        <Eye
+                                                            aria-hidden="true"
+                                                            className="size-[18px]"
+                                                        />
+                                                    </a>
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
                                                 Preview draft
-                                            </a>
-                                        </Button>
-                                        <Button asChild>
-                                            <Link href={pages.edit(params)}>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    asChild
+                                                    size="icon"
+                                                    className="size-11"
+                                                >
+                                                    <Link
+                                                        href={pages.edit(
+                                                            params,
+                                                        )}
+                                                        aria-label="Edit page"
+                                                    >
+                                                        <Pencil
+                                                            aria-hidden="true"
+                                                            className="size-[18px]"
+                                                        />
+                                                    </Link>
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
                                                 Edit page
-                                            </Link>
-                                        </Button>
-                                        <Button asChild variant="outline">
-                                            <Link
-                                                href={pages.revisions(params)}
-                                            >
+                                            </TooltipContent>
+                                        </Tooltip>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    asChild
+                                                    variant="outline"
+                                                    size="icon"
+                                                    className="size-11"
+                                                >
+                                                    <Link
+                                                        href={pages.revisions(
+                                                            params,
+                                                        )}
+                                                        aria-label="Revision history"
+                                                    >
+                                                        <History
+                                                            aria-hidden="true"
+                                                            className="size-[18px]"
+                                                        />
+                                                    </Link>
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
                                                 Revision history
-                                            </Link>
-                                        </Button>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    className="size-11"
+                                                    aria-label="Publish page"
+                                                    aria-haspopup={
+                                                        publication.domain
+                                                            ? 'dialog'
+                                                            : undefined
+                                                    }
+                                                    onClick={(event) => {
+                                                        if (
+                                                            !publication.domain
+                                                        ) {
+                                                            toast.error(
+                                                                'A hosting domain must be configured to publish.',
+                                                            );
+                                                            return;
+                                                        }
+
+                                                        publishTrigger.current =
+                                                            event.currentTarget;
+                                                        setPublishTarget(page);
+                                                        setPublishError(
+                                                            undefined,
+                                                        );
+                                                        setPublishOpen(true);
+                                                    }}
+                                                >
+                                                    <Rocket
+                                                        aria-hidden="true"
+                                                        className="size-[18px]"
+                                                    />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                Publish page
+                                            </TooltipContent>
+                                        </Tooltip>
                                     </div>
                                 </div>
                                 <details className="website-page-settings border-t px-4 py-2 text-sm sm:px-5">
@@ -251,6 +409,21 @@ export default function Site({ site, pages: pageList }: Props) {
                 </ul>
                 <Pagination {...pageList} />
             </section>
+            {publishTarget && (
+                <PublishPageDialog
+                    key={publishTarget.id}
+                    publication={{ ...publication, pageId: publishTarget.id }}
+                    pageTitle={publishTarget.title}
+                    open={publishOpen}
+                    busy={publishing}
+                    error={publishError}
+                    onOpenChange={(open) => {
+                        if (!publishing) setPublishOpen(open);
+                    }}
+                    onCloseAutoFocus={() => publishTrigger.current?.focus()}
+                    onSubmit={publishPage}
+                />
+            )}
         </WorkspacePage>
     );
 }

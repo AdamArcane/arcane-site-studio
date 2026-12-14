@@ -31,17 +31,22 @@ export type PublishSetup = {
 };
 
 type Props = {
-    publication: PagePublication;
+    publication: Pick<
+        PagePublication,
+        'domain' | 'subdomain' | 'requiresSetup' | 'pageId' | 'pages'
+    >;
+    pageTitle?: string;
     open: boolean;
     busy: boolean;
     error?: string;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: () => void;
-    onSubmit: (setup: PublishSetup) => void;
+    onSubmit: (setup?: PublishSetup) => void;
 };
 
 export function PublishPageDialog({
     publication,
+    pageTitle,
     open,
     busy,
     error,
@@ -52,6 +57,7 @@ export function PublishPageDialog({
     const [subdomain, setSubdomain] = useState(publication.subdomain ?? '');
     const [homepage, setHomepage] = useState(publication.pageId);
     const home = publication.pages.find((page) => page.id === homepage);
+    const { requiresSetup } = publication;
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -63,16 +69,25 @@ export function PublishPageDialog({
                 }}
             >
                 <DialogHeader>
-                    <DialogTitle>Set up publishing</DialogTitle>
+                    <DialogTitle>
+                        {requiresSetup ? 'Set up publishing' : 'Publish page'}
+                    </DialogTitle>
                     <DialogDescription>
-                        Choose the public address and homepage for your website.
+                        {requiresSetup
+                            ? 'Choose the public address and homepage for your website.'
+                            : `Publish the saved draft of “${pageTitle}” to your live website.`}
                     </DialogDescription>
                 </DialogHeader>
                 <form
                     className="space-y-4"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        if (home && !busy) {
+                        if (busy) {
+                            return;
+                        }
+                        if (!requiresSetup) {
+                            onSubmit();
+                        } else if (home) {
                             onSubmit({
                                 subdomain,
                                 homepage: home.id,
@@ -81,49 +96,62 @@ export function PublishPageDialog({
                         }
                     }}
                 >
-                    <div className="space-y-2">
-                        <Label htmlFor="publish-subdomain">Subdomain</Label>
-                        <Input
-                            id="publish-subdomain"
-                            value={subdomain}
-                            onChange={(event) =>
-                                setSubdomain(event.target.value.toLowerCase())
-                            }
-                            maxLength={63}
-                            pattern="[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?"
-                            readOnly={publication.subdomain !== null || busy}
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            required
-                        />
-                        <p className="text-sm wrap-anywhere text-muted-foreground">
-                            {subdomain || 'your-subdomain'}.{publication.domain}
-                        </p>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="publish-homepage">Homepage</Label>
-                        <select
-                            id="publish-homepage"
-                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
-                            value={homepage}
-                            onChange={(event) =>
-                                setHomepage(Number(event.target.value))
-                            }
-                            disabled={busy}
-                        >
-                            {publication.pages.map((page) => (
-                                <option key={page.id} value={page.id}>
-                                    {page.title}
-                                </option>
-                            ))}
-                        </select>
-                        {homepage !== publication.pageId && (
-                            <p className="text-sm text-muted-foreground">
-                                This also publishes the saved draft of the
-                                selected homepage.
-                            </p>
-                        )}
-                    </div>
+                    {requiresSetup && (
+                        <>
+                            <div className="space-y-2">
+                                <Label htmlFor="publish-subdomain">
+                                    Subdomain
+                                </Label>
+                                <Input
+                                    id="publish-subdomain"
+                                    value={subdomain}
+                                    onChange={(event) =>
+                                        setSubdomain(
+                                            event.target.value.toLowerCase(),
+                                        )
+                                    }
+                                    maxLength={63}
+                                    pattern="[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?"
+                                    readOnly={
+                                        publication.subdomain !== null || busy
+                                    }
+                                    autoCapitalize="none"
+                                    spellCheck={false}
+                                    required
+                                />
+                                <p className="text-sm wrap-anywhere text-muted-foreground">
+                                    {subdomain || 'your-subdomain'}.
+                                    {publication.domain}
+                                </p>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="publish-homepage">
+                                    Homepage
+                                </Label>
+                                <select
+                                    id="publish-homepage"
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                                    value={homepage}
+                                    onChange={(event) =>
+                                        setHomepage(Number(event.target.value))
+                                    }
+                                    disabled={busy}
+                                >
+                                    {publication.pages.map((page) => (
+                                        <option key={page.id} value={page.id}>
+                                            {page.title}
+                                        </option>
+                                    ))}
+                                </select>
+                                {homepage !== publication.pageId && (
+                                    <p className="text-sm text-muted-foreground">
+                                        This also publishes the saved draft of
+                                        the selected homepage.
+                                    </p>
+                                )}
+                            </div>
+                        </>
+                    )}
                     {error && (
                         <p role="alert" className="text-sm text-destructive">
                             {error}

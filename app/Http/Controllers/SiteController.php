@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Page;
 use App\Models\Site;
+use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use App\SiteDesign\SiteImageStorage;
 use App\SiteGeneration\WebsiteBrief;
@@ -62,14 +63,24 @@ class SiteController extends Controller
         Gate::authorize('view', $site);
 
         $snapshot = $site->publications()->find($site->live_publication_id)?->snapshot;
+        $domain = PublishingHost::domain();
 
         return Inertia::render('sites/show', [
             'site' => $site->only('id', 'name'),
-            'pages' => $site->pages()->select(['id', 'title', 'slug', 'seo_title', 'seo_description'])->oldest('id')->paginate(24)
+            'publication' => [
+                'domain' => $domain,
+                'subdomain' => $site->public_subdomain,
+                'requiresSetup' => $snapshot === null,
+                'version' => $site->publication_version,
+                'pages' => $snapshot === null && $domain !== null
+                    ? $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'draft_version'])
+                    : [],
+            ],
+            'pages' => $site->pages()->select(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description'])->oldest('id')->paginate(24)
                 ->through(function (Page $page) use ($snapshot): array {
                     $index = $snapshot === null ? null : SiteSnapshot::pageIndex($snapshot, $page);
 
-                    return $page->only('id', 'title', 'slug', 'seo_title', 'seo_description') + [
+                    return $page->only('id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description') + [
                         'live' => $index !== null,
                         'liveHomepage' => $index !== null && $snapshot['pages'][$index]['slug'] === $snapshot['homepage'],
                     ];
