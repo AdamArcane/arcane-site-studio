@@ -8,6 +8,7 @@ import {
     BriefcaseBusiness,
     CalendarDays,
     Check,
+    ChevronDown,
     CircleHelp,
     Columns2,
     Eye,
@@ -129,6 +130,95 @@ function BlockTileContent({ type, label }: { type: string; label: string }) {
             <Icon size={22} aria-hidden="true" />
             <span>{label}</span>
         </>
+    );
+}
+
+function TapBlockPicker({ onInsert }: { onInsert: (type: string) => void }) {
+    const { appState, config, dispatch, getPermissions } = usePuck();
+    const { componentList } = appState.ui;
+    const assigned = new Set(
+        Object.values(componentList).flatMap(
+            ({ components }) => components ?? [],
+        ),
+    );
+    const categories = {
+        ...componentList,
+        other: {
+            ...componentList.other,
+            title: componentList.other?.title ?? 'Other',
+            components:
+                componentList.other?.components ??
+                Object.keys(config.components).filter(
+                    (type) => !assigned.has(type),
+                ),
+        },
+    };
+
+    return (
+        <div className="editor-tap-blocks">
+            {Object.entries(categories).map(([id, category]) => {
+                if (
+                    category.visible === false ||
+                    !category.components?.length
+                ) {
+                    return null;
+                }
+                const expanded = category.expanded ?? true;
+                const listId = `editor-tap-blocks-${id}`;
+
+                return (
+                    <div key={id}>
+                        <h3>
+                            <button
+                                type="button"
+                                className="editor-block-category"
+                                aria-controls={listId}
+                                aria-expanded={expanded}
+                                onClick={() =>
+                                    dispatch({
+                                        type: 'setUi',
+                                        ui: {
+                                            componentList: {
+                                                ...componentList,
+                                                [id]: {
+                                                    ...category,
+                                                    expanded: !expanded,
+                                                },
+                                            },
+                                        },
+                                    })
+                                }
+                            >
+                                {category.title ?? id}
+                                <ChevronDown size={14} aria-hidden="true" />
+                            </button>
+                        </h3>
+                        <ul id={listId} hidden={!expanded}>
+                            {category.components.map((type) => (
+                                <li key={type}>
+                                    <button
+                                        type="button"
+                                        className="editor-block-tile"
+                                        disabled={
+                                            !getPermissions({ type }).insert
+                                        }
+                                        onClick={() => onInsert(type)}
+                                    >
+                                        <BlockTileContent
+                                            type={type}
+                                            label={
+                                                config.components[type]
+                                                    ?.label ?? type
+                                            }
+                                        />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                );
+            })}
+        </div>
     );
 }
 
@@ -636,34 +726,7 @@ export function EditorWorkspace({
                                 <div className="editor-draggable-blocks">
                                     <Puck.Components />
                                 </div>
-                                <ul className="editor-tap-blocks">
-                                    {Object.entries(config.components).map(
-                                        ([type, component]) => (
-                                            <li key={type}>
-                                                <button
-                                                    type="button"
-                                                    className="editor-block-tile"
-                                                    disabled={
-                                                        !getPermissions({
-                                                            type,
-                                                        }).insert
-                                                    }
-                                                    onClick={() =>
-                                                        appendSection(type)
-                                                    }
-                                                >
-                                                    <BlockTileContent
-                                                        type={type}
-                                                        label={
-                                                            component.label ??
-                                                            type
-                                                        }
-                                                    />
-                                                </button>
-                                            </li>
-                                        ),
-                                    )}
-                                </ul>
+                                <TapBlockPicker onInsert={appendSection} />
                             </>
                         )}
                     </section>
