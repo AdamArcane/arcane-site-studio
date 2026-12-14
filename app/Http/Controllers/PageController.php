@@ -161,7 +161,28 @@ class PageController extends Controller
     public function destroy(Site $site, Page $page): RedirectResponse
     {
         Gate::authorize('delete', $page);
-        $page->delete();
+
+        DB::transaction(function () use ($site, $page): void {
+            $current = Site::query()->lockForUpdate()->findOrFail($site->id);
+            $draft = $current->pages()->lockForUpdate()->findOrFail($page->id);
+            $snapshot = $current->publications()->find($current->live_publication_id)?->snapshot;
+            $index = $snapshot === null ? null : SiteSnapshot::pageIndex($snapshot, $draft);
+
+            if ($index !== null) {
+                if ($snapshot['pages'][$index]['slug'] === $snapshot['homepage']) {
+                    throw ValidationException::withMessages(['page' => 'This is your live homepage. In Publishing, choose another homepage and publish all saved pages, or unpublish the website. Then delete this page.']);
+                }
+
+                $publication = $current->publications()->create([
+                    'snapshot' => SiteSnapshot::removePage($snapshot, $index),
+                ]);
+                $current->makeLive($publication->id);
+            }
+
+            $draft->delete();
+        }, 3);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Page deleted.']);
 
         return to_route('sites.show', $site);
     }

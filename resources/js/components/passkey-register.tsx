@@ -106,7 +106,10 @@ function PasskeyForm({
                     required
                     autoFocus
                 />
-                <p id="passkey-name-help" className="text-xs text-muted-foreground">
+                <p
+                    id="passkey-name-help"
+                    className="text-xs text-muted-foreground"
+                >
                     A name helps you identify this passkey later.
                 </p>
             </div>
@@ -116,7 +119,9 @@ function PasskeyForm({
             <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={isLoading || !name.trim()}>
                     {isLoading && <Spinner />}
-                    {isLoading ? 'Waiting for your passkey…' : 'Register passkey'}
+                    {isLoading
+                        ? 'Waiting for your passkey…'
+                        : 'Register passkey'}
                 </Button>
                 <Button
                     type="button"

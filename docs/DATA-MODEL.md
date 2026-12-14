@@ -19,7 +19,7 @@
 
 `sites.chrome` stores optional shared header and footer settings, including a site-owned logo ID and ordered navigation and footer links. A null value preserves the original publication header.
 
-`site_images` belongs to a site and stores a UUID, display filename, validated MIME type, and optional archive timestamp. A document stores that UUID in its section props. The bytes live on the private media disk under the owner and site IDs. Archived images remain resolvable by existing documents.
+`site_images` belongs to a site and stores a UUID, display filename, validated MIME type, and optional archive timestamp. A document stores that UUID in its section props. The bytes live on the private media disk under the owner and site IDs. Uploads are re-encoded before storage, which drops camera metadata, applies the JPEG orientation, and limits the longest side to 2560 pixels. Files stored before this change keep their original bytes. Archived images remain resolvable by existing documents.
 
 Site creation writes both a site and its initial Home page in one transaction. Page routes use numeric IDs and parent-scoped binding. Slugs are lower-case path segments reserved within each site. The initial Home page is editable like any other page. Owners choose the homepage at setup or during a whole-site publish. The publication captures the homepage slug to serve the public root. An individual homepage publish preserves the homepage's identity if its slug changes.
 

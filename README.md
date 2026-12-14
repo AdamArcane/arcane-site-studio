@@ -6,7 +6,7 @@ The long-term plan is to release Arcane Sites as open-source software that peopl
 
 ## Local setup
 
-Use PHP 8.3 or later with Laravel’s required extensions and `iconv`, Composer 2, Node.js 24, and npm. The example configuration uses SQLite for local development, which requires `pdo_sqlite`. For MySQL, enable `pdo_mysql`, create an empty `arcane_sites` database, and set the `DB_*` entries in `.env` before migrating.
+Use PHP 8.3 or later with Laravel’s required extensions, `exif`, `gd` (with JPEG, PNG, and WebP support), and `iconv`, Composer 2, Node.js 24, and npm. The example configuration uses SQLite for local development, which requires `pdo_sqlite`. For MySQL, enable `pdo_mysql`, create an empty `arcane_sites` database, and set the `DB_*` entries in `.env` before migrating.
 
 Run these commands from a fresh checkout.
 
@@ -52,6 +52,8 @@ Open a page in the editor and select **AI edits** to open the request panel in t
 Open a website and select **Site theme**. Choose a brand color, page background, and fonts, then save. The editor and saved previews use the same theme across the website.
 
 In the page editor, add **Image and text** and open **Choose library image**. Browse the thumbnails, select an image to preview it, and choose **Use image**. You can upload a JPEG, PNG, or WebP up to 5 MB directly from the picker. Enter a description if the image conveys information, then save the draft and open its preview to check the layout. Images are reusable across the website. Use **Media library** to manage uploads and archive images. Archiving hides them from new selections and keeps existing sections working.
+
+Uploads are re-encoded to remove camera metadata such as GPS location, and images wider or taller than 2560 pixels are scaled down. Processing a large photo can raise PHP’s memory limit to 512 MB for that request.
 
 Set PHP and your web server to accept a 5 MB file plus multipart request overhead. With local storage, back up the private media directory at `storage/app/site-media` alongside the database.
 

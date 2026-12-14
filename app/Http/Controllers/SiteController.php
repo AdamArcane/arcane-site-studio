@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Page;
 use App\Models\Site;
+use App\Publishing\SiteSnapshot;
 use App\SiteDesign\SiteImageStorage;
 use App\SiteGeneration\WebsiteBrief;
 use Illuminate\Http\RedirectResponse;
@@ -59,9 +61,19 @@ class SiteController extends Controller
     {
         Gate::authorize('view', $site);
 
+        $snapshot = $site->publications()->find($site->live_publication_id)?->snapshot;
+
         return Inertia::render('sites/show', [
             'site' => $site->only('id', 'name'),
-            'pages' => $site->pages()->select(['id', 'title', 'slug', 'seo_title', 'seo_description'])->oldest('id')->paginate(24),
+            'pages' => $site->pages()->select(['id', 'title', 'slug', 'seo_title', 'seo_description'])->oldest('id')->paginate(24)
+                ->through(function (Page $page) use ($snapshot): array {
+                    $index = $snapshot === null ? null : SiteSnapshot::pageIndex($snapshot, $page);
+
+                    return $page->only('id', 'title', 'slug', 'seo_title', 'seo_description') + [
+                        'live' => $index !== null,
+                        'liveHomepage' => $index !== null && $snapshot['pages'][$index]['slug'] === $snapshot['homepage'],
+                    ];
+                }),
         ]);
     }
 
@@ -104,7 +116,7 @@ class SiteController extends Controller
         ]);
 
         DB::transaction(function () use ($site, $attributes): void {
-            $current = Site::query()->lockForUpdate()->findOrFail($site->getKey());
+            $current = Site::query()->lockForUpdate()->findOrFail($site->id);
             $savedDetails = $current->website_details ?? [];
             $details = $attributes['website_details'] ?? $savedDetails;
             $brief = WebsiteBrief::generate($details, $attributes['name']);

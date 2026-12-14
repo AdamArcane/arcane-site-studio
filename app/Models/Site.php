@@ -24,6 +24,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['name', 'website_brief', 'website_details'])]
 class Site extends Model
 {
+    /** Point visitors at a publication, or take the website offline with null. */
+    public function makeLive(?int $publicationId): void
+    {
+        $this->live_publication_id = $publicationId;
+        $this->publication_version++;
+        $this->save();
+    }
+
     /** @return HasMany<Page, $this> */
     public function pages(): HasMany
     {

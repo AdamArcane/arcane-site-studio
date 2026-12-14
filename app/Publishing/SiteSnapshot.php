@@ -122,6 +122,22 @@ class SiteSnapshot
      * @param  Snapshot  $snapshot
      * @return Snapshot
      */
+    public static function removePage(array $snapshot, int $index): array
+    {
+        unset($snapshot['pages'][$index]);
+        $snapshot['pages'] = array_values($snapshot['pages']);
+        $snapshot['images'] = array_intersect_key(
+            $snapshot['images'],
+            array_flip(self::imageIds($snapshot['pages'], $snapshot['chrome']['logoId'] ?? null)),
+        );
+
+        return $snapshot;
+    }
+
+    /**
+     * @param  Snapshot  $snapshot
+     * @return Snapshot
+     */
     public static function replaceSettings(Site $site, array $snapshot): array
     {
         $logo = $site->chrome['logoId'] ?? null;

@@ -11,7 +11,7 @@
 | 7. Publishing              | Hosted subdomains                           | The public route serves an approved snapshot, and the owner can unpublish or roll back.                                   |
 | 8. Site features           | SEO, forms, and revision browsing           | Owners can update discovery metadata, receive submissions, and restore earlier content.                                   |
 | 9. Complete core workflows | Functional hosted application               | Verify and fix the end-to-end editing, AI, media, publishing, account, and contact workflows on the current staging site. |
-| 10. Commercial features   | Free and Plus plans                         | Owners can publish and maintain a Free site. Plus adds custom domains, more AI usage, and outgoing contact form email.   |
+| 10. Commercial features    | Free and Plus plans                         | Owners can publish and maintain a Free site. Plus adds custom domains, more AI usage, and outgoing contact form email.    |
 
 Commercial plans apply to the Arcane Tech hosted service. Keep shared workflows independently deployable throughout this work. See [Deployment models](ARCHITECTURE.md#deployment-models).
 
@@ -19,13 +19,13 @@ Commercial plans apply to the Arcane Tech hosted service. Keep shared workflows 
 
 Free supports building, publishing, and maintaining a complete website. Plus charges for convenience, customization, and higher usage.
 
-| Feature | Free | Plus |
-| ------- | ---- | ---- |
-| Website builder | Multiple pages, the full visual editor and existing design controls, media, private preview, and revision history | Everything in Free |
-| Publishing | Arcane-hosted subdomain, SEO settings, republishing, and rollback | Connect a domain the owner already owns and serve it over HTTPS |
-| Contact forms | Collect submissions in the site inbox | Optional owner email notifications and visitor confirmation emails per form |
-| AI | Starter allowance for a full website generation and a few page edits | Larger monthly allowance for website generation and page edits |
-| Account emails | Email verification and password reset | Same account emails |
+| Feature         | Free                                                                                                              | Plus                                                                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Website builder | Multiple pages, the full visual editor and existing design controls, media, private preview, and revision history | Everything in Free                                                          |
+| Publishing      | Arcane-hosted subdomain, SEO settings, republishing, and rollback                                                 | Connect a domain the owner already owns and serve it over HTTPS             |
+| Contact forms   | Collect submissions in the site inbox                                                                             | Optional owner email notifications and visitor confirmation emails per form |
+| AI              | Starter allowance for a full website generation and a few page edits                                              | Larger monthly allowance for website generation and page edits              |
+| Account emails  | Email verification and password reset                                                                             | Same account emails                                                         |
 
 ### Delivery order
 

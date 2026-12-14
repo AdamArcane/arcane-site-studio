@@ -11,6 +11,7 @@ import { WorkspacePage } from '@/components/workspace-page';
 import { dashboard } from '@/routes';
 import * as pages from '@/routes/pages';
 import { index as proposalsIndex } from '@/routes/proposals';
+import { index as publicationsIndex } from '@/routes/publications';
 import './show.css';
 
 type Props = {
@@ -19,6 +20,8 @@ type Props = {
         PageSummary & {
             seo_title: string | null;
             seo_description: string | null;
+            live: boolean;
+            liveHomepage: boolean;
         }
     >;
 };
@@ -196,23 +199,51 @@ export default function Site({ site, pages: pageList }: Props) {
                                             </>
                                         )}
                                     </Form>
-                                    <Form
-                                        {...pages.destroy.form(params)}
-                                        onBefore={() =>
-                                            window.confirm(
-                                                `Permanently delete “${page.title}” and its draft?`,
-                                            )
-                                        }
-                                    >
-                                        {({ processing }) => (
-                                            <Button
-                                                variant="destructive"
-                                                disabled={processing}
+                                    {page.liveHomepage ? (
+                                        <p className="mb-2 max-w-sm text-muted-foreground">
+                                            This is your live homepage. To
+                                            delete it, first publish all saved
+                                            pages with another homepage, or
+                                            unpublish the website, in{' '}
+                                            <Link
+                                                className="underline underline-offset-4"
+                                                href={publicationsIndex(
+                                                    site.id,
+                                                )}
                                             >
-                                                Delete page
-                                            </Button>
-                                        )}
-                                    </Form>
+                                                Publishing
+                                            </Link>
+                                            .
+                                        </p>
+                                    ) : (
+                                        <Form
+                                            {...pages.destroy.form(params)}
+                                            errorBag={`delete-page-${page.id}`}
+                                            invalidateCacheTags={`site:${site.id}`}
+                                            onBefore={() =>
+                                                window.confirm(
+                                                    page.live
+                                                        ? `Delete “${page.title}”? It will be removed from your live website right away, and its draft will be permanently deleted.`
+                                                        : `Permanently delete “${page.title}” and its draft?`,
+                                                )
+                                            }
+                                        >
+                                            {({ errors, processing }) => (
+                                                <>
+                                                    <Button
+                                                        variant="destructive"
+                                                        disabled={processing}
+                                                    >
+                                                        Delete page
+                                                    </Button>
+                                                    <InputError
+                                                        className="mt-2"
+                                                        message={errors.page}
+                                                    />
+                                                </>
+                                            )}
+                                        </Form>
+                                    )}
                                 </details>
                             </li>
                         );
