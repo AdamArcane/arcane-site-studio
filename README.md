@@ -119,3 +119,7 @@ The check command runs frontend formatting, linting, TypeScript and Vitest, foll
 | [Staging operations](docs/PILOT-OPERATIONS.md) | Deployment and recovery checklist             |
 
 The application is based on the [official Laravel React starter kit](https://github.com/laravel/react-starter-kit) at `528c23be248f19a316048a1f8fbe3f74d6c73807`.
+
+## License
+
+Arcane Sites is licensed under the [GNU Affero General Public License, version 3 or later](LICENSE). If you modify it and let others use it over a network, the license requires you to offer them your modified source. The Laravel starter kit it began from is MIT licensed.

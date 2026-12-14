@@ -11,31 +11,40 @@
 | 7. Publishing              | Hosted subdomains                           | The public route serves an approved snapshot, and the owner can unpublish or roll back.                                   |
 | 8. Site features           | SEO, forms, and revision browsing           | Owners can update discovery metadata, receive submissions, and restore earlier content.                                   |
 | 9. Complete core workflows | Functional hosted application               | Verify and fix the end-to-end editing, AI, media, publishing, account, and contact workflows on the current staging site. |
-| 10. Commercial features    | Free and Plus plans                         | Owners can publish and maintain a Free site. Plus adds custom domains, more AI usage, and outgoing contact form email.    |
+| 10. Commercial features    | Free and Plus plans                         | Owners can publish and maintain a Free site. Plus adds custom domains, more AI usage, and visitor confirmation emails.    |
 
 Commercial plans apply to the Arcane Tech hosted service. Keep shared workflows independently deployable throughout this work. See [Deployment models](ARCHITECTURE.md#deployment-models).
 
 ## Free and Plus
 
-Free supports building, publishing, and maintaining a complete website. Plus charges for convenience, customization, and higher usage.
+Free supports building, publishing, and maintaining a complete website. Plus charges for convenience, customization, and higher usage. A Plus subscription covers one website.
 
-| Feature         | Free                                                                                                              | Plus                                                                        |
-| --------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Website builder | Multiple pages, the full visual editor and existing design controls, media, private preview, and revision history | Everything in Free                                                          |
-| Publishing      | Arcane-hosted subdomain, SEO settings, republishing, and rollback                                                 | Connect a domain the owner already owns and serve it over HTTPS             |
-| Contact forms   | Collect submissions in the site inbox                                                                             | Optional owner email notifications and visitor confirmation emails per form |
-| AI              | Starter allowance for a full website generation and a few page edits                                              | Larger monthly allowance for website generation and page edits              |
-| Account emails  | Email verification and password reset                                                                             | Same account emails                                                         |
+| Feature         | Free                                                                                                              | Plus                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Website builder | Multiple pages, the full visual editor and existing design controls, media, private preview, and revision history | Everything in Free                                              |
+| Publishing      | Arcane-hosted subdomain, SEO settings, republishing, and rollback                                                 | Connect a domain the owner already owns and serve it over HTTPS |
+| Contact forms   | Collect submissions in the site inbox, with email notifications to the owner                                      | Optional visitor confirmation emails per form                   |
+| AI              | Starter allowance, per account, for a full website generation and a few page edits                                | Larger monthly allowance for the subscribed website             |
+| Account emails  | Email verification and password reset                                                                             | Same account emails                                             |
+
+Free hosted sites carry a small “Made with Arcane Sites” badge, which Plus removes. Self-hosted sites do not carry it.
 
 ### Delivery order
 
 1. Verify the Free workflow in staging. Build a site manually, preview it, publish to a hosted subdomain, submit a contact form as a visitor, and read the submission in the site inbox.
-2. Add account-level entitlements and AI allowances in Laravel. Show the remaining usage before submission. Reserve usage when a request is queued, count it when a valid proposal is ready, and release it on failure. A duplicate request uses its original reservation. At the limit, owners can still review and apply finished proposals, edit manually, and publish.
-3. Add outgoing contact form email. Start with notifications to the verified site owner, then add visitor confirmations with editable acknowledgement and sign-off. Save every accepted submission to the inbox before queuing email. Email delivery failures, exhausted allowances, and loss of Plus access leave contact collection available. Use a monthly sending allowance with no automatic overages.
-4. Add custom domains. Verify domain ownership and working HTTPS before activation. Check public pages, media, forms, and canonical URLs. Retain the hosted subdomain so the same publication can go back to it.
-5. Launch billing after the Plus benefits work end to end. Explain each upgrade where owners use it. Show when paid access ends and when the custom address will stop serving the site. After the communicated grace period, serve the same publication at its reserved hosted address. Owners retain their drafts, editor access, and inbox.
+2. Record AI token usage, then add AI allowances and abuse controls in Laravel. Show the remaining usage before submission. Reserve usage when a request is queued, count it when a valid proposal is ready, and release it on failure. A duplicate request uses its original reservation. At the limit, owners can still review and apply finished proposals, edit manually, and publish. Let operators turn registration off and suspend an account or website.
+3. Move customer sites to a domain separate from the dashboard and email domain, so abuse reports about one site do not put those at risk. Do this before customers share their addresses. Publish terms and a privacy policy.
+4. Send contact form notifications to the verified site owner, free on every plan. Save every accepted submission to the inbox before queuing email. Email delivery failures and exhausted sending allowances leave contact collection available. Use a monthly sending allowance with no automatic overages.
+5. Add custom domains. Verify domain ownership and working HTTPS before activation. Support bare domains such as `example.com` as well as `www`, or give owners clear redirect steps. Check public pages, media, forms, and canonical URLs. Retain the hosted subdomain so the same publication can go back to it.
+6. Render published pages on the server so their content is in the HTML for search engines and link previews.
+7. Launch billing after custom domains work end to end. Before building it, ask a few businesses to pay, by manual invoice if needed. Explain each upgrade where owners use it. Show when paid access ends and when the custom address will stop serving the site. After the communicated grace period, serve the same publication at its reserved hosted address. Owners retain their drafts, editor access, and inbox. Add the Free badge in the same release, controlled by hosted-service configuration, so Plus can remove it from that day.
+8. Add visitor confirmations to Plus, with editable acknowledgement and sign-off. Limit them, since anyone can type any address into a form.
 
-Set the Plus price and final AI and email allowances after measuring usage and delivery costs. Start with included allowances and no automatic overages. Reusable brand kits and saved section presets are candidates for later Plus customization.
+Start Plus at about $10 a month or $96 a year per website, and confirm the price and AI and email allowances after measuring usage and delivery costs. Start with included allowances and no automatic overages. Reusable brand kits and saved section presets are candidates for later Plus customization.
+
+### License
+
+Arcane Sites is licensed under AGPL-3.0-or-later. Before releasing the source, add a visible source link to the app and published sites, and decide what outside contributors must agree to. Without a contributor agreement, Arcane Tech cannot later relicense their work.
 
 See [Progress](PROGRESS.md) for the latest implementation status.
 
