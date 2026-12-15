@@ -92,7 +92,7 @@ export default function Billing({
                 <Heading
                     variant="small"
                     title="Plan and billing"
-                    description="Plus is bought for one website at a time. It adds your own domain, a monthly AI allowance and visitor confirmation emails, and removes the Arcane Sites badge."
+                    description="An account can have one Free website; upgrade it to add another. Plus is bought for one website at a time. It adds your own domain, a monthly AI allowance and visitor confirmation emails, and removes the Arcane Sites badge."
                 />
 
                 {waiting && <Waiting />}

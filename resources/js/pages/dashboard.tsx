@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { WorkspacePage } from '@/components/workspace-page';
 import { dashboard } from '@/routes';
+import { edit as billing } from '@/routes/billing';
 import { show, store } from '@/routes/sites';
 import './dashboard.css';
 
@@ -15,6 +16,7 @@ type Props = {
     sites: Paginated<
         SiteSummary & { pages_count: number; suspended_at: string | null }
     >;
+    upgradeToAdd: { name: string; count: number } | null;
 };
 
 function siteInitial(name: string) {
@@ -23,7 +25,7 @@ function siteInitial(name: string) {
     return segments.segment(name).containing(0)?.segment.toLocaleUpperCase();
 }
 
-export default function Dashboard({ sites }: Props) {
+export default function Dashboard({ sites, upgradeToAdd }: Props) {
     return (
         <WorkspacePage>
             <Head title="Your websites" />
@@ -31,41 +33,54 @@ export default function Dashboard({ sites }: Props) {
                 <h1 className="font-serif text-[clamp(2.6rem,5vw,4.5rem)] leading-none tracking-[-0.05em]">
                     Your websites
                 </h1>
-                <Form {...store.form()} className="grid min-w-0 gap-2.5">
-                    {({ errors, processing }) => (
-                        <>
-                            <Label htmlFor="site-name">Website name</Label>
-                            <div className="flex flex-col gap-2 min-[480px]:flex-row">
-                                <Input
-                                    id="site-name"
-                                    name="name"
-                                    placeholder="e.g. Studio North"
-                                    maxLength={120}
-                                    required
-                                    aria-invalid={Boolean(errors.name)}
-                                    aria-describedby={
-                                        errors.name
-                                            ? 'website-name-error'
-                                            : undefined
-                                    }
-                                    className="websites-name-input h-11 min-w-0 text-base sm:text-sm"
+                {upgradeToAdd ? (
+                    <div className="grid min-w-0 justify-items-start gap-3">
+                        <p className="text-sm wrap-anywhere">
+                            {upgradeToAdd.count === 1
+                                ? `Your account includes one Free website. Upgrade ${upgradeToAdd.name} to Plus to add another.`
+                                : `Your account includes one Free website, and you have ${upgradeToAdd.count}. Upgrade them to Plus to add another.`}
+                        </p>
+                        <Button asChild className="websites-create h-11">
+                            <Link href={billing()}>See Plus</Link>
+                        </Button>
+                    </div>
+                ) : (
+                    <Form {...store.form()} className="grid min-w-0 gap-2.5">
+                        {({ errors, processing }) => (
+                            <>
+                                <Label htmlFor="site-name">Website name</Label>
+                                <div className="flex flex-col gap-2 min-[480px]:flex-row">
+                                    <Input
+                                        id="site-name"
+                                        name="name"
+                                        placeholder="e.g. Studio North"
+                                        maxLength={120}
+                                        required
+                                        aria-invalid={Boolean(errors.name)}
+                                        aria-describedby={
+                                            errors.name
+                                                ? 'website-name-error'
+                                                : undefined
+                                        }
+                                        className="websites-name-input h-11 min-w-0 text-base sm:text-sm"
+                                    />
+                                    <Button
+                                        disabled={processing}
+                                        className="websites-create h-11 shrink-0"
+                                    >
+                                        <Plus aria-hidden="true" />
+                                        Create website
+                                    </Button>
+                                </div>
+                                <InputError
+                                    id="website-name-error"
+                                    message={errors.name}
+                                    className="websites-create-error"
                                 />
-                                <Button
-                                    disabled={processing}
-                                    className="websites-create h-11 shrink-0"
-                                >
-                                    <Plus aria-hidden="true" />
-                                    Create website
-                                </Button>
-                            </div>
-                            <InputError
-                                id="website-name-error"
-                                message={errors.name}
-                                className="websites-create-error"
-                            />
-                        </>
-                    )}
-                </Form>
+                            </>
+                        )}
+                    </Form>
+                )}
             </header>
 
             {sites.data.length ? (
