@@ -42,13 +42,12 @@ class SendContactConfirmation implements ShouldQueue
             return;
         }
 
-        $owner = $site->user;
         Mail::to($email)->send(new ContactConfirmation(
             siteName: (string) $site->getAttribute('name'),
             siteUrl: PublicAddress::for($site),
             note: $this->note,
             signOff: $this->signOff,
-            replyToAddress: $owner->email_verified_at === null ? null : $owner->email,
+            replyToAddress: $site->contactAddress(),
         ));
     }
 
