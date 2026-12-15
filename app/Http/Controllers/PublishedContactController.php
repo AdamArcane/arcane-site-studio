@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\SendContactConfirmation;
+use App\Jobs\SendContactNotification;
 use App\Publishing\LivePublication;
 use App\Publishing\PublishingHost;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
@@ -53,23 +55,29 @@ class PublishedContactController extends Controller
                 'form_heading' => $form['props']['heading'],
             ]);
 
+            $this->queueEmail(new SendContactNotification((int) $submission->getKey()));
+
             if (($form['props']['confirmation'] ?? false) === true && $site->hasPlusFeatures()) {
-                $job = new SendContactConfirmation(
+                $this->queueEmail(new SendContactConfirmation(
                     (int) $submission->getKey(),
                     $form['props']['confirmationMessage'] ?? null,
                     $form['props']['confirmationSignOff'] ?? null,
-                );
-                // The message is saved either way, so email trouble never reaches the visitor.
-                DB::afterCommit(function () use ($job): void {
-                    try {
-                        Bus::dispatch($job);
-                    } catch (Throwable $exception) {
-                        report($exception);
-                    }
-                });
+                ));
             }
         }, 3);
 
         return response()->json(['message' => 'Message received.'], 201)->header('Cache-Control', 'no-store');
+    }
+
+    /** The message is saved either way, so email trouble never reaches the visitor. */
+    private function queueEmail(ShouldQueue $job): void
+    {
+        DB::afterCommit(function () use ($job): void {
+            try {
+                Bus::dispatch($job);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        });
     }
 }

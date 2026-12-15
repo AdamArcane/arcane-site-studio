@@ -43,6 +43,10 @@ A site reserves its unique `public_subdomain` on first publish. `live_publicatio
 
 `ai_usage_records` holds one row for each AI provider response that reports token usage: the account, website ID, request ID, operation, model, input and output tokens, and the cached and reasoning tokens included in those totals. It holds no prompt or output. Rows outlive the pages and websites they describe. `site_id` has no foreign key, and deleting an account clears `user_id`.
 
+`sites.contact_notifications_enabled` (on by default), `contact_notification_email` (null for the account email), and `contact_notification_email_verified_at` hold each website's notification settings.
+
+`contact_notifications` records each owner notification claimed for sending: the account, submission ID, and time. It has no foreign key to the submission, so deleting a message does not refund the allowance.
+
 `ai_allowance_uses` holds one row for each AI request made while Plus is for sale: the account, website ID, allowance (`free` or `plus`), kind (`generation` or `edit`), request ID, and when it was counted. A failed request's row is deleted.
 
 `contact_confirmations` records each confirmation claimed for sending: the account, submission ID, a SHA-256 hash of the recipient address, and the time. Neither table has a foreign key to the website or submission, so deleting those does not refund an allowance. Deleting the account removes both.

@@ -27,7 +27,7 @@ We do not currently ask for payment information.
 
 We use this information to provide the service, keep accounts signed in and secure, send account emails such as verification and password reset, generate the AI drafts you ask for, prevent abuse, enforce our [Terms of Service](/terms), fix problems, understand costs, and meet legal obligations.
 
-If a website owner turns it on, we email a visitor who uses a contact form to confirm the message arrived. To limit misuse, we keep a record of each confirmation with a scrambled (hashed) form of the address.
+We email each new contact form message, with the visitor’s name and address, to the website’s owner, or to another address they choose and confirm. If a website owner turns it on, we email a visitor who uses a contact form to confirm the message arrived. To limit misuse, we keep a record of each of these emails, including a scrambled (hashed) form of the visitor’s address for confirmations.
 
 We do not sell personal information, use it for advertising, or share it for others to advertise to you.
 

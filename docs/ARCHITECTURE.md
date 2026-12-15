@@ -109,6 +109,12 @@ Before starting a checkout the application asks Stripe for an existing subscript
 
 Not handled yet: refunds, disputes, and early fraud warnings (act on Stripe's notices), and sales tax.
 
+## Contact notifications
+
+Every accepted contact submission is emailed, on every plan and every installation, unless the owner turns it off for the website. It goes to the verified account email, or to an address the owner chooses on the Contact inbox page. The submission is saved first. `SendContactNotification` then claims the send in `contact_notifications` and tries once, so a mail failure is not retried and the message waits in the inbox. The email is plain text from `MAIL_FROM_ADDRESS`, carries the visitor's name, email, and message, links to the inbox on `APP_URL`, and sets the visitor as Reply-To.
+
+A chosen address is used only after someone with access to it presses the button behind a signed link, valid for three days; until then the account email is used. Opening the link alone confirms nothing, so mail scanners cannot. Changing the address voids earlier links. An account can trigger five confirmation emails a day. An account can receive 50 a day and 500 a month. Over a limit, messages are still saved and no email is sent. It needs a queue worker and a working mailer.
+
 ## Deployment models
 
 Use the same Laravel application, Puck document format, and publication snapshots for self-hosted installations and the Arcane Tech hosted service. Operators configure their own app and publishing hostnames, database, storage, queue, and mail. AI workflows use credentials configured by the operator. Manual building, previewing, publishing, and the contact inbox must work independently of Arcane Tech accounts, billing, and infrastructure.
@@ -120,7 +126,7 @@ The Studio shell links its favicon, home-screen icons, and web app manifest from
 ## Planned commercial features
 
 - Keep subscription and usage state outside Puck documents and publication snapshots.
-- Email owners about new contact submissions, on every plan. Save the submission first, send from a verified Arcane address to the verified owner, check a sending allowance, and track each send so a retried job can recognize a completed one. Account verification and password reset use the existing account mail flow.
+- Account verification and password reset use the existing account mail flow.
 
 ## Hosting direction
 

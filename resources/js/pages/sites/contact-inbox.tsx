@@ -3,6 +3,8 @@ import { ChevronDown, Inbox, Mail, Trash2 } from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
 import { confirmVisit } from '@/components/confirm-visit';
+import { ContactNotifications } from '@/components/contact-notifications';
+import type { NotificationSettings } from '@/components/contact-notifications';
 import { Button } from '@/components/ui/button';
 import { destroy } from '@/routes/contact-inbox';
 
@@ -11,6 +13,7 @@ import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 
 type Props = {
     site: SiteSummary;
+    notifications: NotificationSettings;
     submissions: Paginated<{
         id: number;
         page_title: string;
@@ -22,11 +25,16 @@ type Props = {
     }>;
 };
 
-export default function ContactInbox({ site, submissions }: Props) {
+export default function ContactInbox({
+    site,
+    notifications,
+    submissions,
+}: Props) {
     return (
         <WorkspacePage>
             <Head title={`Contact inbox · ${site.name}`} />
             <WorkspaceHeader title="Contact inbox" />
+            <ContactNotifications siteId={site.id} settings={notifications} />
             {submissions.data.length ? (
                 <ul className="space-y-3">
                     {submissions.data.map((item) => (

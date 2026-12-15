@@ -2,7 +2,6 @@
 
 use App\Jobs\GeneratePageEdit;
 use App\Jobs\GenerateSiteProposal;
-use App\Jobs\SendContactConfirmation;
 use App\Mail\ContactConfirmation;
 use App\Models\PageEditProposal;
 use App\Models\User;
@@ -183,13 +182,13 @@ it('sends one confirmation per recipient a day and stops at the account limit', 
 
     $send();
     $send('ALEX@example.test');
-    Mail::assertSentCount(1);
+    Mail::assertSent(ContactConfirmation::class, 1);
 
     // Deleting the message does not free up the allowance.
     $this->site->contactSubmissions()->delete();
     $send('sam@example.test');
     $send('kim@example.test');
-    Mail::assertSentCount(2);
+    Mail::assertSent(ContactConfirmation::class, 2);
     expect($this->site->contactSubmissions()->count())->toBe(2);
 });
 
@@ -201,7 +200,7 @@ it('sends no confirmation from a Free website or a form with it off', function (
 
     publishedForm($props)();
 
-    Mail::assertNothingOutgoing();
+    Mail::assertNotSent(ContactConfirmation::class);
     expect($this->site->contactSubmissions()->count())->toBe(1);
 })->with([
     'free website' => [false, ['confirmation' => true]],
@@ -215,13 +214,13 @@ it('sends confirmations where Plus is not sold', function () {
 
     publishedForm()();
 
-    Mail::assertSentCount(1);
+    Mail::assertSent(ContactConfirmation::class, 1);
 });
 
-it('keeps the message when the confirmation cannot be queued', function () {
+it('keeps the message when its emails cannot be queued', function () {
     ($this->grant)();
     $send = publishedForm();
-    Bus::shouldReceive('dispatch')->with(Mockery::type(SendContactConfirmation::class))->andThrow(new RuntimeException('Queue down.'));
+    Bus::shouldReceive('dispatch')->twice()->andThrow(new RuntimeException('Queue down.'));
 
     $send();
 

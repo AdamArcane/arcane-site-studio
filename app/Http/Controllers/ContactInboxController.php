@@ -25,6 +25,13 @@ class ContactInboxController extends Controller
         $response = Inertia::render('sites/contact-inbox', [
             'site' => $site->only('id', 'name'),
             'submissions' => $submissions,
+            // Only the owner can open this page.
+            'notifications' => [
+                'enabled' => $site->contact_notifications_enabled,
+                'email' => $site->contact_notification_email,
+                'verified' => $site->contact_notification_email_verified_at !== null,
+                'accountEmail' => $site->user->email,
+            ],
         ])->toResponse(request());
 
         $response->headers->set('Cache-Control', 'private, no-store');
