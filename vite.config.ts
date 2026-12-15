@@ -6,6 +6,21 @@ import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+const sans = [400, 500, 600, 700];
+const display = [400, 500, 600, 700];
+// Family, alias (the theme key in resources/js/builder/theme.ts), weights.
+const siteFonts: [string, string, number[]][] = [
+    ['Inter', 'inter', sans],
+    ['DM Sans', 'dm-sans', sans],
+    ['Manrope', 'manrope', [400, 500, 600, 700, 800]],
+    ['Plus Jakarta Sans', 'jakarta', [400, 500, 600, 700, 800]],
+    ['Space Grotesk', 'space-grotesk', [400, 500, 600, 700]],
+    ['Fraunces', 'fraunces', display],
+    ['Playfair Display', 'playfair', display],
+    ['Lora', 'lora', display],
+    ['DM Serif Display', 'dm-serif', [400]],
+];
+
 export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
@@ -19,6 +34,11 @@ export default defineConfig({
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
                 }),
+                // Website fonts. Published pages preload none and request only
+                // the families their theme selects (see SiteDesign::fontAliases).
+                ...siteFonts.map(([family, alias, weights]) =>
+                    bunny(family, { alias, weights, preload: false }),
+                ),
             ],
         }),
         inertia(),

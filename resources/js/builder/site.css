@@ -22,8 +22,189 @@
 }
 
 .site-hero {
-    background: var(--site-accent, #702323);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-block: clamp(3.5rem, 11vw, 8.5rem);
+    background: linear-gradient(
+        135deg,
+        var(--site-accent, #702323),
+        color-mix(
+            in srgb,
+            var(--site-accent, #702323) 74%,
+            var(--site-accent-shade, #000)
+        )
+    );
     color: var(--site-accent-ink, #fff);
+}
+
+/* A soft highlight keeps the flat colour from looking like a default fill. */
+.site-hero::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-block-start: -35%;
+    inset-inline-end: -12%;
+    width: min(60rem, 90%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--site-accent-ink, #fff) 16%, transparent),
+        transparent 68%
+    );
+    pointer-events: none;
+}
+
+.site-hero-inner {
+    display: grid;
+    align-items: center;
+    gap: clamp(2rem, 6cqi, 4.5rem);
+}
+
+.site-hero h1 {
+    font-size: clamp(2.5rem, 8cqi, 5.25rem);
+    line-height: 1.04;
+    text-wrap: balance;
+}
+
+.site-hero .site-hero-body {
+    font-size: clamp(1.0625rem, 2.4cqi, 1.3125rem);
+    max-width: 38rem;
+    opacity: 0.92;
+    text-wrap: pretty;
+}
+
+.site-hero .site-eyebrow {
+    display: inline-block;
+    margin: 0 0 1.5rem;
+    padding: 0.4rem 0.95rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    max-width: 100%;
+}
+
+.site-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2.25rem;
+}
+
+.site-hero-actions .site-button {
+    margin-top: 0;
+}
+
+.site-hero .site-button {
+    background: var(--site-accent-ink, #fff);
+    color: var(--site-accent, #702323);
+}
+
+.site-hero .site-button-secondary {
+    background: transparent;
+    color: inherit;
+    box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.site-hero-picture {
+    min-width: 0;
+}
+
+.site-hero-picture img,
+.site-hero-picture .editor-canvas-image,
+.site-hero-picture .site-block-placeholder {
+    display: block;
+    width: 100%;
+    aspect-ratio: 5 / 4;
+    border-radius: var(--site-radius-card, 16px);
+    object-fit: cover;
+    box-shadow: 0 1.5rem 3.5rem -1rem rgb(0 0 0 / 0.35);
+}
+
+.site-hero-picture .editor-canvas-image img {
+    height: 100%;
+    box-shadow: none;
+}
+
+/* Centered: the default, and what Heroes saved before layouts render as. */
+.site-hero[data-hero-layout='centered'] .site-hero-copy,
+.site-hero:not([data-hero-layout]) .site-hero-copy {
+    margin-inline: auto;
+    max-width: 52rem;
+    text-align: center;
+}
+
+.site-hero[data-hero-layout='centered'] .site-hero-body {
+    margin-inline: auto;
+}
+
+.site-hero[data-hero-layout='centered'] .site-hero-actions {
+    justify-content: center;
+}
+
+.site-hero[data-hero-layout='split'] .site-hero-copy {
+    min-width: 0;
+}
+
+@container (min-width: 48rem) {
+    .site-hero[data-hero-layout='split']
+        .site-hero-inner:has(.site-hero-picture) {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    }
+}
+
+/* Full-width image: copy sits on a darkened photograph. */
+.site-hero[data-hero-layout='image'] {
+    display: grid;
+    align-content: center;
+    min-height: clamp(26rem, 70vh, 44rem);
+    background: #1c1819;
+    color: #fff;
+}
+
+.site-hero[data-hero-layout='image']::before {
+    display: none;
+}
+
+.site-hero-backdrop {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.site-hero[data-hero-layout='image']::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.68),
+        rgb(0 0 0 / 0.38) 60%,
+        rgb(0 0 0 / 0.2)
+    );
+}
+
+.site-hero[data-hero-layout='image'] .site-hero-copy {
+    max-width: 44rem;
+}
+
+.site-hero[data-hero-layout='image'] .site-button {
+    background: #fff;
+    color: #1c1819;
+}
+
+.site-hero[data-hero-layout='image'] .site-button-secondary {
+    background: transparent;
+    color: #fff;
 }
 
 .site-cta {
@@ -37,9 +218,9 @@
 .site-section h1,
 .site-section h2 {
     font-family: var(--site-heading-font, Georgia, serif);
-    font-weight: 400;
     line-height: 1.08;
     letter-spacing: -0.035em;
+    font-weight: var(--site-heading-weight, 400);
     margin: 0;
 }
 
@@ -105,7 +286,7 @@
     display: inline-block;
     margin-top: 1.75rem;
     padding: 0.75rem 1.25rem;
-    border-radius: 0.375rem;
+    border-radius: var(--site-radius, 0.375rem);
     background: var(--site-button-fill, var(--site-accent, #702323));
     color: var(--site-button-ink, var(--site-accent-ink, #fff));
     font-weight: 600;
@@ -123,7 +304,7 @@ a.site-button:hover {
         var(--site-heading-font, Georgia, serif)
     );
     font-size: var(--cta-heading-size, clamp(2rem, 5vw, 3.5rem));
-    font-weight: var(--cta-heading-weight, 400);
+    font-weight: var(--cta-heading-weight, var(--site-heading-weight, 400));
     line-height: var(--cta-heading-line-height, 1.08);
     letter-spacing: var(--cta-heading-letter-spacing, -0.035em);
 }
@@ -228,7 +409,7 @@ a.site-button:hover {
 
 .site-image-text img {
     width: 100%;
-    border-radius: 0.5rem;
+    border-radius: var(--site-radius-card, 0.5rem);
 }
 
 .site-image-text img {

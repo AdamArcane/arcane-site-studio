@@ -112,6 +112,7 @@ class PageEditGenerator
                 $kept = match ($type) {
                     'CallToAction' => ['linkIcon', 'ctaStyle'],
                     // The owner's email settings are not the provider's to change.
+                    'Hero' => ['contentStyle', 'layout', 'eyebrow', 'assetId', 'alt', 'linkLabel', 'linkUrl', 'secondaryLabel', 'secondaryUrl'],
                     'ContactForm' => ['contentStyle', 'confirmation', 'confirmationMessage', 'confirmationSignOff'],
                     default => ['contentStyle'],
                 };

@@ -1,5 +1,22 @@
 # Progress
 
+## 2026-12-15
+
+- Dropped the marketing site build from this repository's docs. [MARKETING.md](MARKETING.md) now covers only the Studio side of the launch: example websites, registration, and billing checks.
+
+- Created the private `AdamArcane/arcanesites-marketing` repository and verified its standalone Astro build. The Studio demo publication test passed using its own image fixtures. Ploi keeps serving the existing marketing release. Next, replace the old repository connection in Ploi and verify deployment from the new repository. See the [marketing launch guide](MARKETING.md).
+
+- Installed the Cloudflare Origin CA certificate on the apex Ploi site and disabled the Cloudflare redirect to Studio. Verified HTTPS returns 200 for Home, Features, Examples, and Pricing at `arcanesites.com`. Registration remains closed in Studio, and the marketing build still uses `noindex`. Next, verify the public source and hosted billing offer before opening registration and enabling indexing.
+
+- Moved the marketing pages into an independent Astro project and deployed the static build to the dedicated `arcanesites.com` Ploi site. Verified all four pages, canonical URLs, signup links, and the static 404 at the origin. Studio registration is closed, and the public apex still redirects to Studio. Next, provision and verify the apex origin TLS certificate, then coordinate the public cutover with opening registration. See the [marketing launch guide](MARKETING.md).
+
+- Redesigned the Hero and the site theme to reduce the amateur look of generated and manual pages. Hero gains split, centered, and full-width image layouts, an eyebrow label, a library image, and two buttons, all optional so saved documents stay valid. Site theme gains eight presets, nine bundled web fonts with per-font heading weight, and a corner style. Published pages request only the fonts their theme uses. AI page edits keep the new Hero properties. Pest checks for Hero validation, the theme fields, and font selection pass, and `tsc` is clean apart from the missing generated Wayfinder routes.
+- Not verified: this container cannot run Vite or Vitest (missing native binding), lacks `gd` and `intl` (nine unrelated Pest tests fail here), and had no browser, so the production build, Vitest, formatting, fonts from Bunny, and desktop and mobile appearance still need a run with `ddev composer ci:check` and a visual check of the theme page, Hero layouts in Puck and publication, and a published page's font requests.
+- Set the default theme to the Midnight preset (Inter, `#2540d9`, soft corners) for websites that have not saved a theme, including the marketing examples' fonts. Websites with a saved theme are unchanged, and republishing applies the new default to a site that never saved one.
+- Next: let AI generation choose Hero layout and buttons and compose from the full block library (roadmap item 4), then section layout variants.
+
+- Built the custom Arcane Site Studio marketing site with Home, Features, Examples, and Pricing. Pricing compares Free, Plus at $10 monthly or $96 yearly per website, and Self-hosted. Added GitHub and installation links, three editable demo websites, and Studio signup links that follow the registration setting. The production build and full checks passed in an isolated DDEV MySQL project with 218 Pest and 19 Vitest tests. Chromium verified the four pages, keyboard entry, and the signup, verification, and first publication workflow at 1440px and 360px. Next, verify both live Stripe prices and public source access, publish the examples in the target environment, and coordinate the apex cutover with opening registration. See the [marketing launch guide](MARKETING.md).
+
 ## 2026-12-14
 
 - Limited each account to one website without Plus, only where Plus is for sale. Plus websites are unlimited, and accounts that already have more Free websites keep them. The dashboard explains the limit in place of the create form, and the hosted terms state it. In a local-disk copy inside DDEV, 212 Pest tests (MySQL), 19 Vitest tests, PHPStan, types and the build passed. Chromium checked the dashboard note and its link to billing by keyboard at desktop and 360px. Not deployed. Next, push to publish the limit and the updated terms together.

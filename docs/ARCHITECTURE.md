@@ -22,6 +22,7 @@ The authenticated site layout uses the authorized site summary to display websit
 - AI page edits expose allowlisted text fields from additional blocks and nested widgets as block-ID and field-path pairs. The server applies only paths present in the captured source, preserves protected properties and validates the complete resulting document before review.
 - Draft saves, proposal applies, and revision restores use the same snapshot writer while holding a page lock. The prior document, its replacement source, and the new version are written in one transaction. Editor autosaves advance the version on every save but add a revision only when a new editing session starts. Owner-only history compares an earlier document with the current saved draft.
 
+- Fonts are bundled by Vite at build time (`laravel-vite-plugin` Bunny provider, files served from the app, no runtime third-party request). Site fonts do not preload. The editor shell loads every family's `@font-face` rules, and a published page renders only the aliases its snapshot theme names (`SiteDesign::fontAliases`). The theme gained optional `radius` and no migration: missing values keep the earlier look. Sites with no saved theme use `DEFAULT_THEME`, the Midnight preset (Inter, blue brand color, soft corners), for private previews and new publications. Sites that already saved a theme keep it.
 - The site owns its theme. Puck and the preview renderer apply the same theme to the page root, and the Image and text section responds to the width of the rendered canvas.
 - Image bytes live on the private `site-media` disk. An owner-authorized Laravel route serves uploads with their validated image type and private cache headers. Documents refer to image IDs. Draft and proposal saves verify that each image belongs to the website.
 - The media disk can use local storage or a private Cloudflare R2 bucket. R2 uses the S3 adapter with unsupported ACL headers removed on upload; bucket access stays private and Laravel continues to stream authorized images. Changing the driver requires copying existing object keys and verifying them before the switch.
@@ -73,7 +74,7 @@ Admins can suspend and reinstate an account or a website from the account and we
 
 ## Terms and privacy pages
 
-`/terms` and `/privacy` render `terms.md` and `privacy.md` from the folder named by `LEGAL_PATH`, and the welcome, login, and register pages link to them. Both files must exist. With the setting unset, the pages return 404 and no links appear, so a self-hosted installation never shows another operator's terms. Raw HTML and unsafe links are removed. The hosted service's drafts are in `legal/arcanetech`. The Markdown files are the single source, so the planned marketing site should render or link to them and not keep copies.
+`/terms` and `/privacy` render `terms.md` and `privacy.md` from the folder named by `LEGAL_PATH`, and the welcome, login, and register pages link to them. Both files must exist. With the setting unset, the pages return 404 and no links appear, so a self-hosted installation never shows another operator's terms. Raw HTML and unsafe links are removed. The hosted service's drafts are in `legal/arcanetech`. The marketing footer links to these Studio pages when both documents are available.
 
 ## Custom domains
 

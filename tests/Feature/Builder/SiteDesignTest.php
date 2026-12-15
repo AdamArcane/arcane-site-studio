@@ -210,3 +210,20 @@ it('removes the deleted account’s media without touching another owner’s fil
     Storage::disk('site-media')->assertExists($otherPath);
     $this->assertDatabaseMissing('site_images', ['id' => $image->id]);
 });
+
+it('accepts the bundled fonts and corner styles and loads only the fonts a theme uses', function () {
+    $theme = [...$this->theme, 'headingFont' => 'fraunces', 'bodyFont' => 'dm-sans', 'radius' => 'round'];
+
+    $this->put(route('site-theme.update', $this->site), $theme)
+        ->assertRedirect(route('site-theme.edit', $this->site));
+    expect($this->site->refresh()->theme)->toEqual($theme);
+
+    $this->putJson(route('site-theme.update', $this->site), [...$theme, 'radius' => 'blob'])
+        ->assertUnprocessable()->assertJsonValidationErrors('radius');
+
+    expect(SiteDesign::fontAliases($theme))->toBe(['fraunces', 'dm-sans'])
+        ->and(SiteDesign::fontAliases(SiteDesign::DEFAULT_THEME))->toBe(['inter'])
+        ->and(SiteDesign::fontAliases(['headingFont' => 'serif', 'bodyFont' => 'sans']))->toBe([])
+        ->and(SiteDesign::fontAliases(['headingFont' => 'inter', 'bodyFont' => 'inter']))->toBe(['inter'])
+        ->and(SiteDesign::fontAliases(['headingFont' => 'nope', 'bodyFont' => 'sans']))->toBe([]);
+});

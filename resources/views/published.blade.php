@@ -8,6 +8,7 @@
             <meta name="description" content="{{ $description }}">
         @endif
         <link rel="canonical" href="{{ $canonical }}">
+        {{ $fonts }}
         @viteReactRefresh
         @vite('resources/js/published.tsx')
     </head>

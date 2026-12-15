@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::withoutMiddleware('web')->group(__DIR__.'/published.php');
 Route::withoutMiddleware('web')->group(__DIR__.'/stripe.php');
 
-Route::inertia('/', 'welcome')->name('home');
+Route::inertia('/', 'welcome', ['sourceUrl' => config('app.source_url')])->name('home');
 Route::get('terms', [LegalController::class, 'show'])->defaults('document', 'terms')->name('terms');
 Route::get('privacy', [LegalController::class, 'show'])->defaults('document', 'privacy')->name('privacy');
 
