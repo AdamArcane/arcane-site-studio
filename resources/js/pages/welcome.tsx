@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { dashboard, home, login, register } from '@/routes';
 import '@/components/workspace-page.css';
 
-export default function Welcome() {
+export default function Welcome({ sourceUrl }: { sourceUrl?: string | null }) {
     const { auth, registrationEnabled } = usePage().props;
     const canRegister = auth.user || registrationEnabled;
 
@@ -63,6 +63,11 @@ export default function Welcome() {
                     </Button>
                 </div>
             </section>
+            {sourceUrl && (
+                <a className="mx-auto text-sm underline" href={sourceUrl}>
+                    View source on GitHub
+                </a>
+            )}
             <LegalLinks className="py-6" />
         </main>
     );

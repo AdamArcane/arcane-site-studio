@@ -10,6 +10,7 @@ type PublishedPage = {
     document: BuilderDocument;
     design: RenderDesign;
     badge: string | null;
+    source: string | null;
 };
 
 const root = document.getElementById('published-site');
@@ -44,6 +45,11 @@ if (root && payload) {
             {page.badge && (
                 <p className="site-badge">
                     <a href={page.badge}>Made with Arcane Sites</a>
+                </p>
+            )}
+            {page.source && (
+                <p className="site-badge">
+                    <a href={page.source}>Website builder source</a>
                 </p>
             )}
         </div>,

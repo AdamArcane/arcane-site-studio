@@ -2,17 +2,102 @@ import type { CSSProperties } from 'react';
 import type { ContactTarget } from './contact-form';
 import type { ChromeDesign } from './site-chrome';
 
+const sansStack = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const serifStack = 'Georgia, "Times New Roman", serif';
+
+// Keys must match SiteDesign::FONTS and the aliases in vite.config.ts.
 export const fonts = {
-    serif: { label: 'Serif', family: 'Georgia, serif' },
-    sans: { label: 'Sans serif', family: 'system-ui, sans-serif' },
-    mono: { label: 'Monospace', family: 'ui-monospace, monospace' },
-};
+    serif: {
+        label: 'Classic serif',
+        family: 'Georgia, serif',
+        group: 'system',
+        weight: 400,
+    },
+    sans: {
+        label: 'System sans',
+        family: 'system-ui, sans-serif',
+        group: 'system',
+        weight: 400,
+    },
+    mono: {
+        label: 'Monospace',
+        family: 'ui-monospace, monospace',
+        group: 'system',
+        weight: 400,
+    },
+    inter: {
+        label: 'Inter',
+        family: `"Inter", ${sansStack}`,
+        group: 'sans',
+        weight: 700,
+    },
+    'dm-sans': {
+        label: 'DM Sans',
+        family: `"DM Sans", ${sansStack}`,
+        group: 'sans',
+        weight: 700,
+    },
+    manrope: {
+        label: 'Manrope',
+        family: `"Manrope", ${sansStack}`,
+        group: 'sans',
+        weight: 700,
+    },
+    jakarta: {
+        label: 'Plus Jakarta Sans',
+        family: `"Plus Jakarta Sans", ${sansStack}`,
+        group: 'sans',
+        weight: 700,
+    },
+    'space-grotesk': {
+        label: 'Space Grotesk',
+        family: `"Space Grotesk", ${sansStack}`,
+        group: 'sans',
+        weight: 600,
+    },
+    fraunces: {
+        label: 'Fraunces',
+        family: `"Fraunces", ${serifStack}`,
+        group: 'serif',
+        weight: 600,
+    },
+    playfair: {
+        label: 'Playfair Display',
+        family: `"Playfair Display", ${serifStack}`,
+        group: 'serif',
+        weight: 600,
+    },
+    lora: {
+        label: 'Lora',
+        family: `"Lora", ${serifStack}`,
+        group: 'serif',
+        weight: 600,
+    },
+    'dm-serif': {
+        label: 'DM Serif Display',
+        family: `"DM Serif Display", ${serifStack}`,
+        group: 'serif',
+        weight: 400,
+    },
+} as const;
+
+export type FontKey = keyof typeof fonts;
+
+export const radii = {
+    sharp: { label: 'Sharp', value: '0px', card: '0px', pill: '0px' },
+    soft: { label: 'Soft', value: '10px', card: '16px', pill: '10px' },
+    round: { label: 'Round', value: '999px', card: '24px', pill: '999px' },
+} as const;
+
+export type RadiusKey = keyof typeof radii;
 
 export type SiteTheme = {
     accent: string;
     surface: string;
-    headingFont: keyof typeof fonts;
-    bodyFont: keyof typeof fonts;
+    headingFont: FontKey;
+    bodyFont: FontKey;
+    /** Missing means soft. */
+    radius?: RadiusKey;
 };
 
 export type SiteImage = {
@@ -59,12 +144,20 @@ export function textColor(background: string) {
 }
 
 export function themeStyle(theme: SiteTheme): CSSProperties {
+    const radius = radii[theme.radius ?? 'soft'] ?? radii.soft;
+    const onAccent = textColor(theme.accent);
+
     return {
+        '--site-radius': radius.value,
+        '--site-radius-card': radius.card,
+        // Hero gradients drift away from the text color so contrast never drops.
+        '--site-accent-shade': onAccent === '#ffffff' ? '#000000' : '#ffffff',
         '--site-accent': theme.accent,
         '--site-accent-ink': textColor(theme.accent),
         '--site-surface': theme.surface,
         '--site-ink': textColor(theme.surface),
         '--site-heading-font': fonts[theme.headingFont].family,
+        '--site-heading-weight': fonts[theme.headingFont].weight,
         '--site-body-font': fonts[theme.bodyFont].family,
     } as CSSProperties;
 }

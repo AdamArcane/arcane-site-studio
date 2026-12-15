@@ -31,6 +31,7 @@ class SiteThemeController extends Controller
             'surface' => ['required', 'string', 'regex:/^#[a-f0-9]{6}$/iD'],
             'headingFont' => ['required', Rule::in(SiteDesign::FONTS)],
             'bodyFont' => ['required', Rule::in(SiteDesign::FONTS)],
+            'radius' => ['sometimes', Rule::in(SiteDesign::RADII)],
         ]);
 
         $site->theme = $theme;

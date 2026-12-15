@@ -53,6 +53,7 @@ return [
     */
 
     'url' => env('APP_URL', 'http://localhost'),
+    'source_url' => env('SOURCE_REPOSITORY_URL'),
 
     /*
     |--------------------------------------------------------------------------

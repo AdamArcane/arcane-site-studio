@@ -10,9 +10,12 @@ use App\Publishing\PublicAddress;
 use App\Rules\PuckDocument;
 use App\SiteDesign\SiteDesign;
 use App\SiteDesign\SiteImageStorage;
+use Illuminate\Foundation\Vite;
+use Illuminate\Foundation\ViteException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PublishedSiteController extends Controller
@@ -85,10 +88,12 @@ class PublishedSiteController extends Controller
         return response()->view('published', [
             'title' => $page['seo_title'] ?? "{$page['title']} · {$snapshot['name']}",
             'description' => $page['seo_description'] ?? null,
+            'fonts' => $this->fonts($snapshot['theme']),
             'canonical' => PublicAddress::for($site).($slug === $snapshot['homepage'] ? '' : $slug),
             'payload' => [
                 // Read on each visit, so upgrading removes it without republishing.
                 'badge' => $site->hasPlusFeatures() ? null : config('app.url'),
+                'source' => config('app.source_url'),
                 'name' => $snapshot['name'],
                 'navigation' => $navigation,
                 'document' => PuckDocument::forEditor($page['document']),
@@ -101,5 +106,27 @@ class PublishedSiteController extends Controller
                 ],
             ],
         ], 200, ['Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * Font links for the theme. A missing font build must not take a published page down;
+     * the page then falls back to the system stack named after each bundled font.
+     *
+     * @param  array<string, mixed>  $theme
+     */
+    private function fonts(array $theme): HtmlString
+    {
+        $aliases = SiteDesign::fontAliases($theme);
+        if ($aliases === []) {
+            return new HtmlString('');
+        }
+
+        try {
+            return app(Vite::class)->fonts($aliases);
+        } catch (ViteException $exception) {
+            report($exception);
+
+            return new HtmlString('');
+        }
     }
 }

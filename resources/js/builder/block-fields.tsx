@@ -84,14 +84,22 @@ export function SitePicture({
     alt,
     design,
     editTarget,
+    eager = false,
 }: Picture & {
     design?: RenderDesign;
     editTarget?: Pick<CanvasImageTarget, 'blockId' | 'path'>;
+    /** Above-the-fold images load immediately. */
+    eager?: boolean;
 }) {
     const image = useSiteImage(assetId, design);
     const editing = useContext(CanvasEditing);
     const picture = image && (
-        <img src={image.url} alt={alt ?? ''} loading="lazy" decoding="async" />
+        <img
+            src={image.url}
+            alt={alt ?? ''}
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+        />
     );
 
     if (editTarget && editing) {

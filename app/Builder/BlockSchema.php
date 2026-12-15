@@ -93,7 +93,14 @@ class BlockSchema
         ];
 
         return match ($type) {
-            'Hero' => $copy + $legacyImage,
+            'Hero' => $copy + $image + [
+                'layout' => ['sometimes', 'in:split,centered,image'],
+                'eyebrow' => ['sometimes', ...self::optional(80)],
+                'linkLabel' => ['sometimes', ...self::optional(80)],
+                'linkUrl' => ['sometimes', 'nullable', 'string', 'max:2048', BlockLinks::link()],
+                'secondaryLabel' => ['sometimes', ...self::optional(80)],
+                'secondaryUrl' => ['sometimes', 'nullable', 'string', 'max:2048', BlockLinks::link()],
+            ],
             'ContactForm' => $copy + $legacyImage + [
                 'confirmation' => ['sometimes', 'boolean:strict'],
                 'confirmationMessage' => self::optional(1000),

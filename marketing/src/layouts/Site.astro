@@ -1,0 +1,79 @@
+---
+import '../styles/site.css';
+import { indexable, install, login, paths, privacy, signup, source, terms } from '../site';
+import type { Page } from '../site';
+
+interface Props {
+    page: Page;
+    title: string;
+    description: string;
+}
+
+const { page, title, description } = Astro.props;
+const canonical = new URL(paths[page], Astro.site);
+const sections = [
+    ['features', 'Features'],
+    ['examples', 'Examples'],
+    ['pricing', 'Pricing'],
+] as const;
+---
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title} · Arcane Site Studio</title>
+    <meta name="description" content={description}>
+    <link rel="canonical" href={canonical}>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    {!indexable && <meta name="robots" content="noindex, nofollow">}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Arcane Site Studio">
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:url" content={canonical}>
+    <meta property="og:image" content={new URL(`/marketing/social-${page}.jpg`, canonical)}>
+    <meta property="og:image:alt" content={`${title} · Arcane Site Studio`}>
+    <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+        <div class="shell header-inner">
+            <a class="brand" href="/" aria-label="Arcane Site Studio home">
+                <img src="/favicon.svg" width="32" height="32" alt="">
+                <span>Arcane<span class="brand-studio"> Site Studio</span></span>
+            </a>
+            <nav class="primary-nav" aria-label="Main navigation">
+                {sections.map(([section, label]) => (
+                    <a href={paths[section]} aria-current={section === page ? 'page' : undefined}>{label}</a>
+                ))}
+                <a href={source}>GitHub</a>
+            </nav>
+            <div class="header-actions">
+                <a class="login-link" href={login}>Log in</a>
+                <a class="button button-small" href={signup}>Start for free</a>
+            </div>
+        </div>
+    </header>
+    <main id="content">
+        <slot />
+    </main>
+    <footer class="site-footer">
+        <div class="shell footer-inner">
+            <a class="brand" href="/">
+                <img src="/favicon.svg" width="32" height="32" alt="">
+                <span>Arcane<span class="brand-studio"> Site Studio</span></span>
+            </a>
+            <nav class="footer-links" aria-label="Footer">
+                <a href={source}>GitHub</a>
+                <a href={install}>Self-hosting guide</a>
+                <a href={`${source}/blob/main/LICENSE`}>License</a>
+                <a href={terms}>Terms</a>
+                <a href={privacy}>Privacy</a>
+            </nav>
+            <small>Made by Arcane Tech</small>
+        </div>
+    </footer>
+</body>
+</html>

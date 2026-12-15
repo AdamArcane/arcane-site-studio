@@ -333,3 +333,28 @@ it('rejects arbitrary styles and duplicate anchors, including inside columns', f
     $this->putJson($this->draft, ['version' => 1, 'document' => $document])
         ->assertUnprocessable()->assertJsonValidationErrors('document');
 });
+
+it('saves a Hero with a layout, image and buttons, and still accepts a legacy Hero', function () {
+    $legacy = ['type' => 'Hero', 'props' => ['id' => 'hero-old', 'heading' => 'Hello', 'body' => null]];
+    $hero = ['type' => 'Hero', 'props' => [
+        'id' => 'hero-new', 'layout' => 'split', 'eyebrow' => 'Pottery classes',
+        'heading' => 'Make something', 'body' => 'Weekly workshops.',
+        'assetId' => $this->image->id, 'alt' => 'Studio shelves',
+        'linkLabel' => 'Book a class', 'linkUrl' => '/home',
+        'secondaryLabel' => 'Learn more', 'secondaryUrl' => 'https://example.com/',
+    ]];
+
+    $this->putJson($this->draft, ['version' => 1, 'document' => ['root' => [], 'content' => [$legacy]]])->assertOk();
+    $this->putJson($this->draft, ['version' => 2, 'document' => ['root' => [], 'content' => [$hero]]])->assertOk();
+});
+
+it('rejects a Hero with an unknown layout, an unsafe link, or an image from outside the site', function (array $props) {
+    $hero = ['type' => 'Hero', 'props' => ['id' => 'hero', 'heading' => 'Hello', 'body' => null, ...$props]];
+
+    $this->putJson($this->draft, ['version' => 1, 'document' => ['root' => [], 'content' => [$hero]]])
+        ->assertUnprocessable();
+})->with([
+    'layout' => [['layout' => 'spiral']],
+    'link' => [['linkLabel' => 'Go', 'linkUrl' => 'javascript:alert(1)']],
+    'image id' => [['assetId' => 'not-a-uuid']],
+]);

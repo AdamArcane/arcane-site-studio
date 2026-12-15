@@ -10,13 +10,35 @@ use Illuminate\Database\Eloquent\Builder;
 class SiteDesign
 {
     public const DEFAULT_THEME = [
-        'accent' => '#702323',
+        'accent' => '#2540d9',
         'surface' => '#ffffff',
-        'headingFont' => 'serif',
-        'bodyFont' => 'sans',
+        'headingFont' => 'inter',
+        'bodyFont' => 'inter',
+        'radius' => 'soft',
     ];
 
-    public const FONTS = ['serif', 'sans', 'mono'];
+    /** Keys match resources/js/builder/theme.ts. The first three are the original system stacks. */
+    public const FONTS = [
+        'serif', 'sans', 'mono',
+        'inter', 'dm-sans', 'manrope', 'jakarta', 'space-grotesk',
+        'fraunces', 'playfair', 'lora', 'dm-serif',
+    ];
+
+    public const RADII = ['sharp', 'soft', 'round'];
+
+    /**
+     * Bundled font aliases (vite.config.ts) a theme needs; the system stacks need none.
+     *
+     * @param  array<string, mixed>  $theme
+     * @return list<string>
+     */
+    public static function fontAliases(array $theme): array
+    {
+        return array_values(array_unique(array_filter(
+            [$theme['headingFont'] ?? null, $theme['bodyFont'] ?? null],
+            fn ($font) => is_string($font) && ! in_array($font, ['serif', 'sans', 'mono'], true) && in_array($font, self::FONTS, true),
+        )));
+    }
 
     /**
      * @param  array<string, mixed>  $document

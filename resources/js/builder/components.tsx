@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { RichTextMenu } from '@puckeditor/core';
-import type { Config, CustomField, Data } from '@puckeditor/core';
+import type { Config, CustomField, Data, Fields } from '@puckeditor/core';
 import { ChosenIcon, IconPicker } from '@/components/icon-picker';
 import type { LucideIconSelection } from '@/components/icon-picker';
 import { Button } from '@/components/ui/button';
 import { CanvasAction, CanvasText, showCanvasCopy } from './canvas-content';
+import { useSiteImage } from './site-media';
 import { BlockPlaceholder } from './block-placeholder';
 import {
     copyFields,
@@ -14,7 +15,7 @@ import {
 } from './block-fields';
 import { PresentedBlock } from './block-presentation';
 import type { BlockPresentation, StyledBlocks } from './block-presentation';
-import type { Copy } from './block-fields';
+import type { Copy, Picture } from './block-fields';
 import { extraBlocks } from './extra-blocks';
 import type { ExtraBlocks } from './extra-blocks';
 import { ContactForm } from './contact-form';
@@ -29,7 +30,7 @@ import './block-appearance.css';
 
 type Sections = StyledBlocks<
     ExtraBlocks & {
-        Hero: Copy;
+        Hero: Copy & HeroOptions & Partial<Picture>;
         Text: TextCopy;
         ContactForm: Copy & {
             confirmation?: boolean;
@@ -45,6 +46,17 @@ type Sections = StyledBlocks<
         };
     }
 >;
+
+export type HeroLayout = 'split' | 'centered' | 'image';
+
+type HeroOptions = {
+    layout?: HeroLayout;
+    eyebrow?: string | null;
+    linkLabel?: string | null;
+    linkUrl?: string | null;
+    secondaryLabel?: string | null;
+    secondaryUrl?: string | null;
+};
 
 export type BuilderDocument = Data<Sections>;
 
@@ -96,6 +108,54 @@ const linkIconField: CustomField<LucideIconSelection | null | undefined> = {
         </fieldset>
     ),
 };
+
+function HeroBackdrop({
+    assetId,
+    alt,
+    design,
+}: Picture & { design?: RenderDesign }) {
+    const image = useSiteImage(assetId, design);
+
+    return (
+        image && (
+            <img
+                className="site-hero-backdrop"
+                src={image.url}
+                alt={alt ?? ''}
+                fetchPriority="high"
+                decoding="async"
+            />
+        )
+    );
+}
+
+/** A split hero without a picture collapses to one column once published. */
+function HeroPicture({
+    assetId,
+    alt,
+    design,
+    editTarget,
+}: Picture & {
+    design?: RenderDesign;
+    editTarget?: Parameters<typeof SitePicture>[0]['editTarget'];
+}) {
+    const image = useSiteImage(assetId, design);
+    if (!image && !editTarget) {
+        return null;
+    }
+
+    return (
+        <div className="site-hero-picture">
+            <SitePicture
+                assetId={assetId}
+                alt={alt}
+                design={design}
+                editTarget={editTarget}
+                eager
+            />
+        </div>
+    );
+}
 
 export function builderConfig(design?: RenderDesign): Config<Sections> {
     const config: Config<Sections> = {
@@ -160,45 +220,184 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
         components: {
             ...extraBlocks(design),
             Hero: {
-                fields: copyFields,
+                fields: {
+                    layout: {
+                        type: 'radio',
+                        label: 'Layout',
+                        options: [
+                            { label: 'Image beside text', value: 'split' },
+                            { label: 'Centered', value: 'centered' },
+                            { label: 'Full-width image', value: 'image' },
+                        ],
+                    },
+                    eyebrow: {
+                        type: 'text',
+                        label: 'Small label above heading',
+                    },
+                    ...copyFields,
+                    // Saved Heroes may omit the picture, which the field's type does not allow.
+                    ...(pictureFields() as unknown as Fields<Partial<Picture>>),
+                    linkLabel: { type: 'text', label: 'Main button label' },
+                    linkUrl: {
+                        type: 'text',
+                        label: 'Main button URL, page path, or anchor',
+                    },
+                    secondaryLabel: {
+                        type: 'text',
+                        label: 'Second button label',
+                    },
+                    secondaryUrl: {
+                        type: 'text',
+                        label: 'Second button URL, page path, or anchor',
+                    },
+                },
                 defaultProps: {
+                    layout: 'split',
+                    eyebrow: null,
                     heading: 'Tell your story',
                     body: null,
+                    assetId: null,
+                    alt: null,
+                    linkLabel: null,
+                    linkUrl: null,
+                    secondaryLabel: null,
+                    secondaryUrl: null,
                 },
-                render: ({ id, heading, body, puck }) => (
-                    <section className="site-section site-hero">
-                        <div className="site-section-inner">
-                            <h1>
-                                <CanvasText
-                                    blockId={id}
-                                    path="heading"
-                                    value={heading}
-                                    editing={puck.isEditing}
-                                    label="Hero heading"
+                render: ({
+                    id,
+                    layout,
+                    eyebrow,
+                    heading,
+                    body,
+                    assetId,
+                    alt,
+                    linkLabel,
+                    linkUrl,
+                    secondaryLabel,
+                    secondaryUrl,
+                    puck,
+                }) => {
+                    const mode: HeroLayout =
+                        layout === 'split' || layout === 'image'
+                            ? layout
+                            : 'centered';
+                    const actions = [
+                        [linkLabel, linkUrl, 'site-button'],
+                        [
+                            secondaryLabel,
+                            secondaryUrl,
+                            'site-button site-button-secondary',
+                        ],
+                    ].filter(
+                        (action): action is [string, string | null, string] =>
+                            Boolean(action[0]),
+                    );
+
+                    return (
+                        <section
+                            className="site-section site-hero"
+                            data-hero-layout={mode}
+                        >
+                            {mode === 'image' && (
+                                <HeroBackdrop
+                                    assetId={assetId ?? null}
+                                    alt={alt ?? null}
+                                    design={design}
                                 />
-                            </h1>
-                            {showCanvasCopy(body, puck.isEditing) ? (
-                                <p>
-                                    <CanvasText
-                                        blockId={id}
-                                        path="body"
-                                        value={body}
-                                        editing={puck.isEditing}
-                                        label="Hero body"
-                                        multiline
-                                    />
-                                </p>
-                            ) : (
-                                puck.isEditing && (
-                                    <BlockPlaceholder
-                                        kind="Hero"
-                                        blockId={id}
-                                    />
-                                )
                             )}
-                        </div>
-                    </section>
-                ),
+                            <div className="site-section-inner site-hero-inner">
+                                <div className="site-hero-copy">
+                                    {eyebrow && (
+                                        <p className="site-eyebrow">
+                                            <CanvasText
+                                                blockId={id}
+                                                path="eyebrow"
+                                                value={eyebrow}
+                                                editing={puck.isEditing}
+                                                label="Hero label"
+                                            />
+                                        </p>
+                                    )}
+                                    <h1>
+                                        <CanvasText
+                                            blockId={id}
+                                            path="heading"
+                                            value={heading}
+                                            editing={puck.isEditing}
+                                            label="Hero heading"
+                                        />
+                                    </h1>
+                                    {showCanvasCopy(body, puck.isEditing) ? (
+                                        <p className="site-hero-body">
+                                            <CanvasText
+                                                blockId={id}
+                                                path="body"
+                                                value={body}
+                                                editing={puck.isEditing}
+                                                label="Hero body"
+                                                multiline
+                                            />
+                                        </p>
+                                    ) : (
+                                        puck.isEditing && (
+                                            <BlockPlaceholder
+                                                kind="Hero"
+                                                blockId={id}
+                                            />
+                                        )
+                                    )}
+                                    {actions.length > 0 && (
+                                        <div className="site-hero-actions">
+                                            {actions.map(
+                                                ([label, url, className]) =>
+                                                    puck.isEditing ? (
+                                                        <CanvasAction
+                                                            key={className}
+                                                            blockId={id}
+                                                            className={
+                                                                className
+                                                            }
+                                                            editLabel={`Edit button: ${label}`}
+                                                        >
+                                                            {label}
+                                                        </CanvasAction>
+                                                    ) : (
+                                                        <a
+                                                            key={className}
+                                                            className={
+                                                                className
+                                                            }
+                                                            href={pageLink(
+                                                                url,
+                                                                design,
+                                                            )}
+                                                        >
+                                                            {label}
+                                                        </a>
+                                                    ),
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                                {mode === 'split' && (
+                                    <HeroPicture
+                                        assetId={assetId ?? null}
+                                        alt={alt ?? null}
+                                        design={design}
+                                        editTarget={
+                                            puck.isEditing
+                                                ? {
+                                                      blockId: id,
+                                                      path: 'assetId',
+                                                  }
+                                                : undefined
+                                        }
+                                    />
+                                )}
+                            </div>
+                        </section>
+                    );
+                },
             },
             Text: {
                 label: 'Rich text',

@@ -3,8 +3,9 @@ import { Render } from '@puckeditor/core';
 import type { FormEvent } from 'react';
 import { builderConfig } from '@/builder/components';
 import type { BuilderDocument } from '@/builder/components';
-import { fonts } from '@/builder/theme';
-import type { SiteTheme } from '@/builder/theme';
+import { fonts, radii, themeStyle } from '@/builder/theme';
+import type { FontKey, RadiusKey, SiteTheme } from '@/builder/theme';
+import { themePresets } from '@/builder/theme-presets';
 import type { SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -26,13 +27,33 @@ const typography = {
 } as const;
 
 export default function Theme({ site, theme }: Props) {
-    const form = useForm(theme);
+    const form = useForm<SiteTheme & { radius: RadiusKey }>({
+        ...theme,
+        radius: theme.radius ?? 'soft',
+    });
+    const groups = [
+        ['system', 'System'],
+        ['sans', 'Sans serif'],
+        ['serif', 'Serif'],
+    ] as const;
     const sample: BuilderDocument = {
         root: { props: {} },
         content: [
             {
                 type: 'Hero',
-                props: { id: 'theme-hero', heading: site.name, body: null },
+                props: {
+                    id: 'theme-hero',
+                    layout: 'centered',
+                    eyebrow: 'Welcome',
+                    assetId: null,
+                    alt: null,
+                    heading: site.name,
+                    body: 'A short introduction that shows how your fonts and colors work together.',
+                    linkLabel: 'Get started',
+                    linkUrl: '#section-about',
+                    secondaryLabel: 'Learn more',
+                    secondaryUrl: '#section-about',
+                },
             },
             {
                 type: 'Text',
@@ -63,6 +84,46 @@ export default function Theme({ site, theme }: Props) {
                     onSubmit={save}
                     className="flex flex-col gap-5 self-start rounded-xl border bg-card p-5"
                 >
+                    <fieldset className="grid gap-2">
+                        <legend className="mb-1 text-sm font-medium">
+                            Start from a look
+                        </legend>
+                        <div className="grid grid-cols-2 gap-2">
+                            {themePresets.map((preset) => (
+                                <button
+                                    key={preset.id}
+                                    type="button"
+                                    onClick={() =>
+                                        form.setData({
+                                            ...preset.theme,
+                                            radius:
+                                                preset.theme.radius ?? 'soft',
+                                        })
+                                    }
+                                    className="group grid gap-1.5 rounded-lg border p-2 text-left transition hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                    style={themeStyle(preset.theme)}
+                                >
+                                    <span
+                                        aria-hidden="true"
+                                        className="flex h-10 items-end rounded-md px-2 pb-1 text-lg leading-none"
+                                        style={{
+                                            background: preset.theme.accent,
+                                            color: 'var(--site-accent-ink)',
+                                            fontFamily:
+                                                'var(--site-heading-font)',
+                                            fontWeight:
+                                                'var(--site-heading-weight)' as never,
+                                        }}
+                                    >
+                                        Aa
+                                    </span>
+                                    <span className="text-xs font-medium">
+                                        {preset.label}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    </fieldset>
                     {(['accent', 'surface'] as const).map((field) => (
                         <div key={field} className="grid gap-2">
                             <Label htmlFor={field}>{colors[field]}</Label>
@@ -96,20 +157,57 @@ export default function Theme({ site, theme }: Props) {
                                 onChange={(event) =>
                                     form.setData(
                                         field,
-                                        event.target
-                                            .value as keyof typeof fonts,
+                                        event.target.value as FontKey,
                                     )
                                 }
                             >
-                                {Object.entries(fonts).map(([value, font]) => (
-                                    <option key={value} value={value}>
-                                        {font.label}
-                                    </option>
+                                {groups.map(([group, label]) => (
+                                    <optgroup key={group} label={label}>
+                                        {(
+                                            Object.entries(fonts) as [
+                                                FontKey,
+                                                (typeof fonts)[FontKey],
+                                            ][]
+                                        )
+                                            .filter(
+                                                ([, font]) =>
+                                                    font.group === group,
+                                            )
+                                            .map(([value, font]) => (
+                                                <option
+                                                    key={value}
+                                                    value={value}
+                                                >
+                                                    {font.label}
+                                                </option>
+                                            ))}
+                                    </optgroup>
                                 ))}
                             </select>
                             <InputError message={form.errors[field]} />
                         </div>
                     ))}
+                    <div className="grid gap-2">
+                        <Label htmlFor="radius">Corners</Label>
+                        <select
+                            id="radius"
+                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                            value={form.data.radius}
+                            onChange={(event) =>
+                                form.setData(
+                                    'radius',
+                                    event.target.value as RadiusKey,
+                                )
+                            }
+                        >
+                            {Object.entries(radii).map(([value, radius]) => (
+                                <option key={value} value={value}>
+                                    {radius.label}
+                                </option>
+                            ))}
+                        </select>
+                        <InputError message={form.errors.radius} />
+                    </div>
                     <Button className="self-start" disabled={form.processing}>
                         Save theme
                     </Button>
