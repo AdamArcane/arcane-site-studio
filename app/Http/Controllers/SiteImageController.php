@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Site;
 use App\Models\SiteImage;
+use App\SiteDesign\SampleImages;
 use App\SiteDesign\SiteImageSanitizer;
 use App\SiteDesign\SiteImageStorage;
+use App\SiteDesign\SiteImageStore;
 use App\SiteDesign\SiteImageUsage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +19,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -43,6 +44,7 @@ class SiteImageController extends Controller
             'site' => $site->only('id', 'name'),
             'archived' => $archived,
             'images' => $page,
+            'samples' => array_map(fn (string $id, string $label) => ['id' => $id, 'label' => $label], array_keys(SampleImages::STYLES), SampleImages::STYLES),
         ]);
     }
 
@@ -56,37 +58,7 @@ class SiteImageController extends Controller
         $file = $request->file('image');
         $mimeType = (string) $file->getMimeType();
         $contents = SiteImageSanitizer::sanitize($file->getRealPath(), $mimeType);
-        $disk = Storage::disk('site-media');
-        $path = null;
-
-        try {
-            $image = DB::transaction(function () use ($site, $file, $mimeType, $contents, $disk, &$path): SiteImage {
-                $current = Site::query()->lockForUpdate()->findOrFail($site->id);
-                $image = $current->images()->create([
-                    'name' => mb_substr($file->getClientOriginalName(), 0, 255),
-                    'mime_type' => $mimeType,
-                ]);
-                $path = SiteImageStorage::path($current, $image->id);
-
-                if ($disk->put($path, $contents) === false) {
-                    throw new RuntimeException('The image could not be stored.');
-                }
-
-                return $image;
-            });
-        } catch (Throwable $exception) {
-            if ($path === null) {
-                throw $exception;
-            }
-
-            try {
-                $disk->delete($path);
-            } catch (Throwable) {
-                // The protected route requires a committed image record.
-            }
-
-            throw ValidationException::withMessages(['image' => 'The image could not be saved. Please try again.']);
-        }
+        $image = SiteImageStore::add($site, $file->getClientOriginalName(), $mimeType, $contents);
 
         if ($request->expectsJson()) {
             return response()->json([

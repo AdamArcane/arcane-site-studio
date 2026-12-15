@@ -163,11 +163,15 @@
     display: grid;
     align-content: center;
     min-height: clamp(26rem, 70vh, 44rem);
+}
+
+/* With no photo yet, the hero keeps the brand gradient instead of going black. */
+.site-hero[data-hero-layout='image']:has(> .site-hero-backdrop) {
     background: #1c1819;
     color: #fff;
 }
 
-.site-hero[data-hero-layout='image']::before {
+.site-hero[data-hero-layout='image']:has(> .site-hero-backdrop)::before {
     display: none;
 }
 
@@ -180,7 +184,7 @@
     object-fit: cover;
 }
 
-.site-hero[data-hero-layout='image']::after {
+.site-hero[data-hero-layout='image']:has(> .site-hero-backdrop)::after {
     content: '';
     position: absolute;
     z-index: -1;
@@ -197,12 +201,13 @@
     max-width: 44rem;
 }
 
-.site-hero[data-hero-layout='image'] .site-button {
+.site-hero[data-hero-layout='image']:has(> .site-hero-backdrop) .site-button {
     background: #fff;
     color: #1c1819;
 }
 
-.site-hero[data-hero-layout='image'] .site-button-secondary {
+.site-hero[data-hero-layout='image']:has(> .site-hero-backdrop)
+    .site-button-secondary {
     background: transparent;
     color: #fff;
 }

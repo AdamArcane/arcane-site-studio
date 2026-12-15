@@ -1,11 +1,11 @@
 # Puck components
 
-| Category | Blocks                                                                                                                                           |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Category | Blocks                                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sections | Hero, Rich text, Image and text, Services, Gallery, Testimonials, FAQ accordion, Business info, Pricing, Team, Contact form, Call to action |
-| Widgets  | Image, Button group, Social links, Click to call                                                                                                 |
-| Embeds   | Video, Calendly, Map                                                                                                                             |
-| Layout   | Two columns                                                                                                                                      |
+| Widgets  | Image, Button group, Social links, Click to call                                                                                            |
+| Embeds   | Video, Calendly, Map                                                                                                                        |
+| Layout   | Two columns                                                                                                                                 |
 
 **Add blocks** shows square icon tiles in collapsible groups for Sections, Widgets, Embeds, and Layout. Tap a tile on a compact screen to add it to the end of the page, or drag a tile from the desktop drawer to the desired position.
 
@@ -18,6 +18,8 @@ Headings use plain text and can contain up to 160 characters. The **Rich text** 
 Hero accepts optional `layout` (`split`, `centered`, `image`), `eyebrow` (up to 80 characters), a library image (`assetId`, `alt`), and up to two buttons (`linkLabel` and `linkUrl`, `secondaryLabel` and `secondaryUrl`). Button links use the same page path, anchor, and HTTPS rules as Call to action. Missing values keep older Heroes valid: with no `layout` they render centered, and a split Hero with no image collapses to one column when published. Split shows the image beside the text from 48rem of canvas width and stacks below it. Full-width image darkens the photo under white text and shows no image slot in Edit, so choose it under Content. The Hero background is a gradient derived from the brand color, and its text color follows the same contrast rule as the theme.
 
 Services accepts optional `layout`: `cards` (default grid), `icons` (a two-column list with an accent check marker), or `rows` (one item per row; rows with a picture alternate sides, rows without one show the name beside the details). **Rich text** accepts optional `layout`: `default`, `centered`, or `columns` (two columns for wide screens, one on phones). Both are validated in `BlockSchema`, kept by AI copy edits on retained Text sections, and rendered from `data-layout` and `data-text-layout` attributes styled in `site.css`.
+
+**Sample images** are abstract artwork (Aurora, Waves, Dunes, Rings, Facets, Dots) that `SampleImages` draws with GD in the website's brand color, so a page can look finished before the owner has photos. Nothing is downloaded, licensed, or sent to a provider, which keeps the feature available to self-hosted installs. The Media library and the editor's image picker preview each style and add it to the library on request as a 1600 by 1000 WebP named for its style; adding one again reuses the existing copy unless it was archived. Samples are ordinary library images, so deleting, archiving, and the usage checks work as for uploads. An image Hero with no photo falls back to the brand gradient instead of a dark panel, and a split Hero or Image and text section without a picture collapses to one column. Keep `resources/js/builder/sample-images.ts` aligned with `SampleImages::STYLES`; a test checks it.
 
 Contact form accepts optional `confirmation` (boolean), `confirmationMessage` (up to 1,000 characters), and `confirmationSignOff` (up to 200) props, edited under **Content**. Missing values mean no confirmation email, so stored documents need no migration. AI page edits keep them and never send them to the provider. See [What Plus changes](ARCHITECTURE.md#what-plus-changes).
 
