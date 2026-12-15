@@ -40,6 +40,7 @@ type Props = {
     site: SiteSummary;
     archived: boolean;
     generation: PageGenerationOptions;
+    pageTemplates: { id: string; label: string; description: string }[];
     pages: Paginated<
         SavedPage & {
             seo_title: string | null;
@@ -88,6 +89,7 @@ export default function Site({
     site,
     archived,
     generation,
+    pageTemplates,
     pages: pageList,
     publication,
 }: Props) {
@@ -141,6 +143,7 @@ export default function Site({
                         key={site.id}
                         siteId={site.id}
                         generation={generation}
+                        templates={pageTemplates}
                     />
                 )}
             </header>

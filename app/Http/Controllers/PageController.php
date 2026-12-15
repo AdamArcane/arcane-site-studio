@@ -10,6 +10,7 @@ use App\Publishing\PublicAddress;
 use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use App\Rules\PuckDocument;
+use App\SiteDesign\PageTemplates;
 use App\SiteDesign\SiteDesign;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -31,10 +33,15 @@ class PageController extends Controller
     {
         Gate::authorize('update', $site);
         $attributes = $this->metadata($request, $site);
+        $input = $request->validate(['template' => ['nullable', 'string', Rule::in(array_keys(PageTemplates::TYPES))]]);
+        $document = isset($input['template'])
+            ? PageTemplates::document($input['template'], $site->name)
+            : ['root' => [], 'content' => []];
+        Validator::validate(['document' => $document], ['document' => [new PuckDocument($site)]]);
 
         try {
             $page = $site->pages()->create($attributes + [
-                'content' => ['root' => (object) [], 'content' => []],
+                'content' => $document,
             ]);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['slug' => self::PATH_IN_USE]);
