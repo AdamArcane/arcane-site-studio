@@ -174,6 +174,20 @@ it('emails a visitor a confirmation that repeats nothing they typed', function (
     });
 });
 
+it('has visitor replies go to the confirmed notification address', function (bool $confirmed) {
+    Mail::fake();
+    ($this->grant)();
+    $this->site->forceFill([
+        'contact_notifications_enabled' => false,
+        'contact_notification_email' => 'desk@example.test',
+        'contact_notification_email_verified_at' => $confirmed ? now() : null,
+    ])->save();
+
+    publishedForm(['confirmation' => true])();
+
+    Mail::assertSent(ContactConfirmation::class, fn (ContactConfirmation $mail) => $mail->hasReplyTo($confirmed ? 'desk@example.test' : $this->owner->email));
+})->with([true, false]);
+
 it('sends one confirmation per recipient a day and stops at the account limit', function () {
     Mail::fake();
     ($this->grant)();

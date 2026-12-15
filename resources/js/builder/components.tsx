@@ -284,7 +284,7 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                     },
                     confirmationSignOff: {
                         type: 'text',
-                        label: 'Sign-off (blank for the website name). Replies go to your account email.',
+                        label: 'Sign-off (blank for the website name). Replies go to your contact inbox address.',
                     },
                 },
                 defaultProps: {

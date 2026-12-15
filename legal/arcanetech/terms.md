@@ -54,7 +54,11 @@ You can stop using the service and delete your account at any time from your acc
 
 ## Fees
 
-The service is currently offered without charge. If we offer paid plans, we will show the price and any additional terms before you are asked to pay. We will not charge you without your agreement.
+Some of the service is free. Plus is a paid subscription for one website, billed monthly or yearly through Stripe at the price shown before you pay. We will not charge you without your agreement.
+
+- Plus renews automatically at the end of each billing period until you cancel it.
+- You can cancel at any time from **Plan and billing** in your settings. The website keeps Plus until the end of the period you have paid for.
+- Deleting the website or your account ends the subscription immediately, without a credit for the unused time.
 
 ## Changes and availability
 

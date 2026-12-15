@@ -78,7 +78,9 @@ export function ContactNotifications({
                                 className="text-muted-foreground"
                             >
                                 Leave blank to use your account email. Another
-                                address gets a confirmation link first.
+                                address gets a confirmation link first. Visitors
+                                who reply to a confirmation email reach this
+                                address too.
                                 {pending && ' Save again to resend it.'}
                             </p>
                             <InputError message={errors.email} role="alert" />

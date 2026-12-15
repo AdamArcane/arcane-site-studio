@@ -21,13 +21,13 @@ This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, �
 
 **Technical information:** IP address, browser type, and times of requests, used to keep you signed in, limit abuse, and diagnose problems.
 
-We do not currently ask for payment information.
+**Payments:** if you buy a paid plan, you enter your payment details on pages run by Stripe. We do not receive or store your full card number. We keep your Stripe customer reference, the plan and status of each subscription, and may keep your card type and last four digits.
 
 ## How we use it
 
-We use this information to provide the service, keep accounts signed in and secure, send account emails such as verification and password reset, generate the AI drafts you ask for, prevent abuse, enforce our [Terms of Service](/terms), fix problems, understand costs, and meet legal obligations.
+We use this information to provide the service, keep accounts signed in and secure, send account emails such as verification and password reset, take payment for paid plans, generate the AI drafts you ask for, prevent abuse, enforce our [Terms of Service](/terms), fix problems, understand costs, and meet legal obligations.
 
-We email each new contact form message, with the visitor’s name and address, to the website’s owner, or to another address they choose and confirm. If a website owner turns it on, we email a visitor who uses a contact form to confirm the message arrived. To limit misuse, we keep a record of each of these emails, including a scrambled (hashed) form of the visitor’s address for confirmations.
+We email each new contact form message, with the visitor’s name and address, to the website’s owner, or to another address they choose and confirm. If a website owner turns it on, we email a visitor who uses a contact form to confirm the message arrived. A reply to that email goes to the website owner’s confirmed email address, which the visitor can see. To limit misuse, we keep a record of each of these emails, including a scrambled (hashed) form of the visitor’s address for confirmations.
 
 We do not sell personal information, use it for advertising, or share it for others to advertise to you.
 
@@ -35,6 +35,7 @@ Our administrators can see account and website details, such as names, email add
 
 ## Who else receives it
 
+- **Stripe** processes payments and manages subscriptions. It receives your name, email address, and the payment details you give it, and a description that includes your website’s name. It uses them under its own privacy policy, and its pages may set their own cookies.
 - **OpenAI** processes AI requests when you use an AI feature. We ask it not to store responses for later retrieval. It may keep request data for a limited time under its own terms, for example to monitor abuse.
 - **Cloudflare** delivers and protects our websites, and may store uploaded images.
 - **Hosting, server management, and email providers** run the service and deliver its emails.
@@ -53,7 +54,7 @@ We use cookies to keep you signed in, protect forms from forgery, and remember d
 
 ## How long we keep it
 
-We keep account information and website content while your account is open. Deleting a website removes its pages, versions, contact messages, and uploaded images. Deleting your account removes your account and all of your websites. Records of AI usage amounts are kept, no longer linked to your account and without the text of your requests.
+We keep account information and website content while your account is open. Deleting a website removes its pages, versions, contact messages, and uploaded images. Deleting your account removes your account and all of your websites. Records of AI usage amounts are kept, no longer linked to your account and without the text of your requests. We and Stripe keep payment records as long as tax, accounting, and other laws require.
 
 Copies may remain for a limited time in backups and server logs, and we may keep information longer when the law requires it or to deal with abuse or a dispute. Suspending an account or website does not delete its content.
 

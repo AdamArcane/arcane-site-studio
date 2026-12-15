@@ -59,6 +59,16 @@ class Site extends Model
         if (($this->getAttributes()['contact_notifications_enabled'] ?? true) == false) {
             return null;
         }
+
+        return $this->contactAddress();
+    }
+
+    /**
+     * The owner's confirmed address: the chosen one once confirmed, else the
+     * verified account email. Visitors reply to it, even with notifications off.
+     */
+    public function contactAddress(): ?string
+    {
         if ($this->contact_notification_email !== null && $this->contact_notification_email_verified_at !== null) {
             return $this->contact_notification_email;
         }
