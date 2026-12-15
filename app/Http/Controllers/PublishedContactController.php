@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendContactConfirmation;
 use App\Publishing\LivePublication;
 use App\Publishing\PublishingHost;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class PublishedContactController extends Controller
 {
@@ -44,11 +47,27 @@ class PublishedContactController extends Controller
                 'message' => ['required', 'string', 'max:4000'],
             ]);
 
-            $site->contactSubmissions()->create($input + [
+            $submission = $site->contactSubmissions()->create($input + [
                 'publication_id' => $publication->id,
                 'page_title' => $page['title'],
                 'form_heading' => $form['props']['heading'],
             ]);
+
+            if (($form['props']['confirmation'] ?? false) === true && $site->hasPlusFeatures()) {
+                $job = new SendContactConfirmation(
+                    (int) $submission->getKey(),
+                    $form['props']['confirmationMessage'] ?? null,
+                    $form['props']['confirmationSignOff'] ?? null,
+                );
+                // The message is saved either way, so email trouble never reaches the visitor.
+                DB::afterCommit(function () use ($job): void {
+                    try {
+                        Bus::dispatch($job);
+                    } catch (Throwable $exception) {
+                        report($exception);
+                    }
+                });
+            }
         }, 3);
 
         return response()->json(['message' => 'Message received.'], 201)->header('Cache-Control', 'no-store');

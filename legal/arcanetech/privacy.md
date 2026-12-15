@@ -27,6 +27,8 @@ We do not currently ask for payment information.
 
 We use this information to provide the service, keep accounts signed in and secure, send account emails such as verification and password reset, generate the AI drafts you ask for, prevent abuse, enforce our [Terms of Service](/terms), fix problems, understand costs, and meet legal obligations.
 
+If a website owner turns it on, we email a visitor who uses a contact form to confirm the message arrived. To limit misuse, we keep a record of each confirmation with a scrambled (hashed) form of the address.
+
 We do not sell personal information, use it for advertising, or share it for others to advertise to you.
 
 Our administrators can see account and website details, such as names, email addresses, website addresses, and AI usage. The administration screens do not show drafts, business briefs, or contact messages. We may access stored content when needed to support you, investigate abuse, keep the service secure, or comply with the law.

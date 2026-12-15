@@ -1,6 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import InputError from '@/components/input-error';
-import { PlusComingSoon } from '@/components/plus-coming-soon';
+import { PlusBenefits } from '@/components/plus-benefits';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -54,7 +54,7 @@ export function CustomDomainSection({
                             ? `Your website is live at ${new URL(liveUrl).host}. Use your own domain instead with Plus.`
                             : 'Use your own domain for this website with Plus.'}
                     </p>
-                    <PlusComingSoon />
+                    <PlusBenefits />
                     <Button asChild>
                         <Link href={editBilling()}>See Plus</Link>
                     </Button>

@@ -316,6 +316,20 @@ a.site-button:hover {
     margin: 0;
 }
 
+.site-badge {
+    margin: 0;
+    padding: 0.75rem 1rem 1.25rem;
+    font-family: system-ui, sans-serif;
+    font-size: 0.8125rem;
+    text-align: center;
+}
+
+.site-badge a {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    color: inherit;
+}
+
 .published-header {
     display: flex;
     flex-wrap: wrap;

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\AiAllowance;
 use App\Builder\DraftHistory;
 use App\Jobs\GenerateSiteProposal;
 use App\Models\PageRevision;
@@ -32,6 +33,7 @@ class SiteProposalController extends Controller
             'site' => $site->only('id', 'name', 'website_brief'),
             'generationAvailable' => filled(config('services.openai.key')),
             'requestKey' => (string) Str::uuid(),
+            'allowance' => AiAllowance::for($site, AiAllowance::GENERATION),
             'proposals' => $site->proposals()->latest('id')->paginate(15, ['id', 'status', 'created_at']),
         ]);
     }
@@ -73,6 +75,8 @@ class SiteProposalController extends Controller
                     'version' => $page->draft_version,
                 ]])->all();
 
+            AiAllowance::reserve($current, AiAllowance::GENERATION, $input['request_key'], 'generation');
+
             $proposal = $site->proposals()->create([
                 'idempotency_key' => $input['request_key'],
                 'brief' => "{$current->website_brief}\n\nRequested pages: {$pages}",
@@ -85,6 +89,7 @@ class SiteProposalController extends Controller
                     Bus::dispatch(new GenerateSiteProposal($proposal->id));
                 } catch (Throwable) {
                     $proposal->update(['status' => SiteProposal::FAILED]);
+                    AiAllowance::release((int) $proposal->site_id, AiAllowance::GENERATION, $proposal->idempotency_key);
                 }
             });
 

@@ -87,6 +87,8 @@ class PublishedSiteController extends Controller
             'description' => $page['seo_description'] ?? null,
             'canonical' => PublicAddress::for($site).($slug === $snapshot['homepage'] ? '' : $slug),
             'payload' => [
+                // Read on each visit, so upgrading removes it without republishing.
+                'badge' => $site->hasPlusFeatures() ? null : config('app.url'),
                 'name' => $snapshot['name'],
                 'navigation' => $navigation,
                 'document' => PuckDocument::forEditor($page['document']),

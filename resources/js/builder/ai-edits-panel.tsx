@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { proposalStatus } from '@/builder/proposal-status';
 import type { ProposalStatus } from '@/builder/proposal-status';
+import { AiAllowance } from '@/components/ai-allowance';
+import type { Allowance } from '@/components/ai-allowance';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -20,6 +22,7 @@ type Proposal = {
 type EditList = {
     generationAvailable: boolean;
     requestKey: string;
+    allowance: Allowance;
     proposals: Proposal[];
 };
 
@@ -190,12 +193,18 @@ export function AiEditsPanel({
                                 role="alert"
                                 message={error}
                             />
+                            <AiAllowance
+                                allowance={edits.allowance}
+                                unit="AI page edit"
+                                onNavigate={onNavigate}
+                            />
                             <Button
                                 type="submit"
                                 size="sm"
                                 disabled={
                                     form.processing ||
                                     isSaving ||
+                                    edits.allowance?.remaining === 0 ||
                                     !form.data.instruction.trim()
                                 }
                             >

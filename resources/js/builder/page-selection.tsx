@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { PageChoices } from '@/builder/page-choices';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -35,10 +36,12 @@ export function PageSelection({
     siteId,
     requestKey,
     submissionBlock,
+    note,
 }: {
     siteId: number;
     requestKey: string;
     submissionBlock: string | null;
+    note?: ReactNode;
 }) {
     const storageKey = `generation-pages:${siteId}`;
     const [pages, setPages] = useState(() => rememberedPages(storageKey));
@@ -85,6 +88,7 @@ export function PageSelection({
                     <InputError
                         message={errors.website_brief ?? errors.generation}
                     />
+                    {note}
                     <div className="flex flex-wrap items-center gap-3">
                         <Button
                             type="submit"

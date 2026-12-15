@@ -46,10 +46,24 @@ class Site extends Model
         return $this->suspended_at !== null || $this->user->suspended_at !== null;
     }
 
-    /** Granted by the operator, or paid for with a Plus subscription. */
-    public function customDomainsAllowed(): bool
+    /** Granted by the operator, or paid for with a subscription. */
+    public function hasPlus(): bool
     {
         return $this->custom_domains_enabled || Billing::subscription($this) !== null;
+    }
+
+    public function customDomainsAllowed(): bool
+    {
+        return $this->hasPlus();
+    }
+
+    /**
+     * Whether this website gets what Plus sells. An installation that does not
+     * sell Plus holds nothing back.
+     */
+    public function hasPlusFeatures(): bool
+    {
+        return ! Billing::selling() || $this->hasPlus();
     }
 
     /** @return BelongsTo<User, $this> */

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Billing\AiAllowance;
 use App\Models\AiUsageRecord;
 use App\Models\Site;
 use App\Models\SiteProposal;
@@ -82,6 +83,7 @@ class GenerateSiteProposal implements ShouldQueue
                     'pages' => $pages,
                     'status' => $needsReview ? SiteProposal::READY : SiteProposal::APPLIED,
                 ]);
+                AiAllowance::settle((int) $current->site_id, AiAllowance::GENERATION, $current->idempotency_key);
             }, 3);
         } catch (Throwable $exception) {
             $this->markFailed();
@@ -99,8 +101,12 @@ class GenerateSiteProposal implements ShouldQueue
 
     private function markFailed(): void
     {
-        SiteProposal::query()->whereKey($this->proposalId)
+        $failed = SiteProposal::query()->whereKey($this->proposalId)
             ->whereIn('status', [SiteProposal::QUEUED, SiteProposal::GENERATING])
             ->update(['status' => SiteProposal::FAILED]);
+        $proposal = $failed ? SiteProposal::query()->find($this->proposalId) : null;
+        if ($proposal !== null) {
+            AiAllowance::release((int) $proposal->site_id, AiAllowance::GENERATION, $proposal->idempotency_key);
+        }
     }
 }

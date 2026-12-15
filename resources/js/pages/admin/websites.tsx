@@ -159,11 +159,11 @@ export default function AdminWebsites({
                                             }}
                                             as="button"
                                             preserveScroll
-                                            aria-label={`${site.custom_domains ? 'Disable' : 'Enable'} custom domain for ${site.name}`}
+                                            aria-label={`${site.custom_domains ? 'Remove the Plus grant from' : 'Grant Plus to'} ${site.name}`}
                                         >
                                             {site.custom_domains
-                                                ? 'Disable domain'
-                                                : 'Enable domain'}
+                                                ? 'Remove Plus'
+                                                : 'Grant Plus'}
                                         </Link>
                                     </Button>
                                 )}

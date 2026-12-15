@@ -25,6 +25,7 @@ export type SiteImage = {
 export type RenderDesign = {
     theme: SiteTheme;
     contact?: ContactTarget;
+    confirmationsNeedPlus?: boolean;
     pageLinks?: Record<string, string>;
     chrome?: ChromeDesign | null;
     images: SiteImage[];
