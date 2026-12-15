@@ -51,7 +51,7 @@ class GenerateSiteProposal implements ShouldQueue
                     'request_key' => $proposal->idempotency_key,
                 ]],
             );
-            $pages = ProposalPages::fromProvider($output);
+            $pages = ProposalPages::fromProvider($output, $proposal->site);
             DB::transaction(function () use ($proposal, $pages): void {
                 $site = Site::query()->lockForUpdate()->findOrFail($proposal->site_id);
                 $current = $site->proposals()->whereKey($proposal->id)->lockForUpdate()->firstOrFail();

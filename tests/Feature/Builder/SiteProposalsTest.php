@@ -4,6 +4,7 @@ use App\Jobs\GenerateSiteProposal;
 use App\Models\Site;
 use App\Models\SiteProposal;
 use App\Models\User;
+use App\SiteDesign\SampleImages;
 use App\SiteGeneration\OpenAiSiteGenerator;
 use App\SiteGeneration\ProposalPages;
 use App\SiteGeneration\SiteGenerator;
@@ -11,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -330,4 +332,56 @@ it('turns generated service and FAQ items into editable validated blocks', funct
             'question' => 'What should I ask?', 'answer' => 'Ask about the scope of the work.',
         ])
         ->and($pages[1]['document']['content'][2]['type'])->toBe('ContactForm');
+});
+
+it('turns generated layouts, hero buttons, and image choices into validated blocks', function () {
+    Storage::fake('site-media');
+    $site = User::factory()->create()->sites()->create(['name' => 'Studio North']);
+    $output = ['pages' => [
+        ['title' => 'Home', 'slug' => 'home', 'sections' => [
+            ['type' => 'Hero', 'heading' => 'Studio North', 'body' => 'Ceramics.', 'eyebrow' => 'Ceramics workshops', 'layout' => 'split', 'image' => 'waves',
+                'linkLabel' => 'See workshops', 'linkUrl' => '/workshops', 'secondaryLabel' => 'Elsewhere', 'secondaryUrl' => '/nowhere'],
+            ['type' => 'Services', 'heading' => 'What we offer', 'layout' => 'icons', 'items' => [['title' => 'Classes', 'body' => 'Group classes.']]],
+            ['type' => 'Text', 'heading' => 'Hello', 'body' => 'Welcome.', 'layout' => 'columns'],
+            ['type' => 'ImageText', 'heading' => 'The studio', 'body' => 'Our space.', 'image' => 'dunes'],
+        ]],
+        ['title' => 'Workshops', 'slug' => 'workshops', 'sections' => [
+            ['type' => 'Hero', 'heading' => 'Workshops', 'body' => null, 'layout' => 'split', 'image' => 'not-a-style'],
+            ['type' => 'Text', 'heading' => 'Learn', 'body' => 'Classes.', 'layout' => 'cards'],
+        ]],
+    ]];
+
+    $pages = ProposalPages::fromProvider($output, $site);
+    [$hero, $services, $text, $imageText] = $pages[0]['document']['content'];
+
+    expect($hero['props'])->toMatchArray(['layout' => 'split', 'eyebrow' => 'Ceramics workshops', 'linkUrl' => '/workshops'])
+        ->and($hero['props'])->not->toHaveKeys(['secondaryLabel', 'secondaryUrl'])
+        ->and($site->images()->whereKey($hero['props']['assetId'])->exists())->toBeTrue()
+        ->and($imageText['props']['assetId'])->not->toBe($hero['props']['assetId'])
+        ->and($services['props']['layout'])->toBe('icons')
+        ->and($text['props']['layout'])->toBe('columns');
+
+    // Unknown styles leave the slot empty, a split Hero without a picture is centred, and a layout from another block is dropped.
+    [$inner, $innerText] = $pages[1]['document']['content'];
+    expect($inner['props']['layout'])->toBe('centered')
+        ->and($inner['props'])->not->toHaveKey('assetId')
+        ->and($innerText['props'])->not->toHaveKey('layout');
+});
+
+it('leaves image slots empty when there is no website to hold the art', function () {
+    $output = ['pages' => [
+        ['title' => 'Home', 'slug' => 'home', 'sections' => [['type' => 'Hero', 'heading' => 'Hi', 'body' => null, 'layout' => 'image', 'image' => 'waves']]],
+        ['title' => 'About', 'slug' => 'about', 'sections' => [['type' => 'Text', 'heading' => 'About', 'body' => 'Us.']]],
+    ]];
+
+    expect(ProposalPages::fromProvider($output)[0]['document']['content'][0]['props'])->not->toHaveKey('assetId');
+});
+
+it('offers the generator the layouts, hero buttons, and image styles the editor supports', function () {
+    $schema = (fn () => $this->schema())->call(app(OpenAiSiteGenerator::class));
+    $section = $schema['properties']['pages']['items']['properties']['sections']['items']['properties'];
+
+    expect($section['type']['enum'])->toContain('ImageText')
+        ->and($section['image']['enum'])->toBe([...array_keys(SampleImages::STYLES), null])
+        ->and(array_diff(array_merge(...array_values(ProposalPages::LAYOUTS)), $section['layout']['enum']))->toBe([]);
 });
