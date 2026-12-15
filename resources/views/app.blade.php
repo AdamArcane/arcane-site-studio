@@ -3,6 +3,10 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="icon" href="/studio-icons/favicon.ico" sizes="16x16 32x32 48x48">
+        <link rel="icon" href="/studio-icons/favicon.svg" type="image/svg+xml" sizes="any">
+        <link rel="apple-touch-icon" href="/studio-icons/apple-touch-icon.png" sizes="180x180">
+        <link rel="manifest" href="/studio-icons/app.webmanifest" type="application/manifest+json">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>

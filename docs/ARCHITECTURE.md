@@ -107,6 +107,8 @@ Use the same Laravel application, Puck document format, and publication snapshot
 
 Apply the hosted service’s plans, quotas, and managed provisioning at the boundary of the operations they govern. Keep those policies out of stored site documents and the shared editor and renderer. When adding a hosted integration, document how the affected workflow behaves on a self-hosted installation and which services the operator configures.
 
+The Studio shell links its favicon, home-screen icons, and web app manifest from `public/studio-icons`. The manifest launches the dashboard on the current origin, so the same assets work on self-hosted installations. Published sites use their own layout without Studio manifest metadata.
+
 ## Planned commercial features
 
 - Resolve website entitlements in Laravel after owner authorization for paid site operations. Plus is subscribed per website, while the Free AI allowance belongs to the account. Keep subscription and usage state outside Puck documents and publication snapshots. Reserve AI usage transactionally against the existing request identifier, count it for a validated proposal, and release it on failure.
