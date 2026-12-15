@@ -6,7 +6,6 @@ import {
     Eye,
     FileText,
     Rocket,
-    Sparkles,
     Trash2,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -20,6 +19,7 @@ import type {
 } from '@/builder/publish-page-dialog';
 import type { Paginated, SavedPage, SiteSummary } from '@/builder/types';
 import { AddPageDialog } from '@/components/add-page-dialog';
+import type { PageGenerationOptions } from '@/components/add-page-dialog';
 import { confirmVisit } from '@/components/confirm-visit';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -34,12 +34,12 @@ import { WorkspacePage } from '@/components/workspace-page';
 import { dashboard } from '@/routes';
 import { show } from '@/routes/sites';
 import * as pages from '@/routes/pages';
-import { index as proposalsIndex } from '@/routes/proposals';
 import './show.css';
 
 type Props = {
     site: SiteSummary;
     archived: boolean;
+    generation: PageGenerationOptions;
     pages: Paginated<
         SavedPage & {
             seo_title: string | null;
@@ -87,6 +87,7 @@ function IconAction({
 export default function Site({
     site,
     archived,
+    generation,
     pages: pageList,
     publication,
 }: Props) {
@@ -136,15 +137,11 @@ export default function Site({
                     </h1>
                 </div>
                 {!archived && (
-                    <div className="flex flex-wrap gap-2">
-                        <AddPageDialog key={site.id} siteId={site.id} />
-                        <Button asChild variant="outline">
-                            <Link href={proposalsIndex(site.id)}>
-                                <Sparkles aria-hidden="true" />
-                                Generate pages with AI
-                            </Link>
-                        </Button>
-                    </div>
+                    <AddPageDialog
+                        key={site.id}
+                        siteId={site.id}
+                        generation={generation}
+                    />
                 )}
             </header>
             <nav

@@ -58,7 +58,7 @@ class AiAllowance
         $plan = $site->hasPlus() ? 'plus' : 'free';
         // A locking read sees requests committed since this transaction began.
         if (self::counted($site, $plan, $kind)->lockForUpdate()->count() >= (int) config("billing.ai.{$plan}.{$kind}")) {
-            $what = $kind === self::GENERATION ? 'website generations' : 'AI page edits';
+            $what = $kind === self::GENERATION ? 'AI page generations' : 'AI page edits';
 
             throw ValidationException::withMessages([$field => $plan === 'plus'
                 ? "This website has used its {$what} for this month."

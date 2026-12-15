@@ -32,6 +32,7 @@ class SiteThemeController extends Controller
             'headingFont' => ['required', Rule::in(SiteDesign::FONTS)],
             'bodyFont' => ['required', Rule::in(SiteDesign::FONTS)],
             'radius' => ['sometimes', Rule::in(SiteDesign::RADII)],
+            'rhythm' => ['sometimes', Rule::in(SiteDesign::RHYTHMS)],
         ]);
 
         $site->theme = $theme;

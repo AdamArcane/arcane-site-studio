@@ -5,13 +5,15 @@ use App\Http\Controllers\ContactNotificationController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageEditController;
+use App\Http\Controllers\PageGenerationController;
+use App\Http\Controllers\SampleImageController;
 use App\Http\Controllers\SiteChromeController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SiteDomainController;
 use App\Http\Controllers\SiteImageController;
-use App\Http\Controllers\SiteProposalController;
 use App\Http\Controllers\SitePublicationController;
 use App\Http\Controllers\SiteThemeController;
+use App\Http\Controllers\StockImageController;
 use Illuminate\Support\Facades\Route;
 
 Route::withoutMiddleware('web')->group(__DIR__.'/published.php');
@@ -50,6 +52,10 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     Route::get('sites/{site}/theme', [SiteThemeController::class, 'edit'])->name('site-theme.edit');
     Route::put('sites/{site}/theme', [SiteThemeController::class, 'update'])->name('site-theme.update');
+    Route::get('sites/{site}/sample-images/{style}', [SampleImageController::class, 'show'])->name('sample-images.show');
+    Route::post('sites/{site}/sample-images', [SampleImageController::class, 'store'])->middleware('throttle:30,1')->name('sample-images.store');
+    Route::get('sites/{site}/stock-images', [StockImageController::class, 'index'])->middleware('throttle:60,1')->name('stock-images.index');
+    Route::post('sites/{site}/stock-images', [StockImageController::class, 'store'])->middleware('throttle:30,1')->name('stock-images.store');
     Route::get('sites/{site}/media', [SiteImageController::class, 'index'])->name('site-media.index');
     Route::post('sites/{site}/media', [SiteImageController::class, 'store'])->name('site-media.store');
     Route::get('sites/{site}/media/{image}', [SiteImageController::class, 'show'])->name('site-media.show');
@@ -77,14 +83,8 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
         Route::post('revisions/{revision}/restore', [PageEditController::class, 'restore'])->name('restore');
     });
 
-    Route::prefix('sites/{site}/proposals')->name('proposals.')->group(function () {
-        Route::get('/', [SiteProposalController::class, 'index'])->name('index');
-        Route::post('/', [SiteProposalController::class, 'store'])->middleware('throttle:10,10')->name('store');
-        Route::get('{proposal}', [SiteProposalController::class, 'show'])->name('show');
-        Route::get('{proposal}/pages/{index}', [SiteProposalController::class, 'edit'])->where('index', '[0-4]')->name('edit');
-        Route::put('{proposal}/pages/{index}', [SiteProposalController::class, 'saveDraft'])->where('index', '[0-4]')->name('draft');
-        Route::post('{proposal}/apply', [SiteProposalController::class, 'apply'])->name('apply');
-    });
+    Route::post('sites/{site}/page-generations', [PageGenerationController::class, 'store'])->middleware('throttle:10,10')->name('page-generations.store');
+    Route::get('sites/{site}/page-generations/{pageGeneration}', [PageGenerationController::class, 'show'])->name('page-generations.show');
 });
 
 require __DIR__.'/settings.php';

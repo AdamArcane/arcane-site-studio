@@ -1,6 +1,6 @@
 # Arcane Sites
 
-Arcane Sites is Arcane Tech’s website builder for small businesses. Create and manage websites, generate pages from a business brief, review proposals in Puck, request AI edits to saved pages, preview private drafts, publish approved versions, and receive contact messages. The app uses Laravel, React/Inertia, and Puck.
+Arcane Sites is Arcane Tech’s website builder for small businesses. Create and manage websites, add pages from a template, with AI, or from scratch, request AI edits to saved pages, preview private drafts, publish approved versions, and receive contact messages. The app uses Laravel, React/Inertia, and Puck.
 
 The long-term plan is to release Arcane Sites as open-source software that people can self-host and to offer a paid hosted service operated by Arcane Tech. See the [product direction](docs/PRODUCT.md#product-direction).
 
@@ -39,19 +39,19 @@ Open **Settings → Security → Passkeys**, confirm your identity, and choose *
 
 Serve the dashboard over HTTPS and set `APP_URL` to its canonical URL. List any other trusted dashboard URLs in `PASSKEYS_ADDITIONAL_URLS` as comma-separated values, including any non-default ports. This supports access through both DDEV and a Tailscale Serve proxy that preserves the browser’s Host header. For local development, `http://localhost:8000` also works. Enroll a passkey on each hostname you use. Include the passkeys table and the configured user-handle secret in recovery material. The secret defaults to `APP_KEY` unless `PASSKEYS_USER_HANDLE_SECRET` is set.
 
-## Generate a website proposal
+## Generate a page with AI
 
 Set `OPENAI_API_KEY` in `.env`. DDEV starts the queue worker with the project. For other local setups, keep `QUEUE_CONNECTION=database` and start the worker in a second terminal.
 
 ```sh
-php artisan queue:work --timeout=75
+php artisan queue:work --timeout=240
 ```
 
-Answer the questions in the **Site type**, **About**, **Goals**, and **Style** tabs under **Website settings**. Saving generates the brief once the site type and description are filled in. Open **Generate pages with AI**, check the brief, and select the pages to generate. New pages appear under **Pages** as drafts. Use **Review in Puck** and **Apply reviewed changes** to update an existing draft with generated content. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
+Answer the questions in the **Site type**, **About**, **Goals**, and **Style** tabs under **Website settings**. Saving generates the brief once the site type and description are filled in. In **Pages**, select **Add page** and choose **Generate with AI**. Enter a title, a URL path, and optional notes about what the page should cover. The page is written from the saved brief and opens in the editor as a private draft when it is ready. Choose **Start from scratch** for an empty page; page templates are coming. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
 
 ## Request an AI edit
 
-Open a page in the editor and select **AI edits** to open the request panel in the inspector area. Enter a request such as “Shorten the headline and make the call to action clearer.” The request uses the saved draft. When it’s ready, select the request in the panel and open **Review in Puck**. Save any adjustments with **Save proposal**, then return to the review screen and select **Apply to saved draft**. **Revision history** lets you preview and restore the prior draft. This uses the same OpenAI configuration and queue worker as website proposals.
+Open a page in the editor and select **AI edits** to open the request panel in the inspector area. Enter a request such as “Shorten the headline and make the call to action clearer.” The request uses the saved draft. When it’s ready, select the request in the panel and open **Review in Puck**. Save any adjustments with **Save proposal**, then return to the review screen and select **Apply to saved draft**. **Revision history** lets you preview and restore the prior draft. This uses the same OpenAI configuration and queue worker as page generation.
 
 ## Customize the theme and add an image
 

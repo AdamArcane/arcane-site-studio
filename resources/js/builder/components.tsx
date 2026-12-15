@@ -1,5 +1,6 @@
+import { useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { RichTextMenu } from '@puckeditor/core';
+import { RichTextMenu, usePuck } from '@puckeditor/core';
 import type { Config, CustomField, Data, Fields } from '@puckeditor/core';
 import { ChosenIcon, IconPicker } from '@/components/icon-picker';
 import type { LucideIconSelection } from '@/components/icon-picker';
@@ -13,7 +14,7 @@ import {
     pictureFields,
     SitePicture,
 } from './block-fields';
-import { PresentedBlock } from './block-presentation';
+import { PresentedBlock, RhythmContext } from './block-presentation';
 import type { BlockPresentation, StyledBlocks } from './block-presentation';
 import type { Copy, Picture } from './block-fields';
 import { extraBlocks } from './extra-blocks';
@@ -22,8 +23,8 @@ import { ContactForm } from './contact-form';
 import { appearanceVariables } from './appearance';
 import type { Appearance } from './appearance';
 import { SiteFooter, SiteHeader } from './site-chrome';
-import { themeStyle } from './theme';
-import type { RenderDesign } from './theme';
+import { themeStyle, tintedBlockIds } from './theme';
+import type { RenderDesign, SiteTheme } from './theme';
 import type { TextCopy } from './text-body';
 import './site.css';
 import './block-appearance.css';
@@ -31,7 +32,7 @@ import './block-appearance.css';
 type Sections = StyledBlocks<
     ExtraBlocks & {
         Hero: Copy & HeroOptions & Partial<Picture>;
-        Text: TextCopy;
+        Text: TextCopy & { layout?: TextLayout };
         ContactForm: Copy & {
             confirmation?: boolean;
             confirmationMessage?: string | null;
@@ -48,6 +49,7 @@ type Sections = StyledBlocks<
 >;
 
 export type HeroLayout = 'split' | 'centered' | 'image';
+export type TextLayout = 'default' | 'centered' | 'columns';
 
 type HeroOptions = {
     layout?: HeroLayout;
@@ -157,32 +159,57 @@ function HeroPicture({
     );
 }
 
-export function builderConfig(design?: RenderDesign): Config<Sections> {
+/**
+ * Pass the page's document wherever it is only rendered, so alternating
+ * section backgrounds can be worked out. The editor reads it from Puck instead.
+ */
+export function builderConfig(
+    design?: RenderDesign,
+    document?: BuilderDocument,
+): Config<Sections> {
+    const tinted =
+        design && document
+            ? tintedBlockIds(document.content as never, design.theme)
+            : new Set<string>();
     const config: Config<Sections> = {
         root: {
             fields: {},
-            render: ({ children, puck }) => (
-                <div
-                    className="site-theme"
-                    style={design && themeStyle(design.theme)}
-                >
-                    {design?.chrome && (
-                        <SiteHeader
-                            chrome={design.chrome}
-                            design={design}
-                            editing={puck.isEditing}
-                        />
-                    )}
-                    {children}
-                    {design?.chrome && (
-                        <SiteFooter
-                            chrome={design.chrome}
-                            design={design}
-                            editing={puck.isEditing}
-                        />
-                    )}
-                </div>
-            ),
+            render: ({ children, puck }) => {
+                const page = (
+                    <div
+                        className="site-theme"
+                        style={design && themeStyle(design.theme)}
+                    >
+                        {design?.chrome && (
+                            <SiteHeader
+                                chrome={design.chrome}
+                                design={design}
+                                editing={puck.isEditing}
+                            />
+                        )}
+                        {children}
+                        {design?.chrome && (
+                            <SiteFooter
+                                chrome={design.chrome}
+                                design={design}
+                                editing={puck.isEditing}
+                            />
+                        )}
+                    </div>
+                );
+
+                if (!design) {
+                    return page;
+                }
+
+                return puck.isEditing ? (
+                    <EditorRhythm theme={design.theme}>{page}</EditorRhythm>
+                ) : (
+                    <RhythmContext.Provider value={tinted}>
+                        {page}
+                    </RhythmContext.Provider>
+                );
+            },
         },
         categories: {
             sections: {
@@ -402,6 +429,15 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
             Text: {
                 label: 'Rich text',
                 fields: {
+                    layout: {
+                        type: 'radio',
+                        label: 'Layout',
+                        options: [
+                            { label: 'Left aligned', value: 'default' },
+                            { label: 'Centered', value: 'centered' },
+                            { label: 'Two columns', value: 'columns' },
+                        ],
+                    },
                     heading: copyFields.heading,
                     body: { type: 'textarea', visible: false },
                     bodyHtml: {
@@ -421,12 +457,18 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                     },
                 },
                 defaultProps: {
+                    layout: 'default',
                     heading: 'About us',
                     body: null,
                     bodyHtml: null,
                 },
-                render: ({ id, heading, body, bodyHtml, puck }) => (
-                    <section className="site-section">
+                render: ({ id, layout, heading, body, bodyHtml, puck }) => (
+                    <section
+                        className="site-section"
+                        data-text-layout={
+                            layout && layout !== 'default' ? layout : undefined
+                        }
+                    >
                         <div className="site-section-inner">
                             <h2>
                                 <CanvasText
@@ -691,6 +733,7 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
 }
 
 type SharedRenderProps = {
+    id: string;
     presentation?: BlockPresentation;
     contentStyle?: Appearance | null;
     puck: { isEditing: boolean };
@@ -706,14 +749,57 @@ function withPresentation<T extends { render: (props: never) => ReactNode }>(
     return {
         ...component,
         render: (props: SharedRenderProps) => (
-            <PresentedBlock
-                value={props.presentation}
-                type={type}
-                contentStyle={props.contentStyle}
-                editing={props.puck.isEditing}
-            >
+            <RhythmBlock type={type} props={props}>
                 {render(props)}
-            </PresentedBlock>
+            </RhythmBlock>
         ),
     };
+}
+
+function RhythmBlock({
+    type,
+    props,
+    children,
+}: {
+    type: keyof Sections;
+    props: SharedRenderProps;
+    children: ReactNode;
+}) {
+    const tinted = useContext(RhythmContext).has(props.id);
+
+    return (
+        <PresentedBlock
+            value={
+                tinted
+                    ? { ...props.presentation, tone: 'tint' }
+                    : props.presentation
+            }
+            type={type}
+            contentStyle={props.contentStyle}
+            editing={props.puck.isEditing}
+        >
+            {children}
+        </PresentedBlock>
+    );
+}
+
+/** In the editor the page changes as the owner edits, so read it from Puck. */
+function EditorRhythm({
+    theme,
+    children,
+}: {
+    theme: SiteTheme;
+    children: ReactNode;
+}) {
+    const { appState } = usePuck();
+    const tinted = useMemo(
+        () => tintedBlockIds(appState.data.content as never, theme),
+        [appState.data.content, theme],
+    );
+
+    return (
+        <RhythmContext.Provider value={tinted}>
+            {children}
+        </RhythmContext.Provider>
+    );
 }

@@ -33,7 +33,10 @@ export default function Preview({
                 }}
             >
                 {document.content.length || design.chrome ? (
-                    <Render config={builderConfig(design)} data={document} />
+                    <Render
+                        config={builderConfig(design, document)}
+                        data={document}
+                    />
                 ) : (
                     <p className="p-8">This page has no sections yet.</p>
                 )}

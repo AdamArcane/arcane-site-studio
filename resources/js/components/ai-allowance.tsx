@@ -15,7 +15,7 @@ export function AiAllowance({
     onNavigate,
 }: {
     allowance: Allowance;
-    unit: 'website generation' | 'AI page edit';
+    unit: 'AI page generation' | 'AI page edit';
     onNavigate?: () => boolean;
 }) {
     if (!allowance) {

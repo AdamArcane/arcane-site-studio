@@ -33,7 +33,10 @@ if (root && payload) {
                 />
             )}
             <main>
-                <Render config={builderConfig(blocks)} data={page.document} />
+                <Render
+                    config={builderConfig(blocks, page.document)}
+                    data={page.document}
+                />
             </main>
             {chrome && (
                 <SiteFooter

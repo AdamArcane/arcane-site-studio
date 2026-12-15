@@ -7,8 +7,8 @@ use App\Publishing\Domains\CloudflareDomainProvider;
 use App\Publishing\Domains\DomainProvider;
 use App\Publishing\Domains\ManualDomainProvider;
 use App\Publishing\PublishingHost;
-use App\SiteGeneration\OpenAiSiteGenerator;
-use App\SiteGeneration\SiteGenerator;
+use App\SiteGeneration\OpenAiPageGenerator;
+use App\SiteGeneration\PageGenerator;
 use Aws\CommandInterface;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(SiteGenerator::class, OpenAiSiteGenerator::class);
+        $this->app->bind(PageGenerator::class, OpenAiPageGenerator::class);
         $this->app->bind(DomainProvider::class, fn (): DomainProvider => config('publishing.custom_domain_provider') === 'cloudflare'
             ? new CloudflareDomainProvider((string) config('publishing.cloudflare.token'), (string) config('publishing.cloudflare.zone'))
             : new ManualDomainProvider);

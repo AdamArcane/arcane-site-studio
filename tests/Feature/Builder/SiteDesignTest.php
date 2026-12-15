@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\PageEditProposal;
-use App\Models\SiteProposal;
 use App\Models\User;
 use App\SiteDesign\SiteDesign;
 use App\SiteDesign\SiteImageStorage;
@@ -161,7 +160,7 @@ it('rejects unsupported files and prevents accounts or sibling sites from reachi
     $this->get(route('site-media.show', [$this->site, $image]))->assertRedirect(route('login'));
 });
 
-it('checks image ownership for normal saves and both proposal editors', function () {
+it('checks image ownership for normal saves and the AI edit editor', function () {
     uploadSitePhoto();
     $foreignImage = $this->site->images()->sole();
     $otherSite = $this->owner->sites()->create(['name' => 'Other website']);
@@ -175,18 +174,10 @@ it('checks image ownership for normal saves and both proposal editors', function
         'source_document' => $starting,
         'document' => $starting,
     ]);
-    $siteProposal = $otherSite->proposals()->create([
-        'idempotency_key' => (string) Str::uuid(),
-        'brief' => 'A website for a ceramics studio.',
-        'status' => SiteProposal::READY,
-        'source_pages' => [],
-        'pages' => [['title' => 'Home', 'slug' => 'home', 'document' => $starting]],
-    ]);
 
     foreach ([
         route('pages.draft', [$otherSite, $page]),
         route('page-edits.draft', [$otherSite, $page, $pageProposal]),
-        route('proposals.draft', [$otherSite, $siteProposal, 0]),
     ] as $route) {
         $this->putJson($route, ['version' => 1, 'document' => imageTextDocument($foreignImage->id)])
             ->assertUnprocessable()->assertJsonValidationErrors('document');
@@ -226,4 +217,15 @@ it('accepts the bundled fonts and corner styles and loads only the fonts a theme
         ->and(SiteDesign::fontAliases(['headingFont' => 'serif', 'bodyFont' => 'sans']))->toBe([])
         ->and(SiteDesign::fontAliases(['headingFont' => 'inter', 'bodyFont' => 'inter']))->toBe(['inter'])
         ->and(SiteDesign::fontAliases(['headingFont' => 'nope', 'bodyFont' => 'sans']))->toBe([]);
+});
+
+it('saves the section background rhythm and rejects unknown values', function () {
+    $theme = [...$this->theme, 'rhythm' => 'alternate'];
+
+    $this->put(route('site-theme.update', $this->site), $theme)
+        ->assertRedirect(route('site-theme.edit', $this->site));
+    expect($this->site->refresh()->theme)->toEqual($theme);
+
+    $this->putJson(route('site-theme.update', $this->site), [...$theme, 'rhythm' => 'zebra'])
+        ->assertUnprocessable()->assertJsonValidationErrors('rhythm');
 });

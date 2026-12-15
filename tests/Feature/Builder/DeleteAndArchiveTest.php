@@ -1,11 +1,11 @@
 <?php
 
-use App\Jobs\GenerateSiteProposal;
-use App\Models\SiteProposal;
+use App\Jobs\GeneratePage;
+use App\Models\PageGeneration;
 use App\Models\User;
 use App\Publishing\SiteSnapshot;
 use App\SiteDesign\SiteImageStorage;
-use App\SiteGeneration\SiteGenerator;
+use App\SiteGeneration\PageGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -89,17 +89,20 @@ it('does not let a new or generated page take an archived URL', function () {
 
     $this->post(route('pages.store', $this->site), ['title' => 'Again', 'slug' => 'about'])->assertSessionHasErrors('slug');
 
-    $section = ['type' => 'Text', 'heading' => 'Hi', 'body' => 'Body', 'linkLabel' => null, 'linkUrl' => null, 'items' => []];
-    $this->mock(SiteGenerator::class)->shouldReceive('generate')->once()->andReturn(['pages' => [
-        ['title' => 'Home', 'slug' => 'home', 'sections' => [$section]],
-        ['title' => 'About', 'slug' => 'about', 'sections' => [$section]],
-    ]]);
-    $proposal = $this->site->proposals()->create([
-        'idempotency_key' => fake()->uuid(), 'brief' => 'Brief', 'status' => SiteProposal::QUEUED, 'source_pages' => [],
-    ]);
-    app()->call([new GenerateSiteProposal($proposal->id), 'handle']);
+    $this->site->update(['website_brief' => 'A studio.']);
+    $this->post(route('page-generations.store', $this->site), [
+        'title' => 'About', 'slug' => 'about', 'request_key' => fake()->uuid(),
+    ])->assertSessionHasErrors('slug');
 
-    expect($proposal->refresh()->status)->toBe(SiteProposal::READY)
+    // The path can also be taken by an archive while a request waits in the queue.
+    $section = ['type' => 'Text', 'heading' => 'Hi', 'body' => 'Body', 'linkLabel' => null, 'linkUrl' => null, 'items' => []];
+    $this->mock(PageGenerator::class)->shouldReceive('generate')->once()->andReturn(['sections' => [$section]]);
+    $generation = $this->site->pageGenerations()->create([
+        'idempotency_key' => fake()->uuid(), 'title' => 'About', 'slug' => 'about', 'status' => PageGeneration::QUEUED,
+    ]);
+    app()->call([new GeneratePage($generation->id), 'handle']);
+
+    expect($generation->refresh()->status)->toBe(PageGeneration::FAILED)
         ->and($this->site->pages()->pluck('slug')->all())->toBe(['home']);
 });
 

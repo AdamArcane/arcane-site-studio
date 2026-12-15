@@ -1,7 +1,17 @@
-import { Form } from '@inertiajs/react';
-import { LoaderCircle, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Form, Link } from '@inertiajs/react';
+import {
+    FilePlus2,
+    LayoutTemplate,
+    LoaderCircle,
+    Plus,
+    Sparkles,
+} from 'lucide-react';
+import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
+import { AiAllowance } from '@/components/ai-allowance';
+import type { Allowance } from '@/components/ai-allowance';
 import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -16,6 +26,44 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { store } from '@/routes/pages';
+import { store as generate } from '@/routes/page-generations';
+import { settings } from '@/routes/sites';
+
+export type PageGenerationOptions = {
+    available: boolean;
+    hasBrief: boolean;
+    suspended: boolean;
+    allowance: Allowance;
+    requestKey: string;
+};
+
+type Start = 'template' | 'ai' | 'blank';
+
+const starts: {
+    value: Start;
+    label: string;
+    description: string;
+    icon: typeof Plus;
+}[] = [
+    {
+        value: 'template',
+        label: 'Use a template',
+        description: 'Start from a ready-made page layout.',
+        icon: LayoutTemplate,
+    },
+    {
+        value: 'ai',
+        label: 'Generate with AI',
+        description: 'Write a first draft from your website details.',
+        icon: Sparkles,
+    },
+    {
+        value: 'blank',
+        label: 'Start from scratch',
+        description: 'Open an empty page in the editor.',
+        icon: FilePlus2,
+    },
+];
 
 function suggestedPath(title: string) {
     return title
@@ -28,16 +76,65 @@ function suggestedPath(title: string) {
         .replace(/-$/, '');
 }
 
-export function AddPageDialog({ siteId }: { siteId: number }) {
+function generationBlock(
+    options: PageGenerationOptions,
+    settingsUrl: string,
+): ReactNode {
+    if (options.suspended) {
+        return 'This website is suspended, so AI generation is unavailable.';
+    }
+
+    if (!options.available) {
+        return 'AI generation is unavailable until an OpenAI API key is configured.';
+    }
+
+    if (!options.hasBrief) {
+        return (
+            <>
+                Save your website details in{' '}
+                <Link href={settingsUrl} className="font-medium underline">
+                    Website settings
+                </Link>{' '}
+                so the AI knows what to write about.
+            </>
+        );
+    }
+
+    if (options.allowance?.remaining === 0) {
+        return 'No AI page generations are left.';
+    }
+
+    return null;
+}
+
+export function AddPageDialog({
+    siteId,
+    generation,
+}: {
+    siteId: number;
+    generation: PageGenerationOptions;
+}) {
+    const [start, setStart] = useState<Start>('blank');
     const [title, setTitle] = useState('');
     const [customPath, setCustomPath] = useState<string | null>(null);
+    const id = useId();
     const path =
         customPath ?? (suggestedPath(title) || (title.trim() ? 'page' : ''));
+    const block =
+        start === 'ai'
+            ? generationBlock(
+                  generation,
+                  `${settings.url(siteId)}#website-brief`,
+              )
+            : null;
+    const ai = start === 'ai';
+    const template = start === 'template';
 
     return (
         <Dialog
             onOpenChange={(open) => {
                 if (open) {
+                    setStart('blank');
                     setTitle('');
                     setCustomPath(null);
                 }
@@ -48,84 +145,214 @@ export function AddPageDialog({ siteId }: { siteId: number }) {
                     <Plus aria-hidden="true" /> Add page
                 </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
                 <DialogHeader>
                     <DialogTitle>Add page</DialogTitle>
                     <DialogDescription>
-                        Start with a blank draft and open it in the page editor.
+                        Every new page is a private draft that opens in the page
+                        editor.
                     </DialogDescription>
                 </DialogHeader>
                 <Form
-                    {...store.form(siteId)}
+                    {...(ai ? generate.form(siteId) : store.form(siteId))}
                     errorBag="createPage"
-                    className="space-y-4"
+                    className="space-y-5"
                 >
                     {({ errors, processing, clearErrors }) => (
                         <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="new-title">Page title</Label>
-                                <Input
-                                    id="new-title"
-                                    name="title"
-                                    placeholder="About us"
-                                    value={title}
-                                    onChange={(event) => {
-                                        setTitle(event.target.value);
-                                        clearErrors('title');
-                                        if (customPath === null) {
-                                            clearErrors('slug');
-                                        }
-                                    }}
-                                    maxLength={120}
-                                    required
-                                    aria-invalid={Boolean(errors.title)}
-                                    aria-describedby={
-                                        errors.title
-                                            ? 'new-title-error'
-                                            : undefined
-                                    }
-                                />
-                                <InputError
-                                    id="new-title-error"
-                                    message={errors.title}
-                                />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="new-path">Page URL path</Label>
-                                <div className="flex items-center gap-2">
-                                    <span
-                                        aria-hidden="true"
-                                        className="text-muted-foreground"
-                                    >
-                                        /
-                                    </span>
-                                    <Input
-                                        id="new-path"
-                                        name="slug"
-                                        value={path}
-                                        onChange={(event) => {
-                                            setCustomPath(event.target.value);
-                                            clearErrors('slug');
-                                        }}
-                                        pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                                        title="Use lowercase letters, numbers, and hyphens."
-                                        maxLength={120}
-                                        required
-                                        aria-invalid={Boolean(errors.slug)}
-                                        aria-describedby="new-path-help"
+                            <fieldset className="grid gap-2">
+                                <legend className="mb-2 text-sm font-medium">
+                                    How do you want to start?
+                                </legend>
+                                <div className="grid gap-2 sm:grid-cols-3">
+                                    {starts.map((option) => {
+                                        const disabled =
+                                            option.value === 'template';
+
+                                        return (
+                                            <label
+                                                key={option.value}
+                                                className={`relative flex min-h-24 cursor-pointer flex-col gap-1.5 rounded-lg border bg-card p-3 text-sm transition-colors has-checked:border-primary has-checked:bg-primary/5 has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 ${
+                                                    disabled
+                                                        ? 'cursor-default'
+                                                        : 'hover:bg-accent/50'
+                                                }`}
+                                            >
+                                                <input
+                                                    type="radio"
+                                                    name={`${id}-start`}
+                                                    value={option.value}
+                                                    checked={
+                                                        start === option.value
+                                                    }
+                                                    onChange={() => {
+                                                        setStart(option.value);
+                                                        clearErrors();
+                                                    }}
+                                                    className="sr-only"
+                                                />
+                                                <span className="flex items-center justify-between gap-2">
+                                                    <option.icon
+                                                        aria-hidden="true"
+                                                        className="size-[18px] text-primary"
+                                                    />
+                                                    {disabled && (
+                                                        <Badge variant="secondary">
+                                                            Soon
+                                                        </Badge>
+                                                    )}
+                                                </span>
+                                                <span className="font-medium">
+                                                    {option.label}
+                                                </span>
+                                                <span className="text-xs text-muted-foreground">
+                                                    {option.description}
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </fieldset>
+
+                            {template ? (
+                                <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                    Page templates are coming soon. For now, you
+                                    can generate a page with AI or start from
+                                    scratch.
+                                </p>
+                            ) : (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="new-title">
+                                            Page title
+                                        </Label>
+                                        <Input
+                                            id="new-title"
+                                            name="title"
+                                            placeholder="About us"
+                                            value={title}
+                                            onChange={(event) => {
+                                                setTitle(event.target.value);
+                                                clearErrors('title');
+                                                if (customPath === null) {
+                                                    clearErrors('slug');
+                                                }
+                                            }}
+                                            maxLength={120}
+                                            required
+                                            aria-invalid={Boolean(errors.title)}
+                                            aria-describedby={
+                                                errors.title
+                                                    ? 'new-title-error'
+                                                    : undefined
+                                            }
+                                        />
+                                        <InputError
+                                            id="new-title-error"
+                                            message={errors.title}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="new-path">
+                                            Page URL path
+                                        </Label>
+                                        <div className="flex items-center gap-2">
+                                            <span
+                                                aria-hidden="true"
+                                                className="text-muted-foreground"
+                                            >
+                                                /
+                                            </span>
+                                            <Input
+                                                id="new-path"
+                                                name="slug"
+                                                value={path}
+                                                onChange={(event) => {
+                                                    setCustomPath(
+                                                        event.target.value,
+                                                    );
+                                                    clearErrors('slug');
+                                                }}
+                                                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                                                title="Use lowercase letters, numbers, and hyphens."
+                                                maxLength={120}
+                                                required
+                                                aria-invalid={Boolean(
+                                                    errors.slug,
+                                                )}
+                                                aria-describedby="new-path-help"
+                                            />
+                                        </div>
+                                        <div
+                                            id="new-path-help"
+                                            aria-live="polite"
+                                        >
+                                            {errors.slug ? (
+                                                <InputError
+                                                    message={errors.slug}
+                                                />
+                                            ) : (
+                                                <p className="text-sm text-muted-foreground">
+                                                    Suggested from the title.
+                                                    You can change it.
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+
+                            {ai && (
+                                <div className="grid gap-2">
+                                    <input
+                                        type="hidden"
+                                        name="request_key"
+                                        value={generation.requestKey}
                                     />
-                                </div>
-                                <div id="new-path-help" aria-live="polite">
-                                    {errors.slug ? (
-                                        <InputError message={errors.slug} />
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">
-                                            Suggested from the title. You can
-                                            change it.
+                                    <Label htmlFor="new-instruction">
+                                        What should this page cover?{' '}
+                                        <span className="font-normal text-muted-foreground">
+                                            (optional)
+                                        </span>
+                                    </Label>
+                                    <textarea
+                                        id="new-instruction"
+                                        name="instruction"
+                                        rows={3}
+                                        maxLength={1000}
+                                        placeholder="Our story, the team, and how we got started"
+                                        className="min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm"
+                                        aria-invalid={Boolean(
+                                            errors.instruction,
+                                        )}
+                                    />
+                                    <InputError message={errors.instruction} />
+                                    <div
+                                        className="space-y-1"
+                                        aria-live="polite"
+                                    >
+                                        {(block || errors.generation) && (
+                                            <p
+                                                role="alert"
+                                                className="text-sm text-destructive"
+                                            >
+                                                {errors.generation ?? block}
+                                            </p>
+                                        )}
+                                        <AiAllowance
+                                            allowance={generation.allowance}
+                                            unit="AI page generation"
+                                        />
+                                        <p className="text-xs text-muted-foreground">
+                                            Your website name, details, and
+                                            these notes are sent to OpenAI. The
+                                            result is a private draft you can
+                                            edit before publishing.
                                         </p>
-                                    )}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
+
                             <DialogFooter>
                                 <DialogClose asChild>
                                     <Button
@@ -136,16 +363,29 @@ export function AddPageDialog({ siteId }: { siteId: number }) {
                                         Cancel
                                     </Button>
                                 </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && (
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        processing ||
+                                        template ||
+                                        (ai && block !== null)
+                                    }
+                                >
+                                    {processing ? (
                                         <LoaderCircle
                                             aria-hidden="true"
                                             className="motion-safe:animate-spin"
                                         />
+                                    ) : (
+                                        ai && <Sparkles aria-hidden="true" />
                                     )}
                                     {processing
-                                        ? 'Creating page…'
-                                        : 'Create page'}
+                                        ? ai
+                                            ? 'Starting…'
+                                            : 'Creating page…'
+                                        : ai
+                                          ? 'Generate page'
+                                          : 'Create page'}
                                 </Button>
                             </DialogFooter>
                         </>

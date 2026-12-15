@@ -1,0 +1,51 @@
+<?php
+
+namespace App\SiteDesign;
+
+use App\Models\Site;
+use App\Models\SiteImage;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
+
+/** Saves already sanitized image bytes to a website's private media library. */
+class SiteImageStore
+{
+    /** @throws ValidationException */
+    public static function add(Site $site, string $name, string $mimeType, string $contents): SiteImage
+    {
+        $disk = Storage::disk('site-media');
+        $path = null;
+
+        try {
+            return DB::transaction(function () use ($site, $name, $mimeType, $contents, $disk, &$path): SiteImage {
+                $current = Site::query()->lockForUpdate()->findOrFail($site->id);
+                $image = $current->images()->create([
+                    'name' => mb_substr($name, 0, 255),
+                    'mime_type' => $mimeType,
+                ]);
+                $path = SiteImageStorage::path($current, $image->id);
+
+                if ($disk->put($path, $contents) === false) {
+                    throw new RuntimeException('The image could not be stored.');
+                }
+
+                return $image;
+            });
+        } catch (Throwable $exception) {
+            if ($path === null) {
+                throw $exception;
+            }
+
+            try {
+                $disk->delete($path);
+            } catch (Throwable) {
+                // The protected route requires a committed image record.
+            }
+
+            throw ValidationException::withMessages(['image' => 'The image could not be saved. Please try again.']);
+        }
+    }
+}

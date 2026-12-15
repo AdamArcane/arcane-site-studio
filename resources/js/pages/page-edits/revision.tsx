@@ -109,7 +109,10 @@ function RevisionPreview({
     return (
         <div className="overflow-hidden rounded-xl border bg-white text-[#292325]">
             {document.content.length ? (
-                <Render config={builderConfig(design)} data={document} />
+                <Render
+                    config={builderConfig(design, document)}
+                    data={document}
+                />
             ) : (
                 <p className="p-8">This version has no sections.</p>
             )}

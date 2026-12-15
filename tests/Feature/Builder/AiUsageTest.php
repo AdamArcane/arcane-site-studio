@@ -1,11 +1,11 @@
 <?php
 
+use App\Jobs\GeneratePage;
 use App\Jobs\GeneratePageEdit;
-use App\Jobs\GenerateSiteProposal;
 use App\Models\AiUsageRecord;
 use App\Models\User;
 use App\SiteGeneration\PageEditGenerator;
-use App\SiteGeneration\SiteGenerator;
+use App\SiteGeneration\PageGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
@@ -15,7 +15,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config(['services.openai.key' => 'fake-test-key']);
-    Bus::fake([GeneratePageEdit::class, GenerateSiteProposal::class]);
+    Bus::fake([GeneratePageEdit::class, GeneratePage::class]);
     Http::preventStrayRequests();
 
     $this->owner = User::factory()->create();
@@ -81,19 +81,20 @@ it('records one call against the account, website and request', function () {
     ]);
 });
 
-it('records website generation', function () {
+it('records page generation', function () {
     $this->site->update(['website_brief' => 'Studio North offers ceramics workshops.']);
     $key = (string) Str::uuid();
-    $this->post(route('proposals.store', $this->site), ['pages' => ['Workshops'], 'request_key' => $key])
+    $this->post(route('page-generations.store', $this->site), ['title' => 'Workshops', 'slug' => 'workshops', 'request_key' => $key])
         ->assertRedirect();
-    fakeProviderResponse(['pages' => []]);
-    (new GenerateSiteProposal($this->site->proposals()->sole()->id))->handle(app(SiteGenerator::class));
+    fakeProviderResponse(['sections' => []]);
+    (new GeneratePage($this->site->pageGenerations()->sole()->id))->handle(app(PageGenerator::class));
 
-    $record = AiUsageRecord::query()->sole();
-    expect($record->operation)->toBe('arcane_site_proposal')
-        ->and($record->user_id)->toBe($this->owner->id)
-        ->and($record->site_id)->toBe($this->site->id)
-        ->and($record->request_key)->toBe($key);
+    // The draft and the editor pass are separate provider calls, recorded apart so their cost can be compared.
+    $records = AiUsageRecord::query()->orderBy('id')->get();
+    expect($records->pluck('operation')->all())->toBe(['arcane_page_generation', 'arcane_page_critique'])
+        ->and($records->pluck('user_id')->unique()->all())->toBe([$this->owner->id])
+        ->and($records->pluck('site_id')->unique()->all())->toBe([$this->site->id])
+        ->and($records->pluck('request_key')->unique()->all())->toBe([$key]);
 });
 
 it('records billed calls whose output is unusable', function (array $output, string $status) {

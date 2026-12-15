@@ -6,6 +6,8 @@ import { screensFor, toggleScreen } from './block-presentation';
 import { OpenBlockInspector } from './block-placeholder';
 import { builderConfig } from './components';
 import type { BuilderDocument } from './components';
+import { tintedBlockIds } from './theme';
+import type { SiteTheme } from './theme';
 import { SocialLinks } from './social-links';
 import { prepareTextBodies, saveTextBodies } from './text-body';
 
@@ -624,4 +626,105 @@ it('toggles devices independently and keeps the saved tablet-and-desktop setting
     expect(toggleScreen('hidden', 'desktop')).toBe('desktop-only');
     expect(toggleScreen('desktop-only', 'mobile')).toBe('mobile-desktop');
     expect(toggleScreen('mobile-desktop', 'tablet')).toBe('all');
+});
+
+describe('section layouts and alternating backgrounds', () => {
+    const theme: SiteTheme = {
+        accent: '#2540d9',
+        surface: '#ffffff',
+        headingFont: 'inter',
+        bodyFont: 'inter',
+        rhythm: 'alternate',
+    };
+    const text = (id: string, presentation?: { tone: 'accent' }) => ({
+        type: 'Text' as const,
+        props: { id, heading: id, body: 'Body', bodyHtml: null, presentation },
+    });
+    const hero = {
+        type: 'Hero' as const,
+        props: { id: 'hero', heading: 'Hello', body: null },
+    };
+
+    it('tints every second content section and restarts after a hero', () => {
+        const content = [
+            hero,
+            text('a'),
+            text('b'),
+            text('c'),
+            hero,
+            text('d'),
+            text('e'),
+        ];
+
+        expect([...tintedBlockIds(content, theme)]).toEqual(['b', 'e']);
+        expect(
+            tintedBlockIds(content, { ...theme, rhythm: 'plain' }).size,
+        ).toBe(0);
+        expect(
+            tintedBlockIds(content, { ...theme, rhythm: undefined }).size,
+        ).toBe(0);
+    });
+
+    it('keeps an explicit background and still counts its position', () => {
+        const content = [
+            text('a'),
+            text('b', { tone: 'accent' }),
+            text('c'),
+            text('d'),
+        ];
+
+        expect([...tintedBlockIds(content, theme)]).toEqual(['d']);
+    });
+
+    it('renders the tint, Services layouts, and Text layouts in a published page', () => {
+        const document: BuilderDocument = {
+            root: { props: {} },
+            content: [
+                text('a'),
+                {
+                    type: 'Services',
+                    props: {
+                        id: 'services',
+                        heading: 'What we do',
+                        body: null,
+                        layout: 'icons',
+                        items: [
+                            {
+                                title: 'Repairs',
+                                body: 'Fast',
+                                price: null,
+                                url: null,
+                                linkLabel: null,
+                                assetId: null,
+                                alt: null,
+                            },
+                        ],
+                    },
+                },
+                {
+                    type: 'Text',
+                    props: {
+                        id: 'c',
+                        heading: 'c',
+                        body: 'x',
+                        bodyHtml: null,
+                        layout: 'columns',
+                    },
+                },
+            ],
+        } as never;
+        const html = renderToStaticMarkup(
+            <Render
+                config={builderConfig({ theme, images: [] }, document)}
+                data={document}
+            />,
+        );
+
+        expect(html).toContain('data-tone="tint"');
+        expect(html.match(/data-tone="tint"/g)).toHaveLength(1);
+        expect(html).toContain('data-layout="icons"');
+        expect(html).toContain('site-offer-marker');
+        expect(html).toContain('data-text-layout="columns"');
+        expect(html).not.toContain('data-text-layout="default"');
+    });
 });
