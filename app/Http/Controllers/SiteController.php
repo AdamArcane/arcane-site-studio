@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Billing\Billing;
 use App\Models\Page;
 use App\Models\Site;
+use App\Models\User;
 use App\Publishing\CustomDomains;
 use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
@@ -17,6 +18,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Stripe\Exception\ApiErrorException;
@@ -25,7 +27,11 @@ class SiteController extends Controller
 {
     public function index(Request $request): Response
     {
+        $free = Billing::websitesBlockingAnother($request->user());
+
         return Inertia::render('dashboard', [
+            // Set when the account has to upgrade before it can add a website.
+            'upgradeToAdd' => $free->isEmpty() ? null : ['name' => $free->first()->name, 'count' => $free->count()],
             'sites' => $request->user()->sites()
                 ->select(['id', 'name', 'suspended_at'])
                 ->withCount('pages')
@@ -39,7 +45,13 @@ class SiteController extends Controller
         $attributes = $request->validate(['name' => ['required', 'string', 'max:120']]);
 
         $site = DB::transaction(function () use ($request, $attributes): Site {
-            $site = $request->user()->sites()->create($attributes);
+            // Locked so two requests at once cannot both pass the check.
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            if (Billing::websitesBlockingAnother($user)->isNotEmpty()) {
+                throw ValidationException::withMessages(['name' => 'Upgrade your Free website to Plus before adding another.']);
+            }
+
+            $site = $user->sites()->create($attributes);
             $site->pages()->create([
                 'title' => 'Home',
                 'slug' => 'home',
@@ -57,7 +69,7 @@ class SiteController extends Controller
             ]);
 
             return $site;
-        });
+        }, 3);
 
         return to_route('sites.show', $site);
     }

@@ -54,6 +54,24 @@ class Billing
     }
 
     /**
+     * The websites that stop this account creating another: an account may have
+     * one website without Plus. None where Plus is not sold.
+     *
+     * @return Collection<int, Site>
+     */
+    public static function websitesBlockingAnother(User $user): Collection
+    {
+        if (! self::selling()) {
+            return new Collection;
+        }
+
+        /** @var Collection<int, Site> $sites */
+        $sites = $user->sites()->oldest('id')->get();
+
+        return $sites->reject(fn (Site $site): bool => $site->setRelation('user', $user)->hasPlus())->values();
+    }
+
+    /**
      * What each interval costs, read from Stripe. An interval whose price
      * cannot be read is left out rather than sold without a shown amount.
      *

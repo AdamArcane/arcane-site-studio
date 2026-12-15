@@ -17,7 +17,7 @@ Commercial plans apply to the Arcane Tech hosted service. Keep shared workflows 
 
 ## Free and Plus
 
-Free supports building, publishing, and maintaining a complete website. Plus charges for convenience, customization, and higher usage. A Plus subscription covers one website.
+Free supports building, publishing, and maintaining a complete website. Plus charges for convenience, customization, and higher usage. A Plus subscription covers one website. An account can have one website without Plus, with no limit on Plus websites.
 
 | Feature         | Free                                                                                                              | Plus                                                            |
 | --------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |

@@ -87,6 +87,38 @@ it('shares the free allowance across websites and does not refund deleted ones',
     ($this->edit)(site: $second, page: $second->pages()->sole())->assertSessionHasErrors('instruction');
 });
 
+it('lets an account add a website only once every existing one has Plus', function () {
+    $add = fn () => $this->actingAs($this->owner->fresh())->post(route('sites.store'), ['name' => 'Another']);
+    $blocking = fn () => $this->actingAs($this->owner->fresh())->get(route('dashboard'))->viewData('page')['props']['upgradeToAdd'];
+
+    $add()->assertSessionHasErrors('name');
+    expect($this->owner->sites()->count())->toBe(1)
+        ->and($blocking())->toBe(['name' => 'Pottery Studio', 'count' => 1]);
+
+    ($this->grant)();
+    expect($blocking())->toBeNull();
+    $add()->assertSessionHasNoErrors();
+    // The new website is Free, so it now blocks the next one.
+    $add()->assertSessionHasErrors('name');
+    expect($this->owner->sites()->count())->toBe(2);
+});
+
+it('does not count another account\'s websites', function () {
+    $other = User::factory()->create();
+
+    $this->actingAs($other)->post(route('sites.store'), ['name' => 'Theirs'])->assertSessionHasNoErrors();
+
+    expect($other->sites()->count())->toBe(1);
+});
+
+it('does not limit websites where Plus is not sold', function () {
+    ($this->stopSelling)();
+
+    $this->actingAs($this->owner->fresh())->post(route('sites.store'), ['name' => 'Another'])->assertSessionHasNoErrors();
+
+    expect($this->owner->sites()->count())->toBe(2);
+});
+
 it('gives a Plus website its own allowance each month', function () {
     Bus::fake([GeneratePageEdit::class]);
     ($this->grant)();
