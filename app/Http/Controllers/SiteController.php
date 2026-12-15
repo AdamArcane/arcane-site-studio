@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\AiAllowance;
 use App\Billing\Billing;
 use App\Models\Page;
 use App\Models\Site;
@@ -19,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -129,6 +131,13 @@ class SiteController extends Controller
 
         return Inertia::render('sites/show', [
             'archived' => $archived,
+            'generation' => [
+                'available' => filled(config('services.openai.key')),
+                'hasBrief' => filled($site->website_brief),
+                'suspended' => $site->isSuspended(),
+                'allowance' => AiAllowance::for($site, AiAllowance::GENERATION),
+                'requestKey' => (string) Str::uuid(),
+            ],
             'site' => $site->only('id', 'name'),
             'publication' => [
                 'domain' => $domain,
@@ -154,9 +163,7 @@ class SiteController extends Controller
     {
         Gate::authorize('update', $site);
         $hasGeneratedBrief = WebsiteBrief::generate($site->website_details ?? [], $site->name) !== null;
-        $previousBrief = ! $hasGeneratedBrief
-            ? ($site->website_brief ?? $site->proposals()->latest('id')->value('brief'))
-            : null;
+        $previousBrief = $hasGeneratedBrief ? null : $site->website_brief;
 
         return Inertia::render('sites/settings', [
             'subscribed' => Billing::subscription($site) !== null,

@@ -13,7 +13,6 @@ import {
     Palette,
     Rocket,
     Settings,
-    Sparkles,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -37,7 +36,6 @@ import {
 } from '@/routes/admin';
 import { edit as billing } from '@/routes/billing';
 import { index as inbox } from '@/routes/contact-inbox';
-import { index as proposals } from '@/routes/proposals';
 import { index as publishing } from '@/routes/publications';
 import { edit as chrome } from '@/routes/site-chrome';
 import { index as media } from '@/routes/site-media';
@@ -182,14 +180,8 @@ function WebsiteNavigation({
 }) {
     const { currentUrl } = useCurrentUrl();
     const siteUrl = show.url(site.id);
-    const proposalsUrl = proposals.url(site.id);
     const items: NavItem[] = [
         { title: 'Pages', href: show(site.id), icon: FileText },
-        {
-            title: 'Generate pages with AI',
-            href: proposals(site.id),
-            icon: Sparkles,
-        },
         { title: 'Site theme', href: theme(site.id), icon: Palette },
         {
             title: 'Header and footer',
@@ -201,11 +193,11 @@ function WebsiteNavigation({
         { title: 'Contact inbox', href: inbox(site.id), icon: Inbox },
         { title: 'Website settings', href: settings(site.id), icon: Settings },
     ];
-    const activeItem = currentUrl.startsWith(`${siteUrl}/pages/`)
-        ? 'Pages'
-        : currentUrl.startsWith(`${proposalsUrl}/`)
-          ? 'Generate pages with AI'
-          : undefined;
+    const activeItem =
+        currentUrl.startsWith(`${siteUrl}/pages/`) ||
+        currentUrl.startsWith(`${siteUrl}/page-generations/`)
+            ? 'Pages'
+            : undefined;
 
     return (
         <NavMain

@@ -18,7 +18,10 @@ type Props = {
 };
 
 const operations: Record<string, string> = {
-    arcane_site_proposal: 'Website generation',
+    arcane_site_proposal: 'Website generation (retired)',
+    arcane_site_critique: 'Website generation edit (retired)',
+    arcane_page_generation: 'Page generation',
+    arcane_page_critique: 'Page generation edit',
     arcane_page_edit: 'Page edit',
 };
 

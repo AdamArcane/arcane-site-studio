@@ -1,15 +1,15 @@
 <?php
 
+use App\Jobs\GeneratePage;
 use App\Jobs\GeneratePageEdit;
-use App\Jobs\GenerateSiteProposal;
 use App\Models\Page;
 use App\Models\PageEditProposal;
+use App\Models\PageGeneration;
 use App\Models\Site;
-use App\Models\SiteProposal;
 use App\Models\User;
 use App\Publishing\SiteSnapshot;
 use App\SiteGeneration\PageEditGenerator;
-use App\SiteGeneration\SiteGenerator;
+use App\SiteGeneration\PageGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -135,10 +135,10 @@ it('blocks every way of publishing a suspended website but allows unpublishing',
 
 it('refuses new AI requests and skips queued ones for a suspended website', function () {
     config(['services.openai.key' => 'test-key']);
-    $this->mock(SiteGenerator::class)->shouldNotReceive('generate');
+    $this->mock(PageGenerator::class)->shouldNotReceive('generate');
     $this->mock(PageEditGenerator::class)->shouldNotReceive('generate');
-    $queuedSite = $this->site->proposals()->create([
-        'idempotency_key' => fake()->uuid(), 'brief' => 'Brief', 'status' => SiteProposal::QUEUED, 'source_pages' => [],
+    $queuedSite = $this->site->pageGenerations()->create([
+        'idempotency_key' => fake()->uuid(), 'title' => 'About', 'slug' => 'about', 'status' => PageGeneration::QUEUED,
     ]);
     $queuedEdit = $this->home->editProposals()->create([
         'request_key' => fake()->uuid(), 'instruction' => 'Change', 'status' => PageEditProposal::QUEUED,
@@ -147,16 +147,16 @@ it('refuses new AI requests and skips queued ones for a suspended website', func
     $this->site->forceFill(['suspended_at' => now(), 'website_brief' => 'A studio.'])->save();
     $this->actingAs($this->owner);
 
-    $this->post(dashboardUrl('proposals.store', $this->site), ['pages' => ['About'], 'request_key' => fake()->uuid()])
+    $this->post(dashboardUrl('page-generations.store', $this->site), ['title' => 'About', 'slug' => 'about-us', 'request_key' => fake()->uuid()])
         ->assertSessionHasErrors('generation');
     $this->post(dashboardUrl('page-edits.store', [$this->site, $this->home]), [
         'instruction' => 'Change', 'request_key' => fake()->uuid(), 'version' => 1,
     ])->assertSessionHasErrors('instruction');
 
-    app()->call([new GenerateSiteProposal($queuedSite->id), 'handle']);
+    app()->call([new GeneratePage($queuedSite->id), 'handle']);
     app()->call([new GeneratePageEdit($queuedEdit->id), 'handle']);
 
-    expect($queuedSite->refresh()->status)->toBe(SiteProposal::FAILED)
+    expect($queuedSite->refresh()->status)->toBe(PageGeneration::FAILED)
         ->and($queuedEdit->refresh()->status)->toBe(PageEditProposal::FAILED);
 });
 

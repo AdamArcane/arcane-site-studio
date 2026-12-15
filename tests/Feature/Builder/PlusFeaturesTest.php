@@ -1,13 +1,13 @@
 <?php
 
+use App\Jobs\GeneratePage;
 use App\Jobs\GeneratePageEdit;
-use App\Jobs\GenerateSiteProposal;
 use App\Mail\ContactConfirmation;
 use App\Models\PageEditProposal;
 use App\Models\User;
 use App\Publishing\SiteSnapshot;
 use App\SiteGeneration\PageEditGenerator;
-use App\SiteGeneration\SiteGenerator;
+use App\SiteGeneration\PageGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -134,18 +134,18 @@ it('gives a Plus website its own allowance each month', function () {
     ($this->edit)()->assertSessionHasNoErrors();
 });
 
-it('limits website generation the same way', function () {
-    Bus::fake([GenerateSiteProposal::class]);
+it('limits page generation the same way', function () {
+    Bus::fake([GeneratePage::class]);
     $this->site->update(['website_brief' => 'A pottery studio with weekend classes.']);
     $generate = fn () => $this->actingAs($this->owner->fresh())
-        ->post(route('proposals.store', $this->site), ['pages' => ['Classes'], 'request_key' => (string) Str::uuid()]);
+        ->post(route('page-generations.store', $this->site), ['title' => 'Classes', 'slug' => 'classes', 'request_key' => (string) Str::uuid()]);
 
     $generate()->assertSessionHasNoErrors();
     $generate()->assertSessionHasErrors('generation');
 
-    $generator = Mockery::mock(SiteGenerator::class);
+    $generator = Mockery::mock(PageGenerator::class);
     $generator->shouldReceive('generate')->andThrow(new RuntimeException('Provider failed.'));
-    (new GenerateSiteProposal($this->site->proposals()->sole()->id))->handle($generator);
+    (new GeneratePage($this->site->pageGenerations()->sole()->id))->handle($generator);
 
     $generate()->assertSessionHasNoErrors();
 });
