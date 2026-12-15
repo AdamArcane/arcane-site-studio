@@ -15,6 +15,7 @@ class SiteDesign
         'headingFont' => 'inter',
         'bodyFont' => 'inter',
         'radius' => 'soft',
+        'rhythm' => 'alternate',
     ];
 
     /** Keys match resources/js/builder/theme.ts. The first three are the original system stacks. */
@@ -25,6 +26,9 @@ class SiteDesign
     ];
 
     public const RADII = ['sharp', 'soft', 'round'];
+
+    /** Whether every second content section gets a tinted background. */
+    public const RHYTHMS = ['plain', 'alternate'];
 
     /**
      * Bundled font aliases (vite.config.ts) a theme needs; the system stacks need none.

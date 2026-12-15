@@ -13,6 +13,7 @@ export const themePresets: ThemePreset[] = [
             headingFont: 'inter',
             bodyFont: 'inter',
             radius: 'soft',
+            rhythm: 'alternate',
         },
     },
     {
@@ -24,6 +25,7 @@ export const themePresets: ThemePreset[] = [
             headingFont: 'fraunces',
             bodyFont: 'inter',
             radius: 'soft',
+            rhythm: 'alternate',
         },
     },
     {
@@ -35,6 +37,7 @@ export const themePresets: ThemePreset[] = [
             headingFont: 'playfair',
             bodyFont: 'dm-sans',
             radius: 'soft',
+            rhythm: 'alternate',
         },
     },
     {
@@ -46,6 +49,7 @@ export const themePresets: ThemePreset[] = [
             headingFont: 'jakarta',
             bodyFont: 'jakarta',
             radius: 'round',
+            rhythm: 'alternate',
         },
     },
     {
@@ -57,6 +61,7 @@ export const themePresets: ThemePreset[] = [
             headingFont: 'dm-serif',
             bodyFont: 'manrope',
             radius: 'soft',
+            rhythm: 'alternate',
         },
     },
     {
@@ -68,6 +73,7 @@ export const themePresets: ThemePreset[] = [
             headingFont: 'space-grotesk',
             bodyFont: 'inter',
             radius: 'sharp',
+            rhythm: 'alternate',
         },
     },
     {
@@ -79,6 +85,7 @@ export const themePresets: ThemePreset[] = [
             headingFont: 'lora',
             bodyFont: 'dm-sans',
             radius: 'round',
+            rhythm: 'alternate',
         },
     },
     {
@@ -90,6 +97,7 @@ export const themePresets: ThemePreset[] = [
             headingFont: 'lora',
             bodyFont: 'manrope',
             radius: 'soft',
+            rhythm: 'alternate',
         },
     },
 ];

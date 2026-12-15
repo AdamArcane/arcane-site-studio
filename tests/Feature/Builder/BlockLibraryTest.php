@@ -358,3 +358,20 @@ it('rejects a Hero with an unknown layout, an unsafe link, or an image from outs
     'link' => [['linkLabel' => 'Go', 'linkUrl' => 'javascript:alert(1)']],
     'image id' => [['assetId' => 'not-a-uuid']],
 ]);
+
+it('saves Services and Text layout variants and rejects unknown ones', function () {
+    $services = ['type' => 'Services', 'props' => [
+        'id' => 'services', 'heading' => 'What we do', 'body' => null, 'layout' => 'rows',
+        'items' => [['title' => 'Repairs', 'body' => 'Fast fixes.', 'price' => null, 'url' => null, 'linkLabel' => null, 'assetId' => null, 'alt' => null]],
+    ]];
+    $text = ['type' => 'Text', 'props' => ['id' => 'about', 'heading' => 'About', 'body' => 'Hello', 'layout' => 'columns']];
+
+    $this->putJson($this->draft, ['version' => 1, 'document' => ['root' => [], 'content' => [$services, $text]]])->assertOk();
+
+    foreach ([['Services', 'spiral'], ['Text', 'grid']] as [$type, $layout]) {
+        $block = $type === 'Services' ? $services : $text;
+        $block['props']['layout'] = $layout;
+        $this->putJson($this->draft, ['version' => 2, 'document' => ['root' => [], 'content' => [$block]]])
+            ->assertUnprocessable();
+    }
+});

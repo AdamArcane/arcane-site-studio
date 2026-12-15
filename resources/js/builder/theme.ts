@@ -98,7 +98,65 @@ export type SiteTheme = {
     bodyFont: FontKey;
     /** Missing means soft. */
     radius?: RadiusKey;
+    /** Missing means plain: every section uses the surface color. */
+    rhythm?: RhythmKey;
 };
+
+export type RhythmKey = 'plain' | 'alternate';
+
+export const rhythms: Record<RhythmKey, string> = {
+    plain: 'Plain: every section on the page color',
+    alternate: 'Alternating: every second section tinted',
+};
+
+// Content sections that take part in alternating backgrounds. Heroes, call to
+// action bands, and small widgets keep their own look and restart the pattern.
+const rhythmTypes = new Set([
+    'Text',
+    'ImageText',
+    'Services',
+    'Gallery',
+    'Testimonials',
+    'Faq',
+    'BusinessInfo',
+    'Pricing',
+    'Team',
+    'ContactForm',
+    'Video',
+    'Booking',
+    'Map',
+]);
+
+type RhythmBlock = {
+    type: string;
+    props: { id: string; presentation?: { tone?: string } };
+};
+
+/** IDs of top-level sections that receive the tinted background, in page order. */
+export function tintedBlockIds(
+    content: readonly RhythmBlock[],
+    theme: SiteTheme,
+): ReadonlySet<string> {
+    const ids = new Set<string>();
+    if (theme.rhythm !== 'alternate') {
+        return ids;
+    }
+
+    let position = 0;
+    for (const block of content) {
+        if (!rhythmTypes.has(block.type)) {
+            position = 0;
+            continue;
+        }
+        // An explicit background choice is kept and still counts as a position.
+        if (position % 2 === 1 && !block.props.presentation?.tone) {
+            ids.add(block.props.id);
+        }
+        position += 1;
+    }
+
+    return ids;
+}
 
 export type SiteImage = {
     id: string;

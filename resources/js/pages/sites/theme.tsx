@@ -3,8 +3,8 @@ import { Render } from '@puckeditor/core';
 import type { FormEvent } from 'react';
 import { builderConfig } from '@/builder/components';
 import type { BuilderDocument } from '@/builder/components';
-import { fonts, radii, themeStyle } from '@/builder/theme';
-import type { FontKey, RadiusKey, SiteTheme } from '@/builder/theme';
+import { fonts, radii, rhythms, themeStyle } from '@/builder/theme';
+import type { FontKey, RadiusKey, RhythmKey, SiteTheme } from '@/builder/theme';
 import { themePresets } from '@/builder/theme-presets';
 import type { SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
@@ -27,9 +27,10 @@ const typography = {
 } as const;
 
 export default function Theme({ site, theme }: Props) {
-    const form = useForm<SiteTheme & { radius: RadiusKey }>({
+    const form = useForm<SiteTheme & { radius: RadiusKey; rhythm: RhythmKey }>({
         ...theme,
         radius: theme.radius ?? 'soft',
+        rhythm: theme.rhythm ?? 'plain',
     });
     const groups = [
         ['system', 'System'],
@@ -61,6 +62,14 @@ export default function Theme({ site, theme }: Props) {
                     id: 'theme-text',
                     heading: 'About us',
                     body: 'Share what makes your business different.',
+                },
+            },
+            {
+                type: 'Text',
+                props: {
+                    id: 'theme-text-2',
+                    heading: 'What we do',
+                    body: 'Alternating sections keep a long page easy to scan.',
                 },
             },
         ],
@@ -98,6 +107,8 @@ export default function Theme({ site, theme }: Props) {
                                             ...preset.theme,
                                             radius:
                                                 preset.theme.radius ?? 'soft',
+                                            rhythm:
+                                                preset.theme.rhythm ?? 'plain',
                                         })
                                     }
                                     className="group grid gap-1.5 rounded-lg border p-2 text-left transition hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -208,6 +219,30 @@ export default function Theme({ site, theme }: Props) {
                         </select>
                         <InputError message={form.errors.radius} />
                     </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="rhythm">Section backgrounds</Label>
+                        <select
+                            id="rhythm"
+                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                            value={form.data.rhythm}
+                            onChange={(event) =>
+                                form.setData(
+                                    'rhythm',
+                                    event.target.value as RhythmKey,
+                                )
+                            }
+                        >
+                            {Object.entries(rhythms).map(([value, label]) => (
+                                <option key={value} value={value}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
+                        <p className="text-xs text-muted-foreground">
+                            A block's own background choice always wins.
+                        </p>
+                        <InputError message={form.errors.rhythm} />
+                    </div>
                     <Button className="self-start" disabled={form.processing}>
                         Save theme
                     </Button>
@@ -220,10 +255,10 @@ export default function Theme({ site, theme }: Props) {
                         Theme preview
                     </h2>
                     <Render
-                        config={builderConfig({
-                            theme: form.data,
-                            images: [],
-                        })}
+                        config={builderConfig(
+                            { theme: form.data, images: [] },
+                            sample,
+                        )}
                         data={sample}
                     />
                 </section>
