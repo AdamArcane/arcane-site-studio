@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- Dropped the marketing site build from this repository's docs. [MARKETING.md](MARKETING.md) now covers only the Studio side of the launch: example websites, registration, and billing checks.
+
+- Created the private `AdamArcane/arcanesites-marketing` repository and verified its standalone Astro build. The Studio demo publication test passed using its own image fixtures. Ploi keeps serving the existing marketing release. Next, replace the old repository connection in Ploi and verify deployment from the new repository. See the [marketing launch guide](MARKETING.md).
+
 - Installed the Cloudflare Origin CA certificate on the apex Ploi site and disabled the Cloudflare redirect to Studio. Verified HTTPS returns 200 for Home, Features, Examples, and Pricing at `arcanesites.com`. Registration remains closed in Studio, and the marketing build still uses `noindex`. Next, verify the public source and hosted billing offer before opening registration and enabling indexing.
 
 - Moved the marketing pages into an independent Astro project and deployed the static build to the dedicated `arcanesites.com` Ploi site. Verified all four pages, canonical URLs, signup links, and the static 404 at the origin. Studio registration is closed, and the public apex still redirects to Studio. Next, provision and verify the apex origin TLS certificate, then coordinate the public cutover with opening registration. See the [marketing launch guide](MARKETING.md).

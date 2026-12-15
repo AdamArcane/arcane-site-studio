@@ -4,8 +4,6 @@ Arcane Sites is Arcane Tech’s website builder for small businesses. Create and
 
 The long-term plan is to release Arcane Sites as open-source software that people can self-host and to offer a paid hosted service operated by Arcane Tech. See the [product direction](docs/PRODUCT.md#product-direction).
 
-See the [marketing site launch guide](docs/MARKETING.md) for the public hostname, example websites, and pricing checks.
-
 ## Local setup
 
 Use PHP 8.3 or later with Laravel’s required extensions, `exif`, `gd` (with JPEG, PNG, and WebP support), and `iconv`, Composer 2, Node.js 24, and npm. The example configuration uses SQLite for local development, which requires `pdo_sqlite`. For MySQL, enable `pdo_mysql`, create an empty `arcane_sites` database, and set the `DB_*` entries in `.env` before migrating.

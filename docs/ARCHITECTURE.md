@@ -76,10 +76,6 @@ Admins can suspend and reinstate an account or a website from the account and we
 
 `/terms` and `/privacy` render `terms.md` and `privacy.md` from the folder named by `LEGAL_PATH`, and the welcome, login, and register pages link to them. Both files must exist. With the setting unset, the pages return 404 and no links appear, so a self-hosted installation never shows another operator's terms. Raw HTML and unsafe links are removed. The hosted service's drafts are in `legal/arcanetech`. The marketing footer links to these Studio pages when both documents are available.
 
-## Marketing website
-
-The Astro project in `marketing/` builds static HTML and assets for a separate Ploi site. Its web root is `/marketing/dist`. Studio is the destination for authentication, terms, privacy, and live example sites. The marketing build runs without Laravel, a database, or Stripe credentials. See the [marketing launch guide](MARKETING.md) for release and rollback.
-
 ## Custom domains
 
 A website can connect one domain. The feature is off until `CUSTOM_DOMAIN_TARGET` names the hostname owners point a CNAME at, and each website must then be allowed to use it: an admin grants it (`sites.custom_domains_enabled`) or the owner pays for [Plus](#billing). Both are read through `Site::customDomainsAllowed()`.
