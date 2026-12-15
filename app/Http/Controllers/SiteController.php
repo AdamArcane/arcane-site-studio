@@ -176,9 +176,12 @@ class SiteController extends Controller
         Gate::authorize('update', $site);
         $attributes = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'website_details' => ['sometimes', 'array:kind,description,goal,audience,tone,appearance'],
+            'website_details' => ['sometimes', 'array:kind,description,location,offerings,differentiators,goal,audience,tone,appearance'],
             'website_details.kind' => ['nullable', Rule::in(WebsiteBrief::KINDS)],
             'website_details.description' => ['nullable', 'string', 'min:20', 'max:4000'],
+            'website_details.location' => ['nullable', 'string', 'max:200'],
+            'website_details.offerings' => ['nullable', 'string', 'max:1200'],
+            'website_details.differentiators' => ['nullable', 'string', 'max:800'],
             'website_details.goal' => ['nullable', 'string', 'max:400'],
             'website_details.audience' => ['nullable', 'string', 'max:300'],
             'website_details.tone' => ['nullable', Rule::in(WebsiteBrief::TONES)],

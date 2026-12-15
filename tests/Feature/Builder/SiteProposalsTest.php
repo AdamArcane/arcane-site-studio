@@ -8,6 +8,7 @@ use App\SiteDesign\SampleImages;
 use App\SiteGeneration\OpenAiSiteGenerator;
 use App\SiteGeneration\ProposalPages;
 use App\SiteGeneration\SiteGenerator;
+use App\SiteGeneration\WebsiteBrief;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
@@ -384,4 +385,74 @@ it('offers the generator the layouts, hero buttons, and image styles the editor 
     expect($section['type']['enum'])->toContain('ImageText')
         ->and($section['image']['enum'])->toBe([...array_keys(SampleImages::STYLES), null])
         ->and(array_diff(array_merge(...array_values(ProposalPages::LAYOUTS)), $section['layout']['enum']))->toBe([]);
+});
+
+function fakeProposalResponse(array $proposal): array
+{
+    return [
+        'status' => 'completed',
+        'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => json_encode($proposal)]]]],
+    ];
+}
+
+it('drafts at the configured effort and then has an editor revise the draft', function () {
+    $revised = proposalFixture();
+    $revised['pages'][0]['sections'][0]['heading'] = 'Meet the studio';
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/responses' => Http::sequence()
+        ->push(fakeProposalResponse(proposalFixture()))
+        ->push(fakeProposalResponse($revised))]);
+
+    $result = app(OpenAiSiteGenerator::class)->generate('Studio North', 'Ceramics workshops.');
+
+    expect($result['pages'][0]['sections'][0]['heading'])->toBe('Meet the studio');
+    $sent = Http::recorded()->map(fn ($pair) => $pair[0])->values();
+    expect($sent)->toHaveCount(2)
+        ->and($sent[0]['reasoning']['effort'])->toBe('medium')
+        ->and($sent[0]['text']['format']['name'])->toBe('arcane_site_proposal')
+        ->and($sent[1]['reasoning']['effort'])->toBe('low')
+        ->and($sent[1]['text']['format']['name'])->toBe('arcane_site_critique')
+        ->and(json_decode($sent[1]['input'], true)['draft'])->toBe(proposalFixture());
+});
+
+it('keeps the draft when the editor pass fails or returns an unusable proposal', function (array $second) {
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/responses' => Http::sequence()
+        ->push(fakeProposalResponse(proposalFixture()))
+        ->push($second)]);
+
+    expect(app(OpenAiSiteGenerator::class)->generate('Studio North', 'Ceramics workshops.'))->toBe(proposalFixture());
+})->with([
+    'provider error' => [['status' => 'failed']],
+    'no home page' => [['status' => 'completed', 'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => '{"pages":[{"title":"A","slug":"a","sections":[]},{"title":"B","slug":"b","sections":[]}]}']]]]]],
+]);
+
+it('can skip the editor pass and reasoning effort is configurable', function () {
+    config(['services.openai.site_critique' => false, 'services.openai.site_effort' => 'high']);
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/responses' => Http::response(fakeProposalResponse(proposalFixture()))]);
+
+    app(OpenAiSiteGenerator::class)->generate('Studio North', 'Ceramics workshops.');
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request) => $request['reasoning']['effort'] === 'high');
+});
+
+it('puts the richer brief details in the saved brief', function () {
+    $owner = User::factory()->create();
+    $site = $owner->sites()->create(['name' => 'Summit Plumbing']);
+
+    $this->actingAs($owner)->put(route('sites.update', $site), ['name' => 'Summit Plumbing', 'website_details' => [
+        'kind' => 'Business',
+        'description' => 'A family plumbing firm serving the valley.',
+        'location' => 'Eagle Valley',
+        'offerings' => "Boiler servicing\nEmergency leak repair",
+        'differentiators' => 'Family run since 1998.',
+    ]])->assertSessionHasNoErrors();
+
+    $brief = $site->fresh()->website_brief;
+    expect($brief)->toContain('Location or area served: Eagle Valley')
+        ->and($brief)->toContain("Services or products: Boiler servicing\nEmergency leak repair")
+        ->and($brief)->toContain('What sets it apart: Family run since 1998.');
+    expect(WebsiteBrief::import($brief))->toMatchArray(['location' => 'Eagle Valley', 'differentiators' => 'Family run since 1998.']);
 });

@@ -17,6 +17,10 @@ return [
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
         'site_model' => env('OPENAI_SITE_MODEL', 'gpt-6.1-terra'),
+        // Reasoning effort for the first draft of a website: low, medium, or high.
+        'site_effort' => env('OPENAI_SITE_EFFORT', 'medium'),
+        // A second, cheaper pass that edits the draft for filler, repetition, and unsupported claims.
+        'site_critique' => (bool) env('OPENAI_SITE_CRITIQUE', true),
     ],
 
     'postmark' => [

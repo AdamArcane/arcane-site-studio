@@ -44,7 +44,7 @@ Serve the dashboard over HTTPS and set `APP_URL` to its canonical URL. List any 
 Set `OPENAI_API_KEY` in `.env`. DDEV starts the queue worker with the project. For other local setups, keep `QUEUE_CONNECTION=database` and start the worker in a second terminal.
 
 ```sh
-php artisan queue:work --timeout=75
+php artisan queue:work --timeout=240
 ```
 
 Answer the questions in the **Site type**, **About**, **Goals**, and **Style** tabs under **Website settings**. Saving generates the brief once the site type and description are filled in. Open **Generate pages with AI**, check the brief, and select the pages to generate. New pages appear under **Pages** as drafts. Use **Review in Puck** and **Apply reviewed changes** to update an existing draft with generated content. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
