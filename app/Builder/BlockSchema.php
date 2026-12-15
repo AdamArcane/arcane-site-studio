@@ -93,7 +93,12 @@ class BlockSchema
         ];
 
         return match ($type) {
-            'Hero', 'ContactForm' => $copy + $legacyImage,
+            'Hero' => $copy + $legacyImage,
+            'ContactForm' => $copy + $legacyImage + [
+                'confirmation' => ['sometimes', 'boolean:strict'],
+                'confirmationMessage' => self::optional(1000),
+                'confirmationSignOff' => self::optional(200),
+            ],
             'Text' => $copy + $legacyImage + [
                 'bodyHtml' => ['bail', 'sometimes', 'nullable', 'string', 'max:32000', 'prohibits:props.body', new RichTextBody],
             ],

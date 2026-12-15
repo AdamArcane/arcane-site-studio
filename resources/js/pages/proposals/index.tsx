@@ -4,6 +4,8 @@ import { Pagination } from '@/builder/pagination';
 import { proposalStatus } from '@/builder/proposal-status';
 import type { ProposalStatus } from '@/builder/proposal-status';
 import type { Paginated, SiteSummary } from '@/builder/types';
+import { AiAllowance } from '@/components/ai-allowance';
+import type { Allowance } from '@/components/ai-allowance';
 import { Button } from '@/components/ui/button';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 import { siteToolLayout } from '@/layouts/app/site-tool-layout';
@@ -14,6 +16,7 @@ type Props = {
     site: SiteSummary & { website_brief: string | null };
     requestKey: string;
     generationAvailable: boolean;
+    allowance: Allowance;
     proposals: Paginated<{
         id: number;
         status: ProposalStatus;
@@ -25,6 +28,7 @@ export default function Proposals({
     site,
     requestKey,
     generationAvailable,
+    allowance,
     proposals,
 }: Props) {
     const brief = site.website_brief;
@@ -34,7 +38,9 @@ export default function Proposals({
         ? 'AI generation is unavailable until an OpenAI API key is configured.'
         : !brief
           ? 'Save your website details before generating pages.'
-          : null;
+          : allowance?.remaining === 0
+            ? 'No website generations are left.'
+            : null;
 
     return (
         <WorkspacePage compact>
@@ -95,6 +101,12 @@ export default function Proposals({
                 siteId={site.id}
                 requestKey={requestKey}
                 submissionBlock={submissionBlock}
+                note={
+                    <AiAllowance
+                        allowance={allowance}
+                        unit="website generation"
+                    />
+                }
             />
             {proposals.data.length > 0 && (
                 <section className="space-y-4">

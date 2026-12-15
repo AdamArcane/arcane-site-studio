@@ -144,7 +144,7 @@ class AdminController extends Controller
         $enabled = (bool) $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
         $site->forceFill(['custom_domains_enabled' => $enabled])->save();
         Log::info('Custom domains changed.', ['admin_id' => $request->user()?->id, 'site_id' => $site->getKey(), 'enabled' => $enabled]);
-        Inertia::flash('toast', ['type' => 'success', 'message' => $enabled ? 'Custom domain enabled.' : 'Custom domain disabled.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $enabled ? 'Plus granted.' : 'Plus grant removed.']);
 
         return back(fallback: route('admin.websites'));
     }

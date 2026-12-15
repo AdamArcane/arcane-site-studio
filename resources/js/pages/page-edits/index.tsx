@@ -3,6 +3,8 @@ import { Pagination } from '@/builder/pagination';
 import { proposalStatus } from '@/builder/proposal-status';
 import type { ProposalStatus } from '@/builder/proposal-status';
 import type { Paginated, SavedPage, SiteSummary } from '@/builder/types';
+import { AiAllowance } from '@/components/ai-allowance';
+import type { Allowance } from '@/components/ai-allowance';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -17,6 +19,7 @@ type Props = {
     page: SavedPage;
     generationAvailable: boolean;
     requestKey: string;
+    allowance: Allowance;
     proposals: Paginated<{
         id: number;
         instruction: string;
@@ -31,6 +34,7 @@ export default function PageEdits({
     page,
     generationAvailable,
     requestKey,
+    allowance,
     proposals,
     revisions,
 }: Props) {
@@ -88,7 +92,17 @@ export default function PageEdits({
                             <InputError
                                 message={errors.instruction ?? errors.version}
                             />
-                            <Button disabled={processing}>Request edit</Button>
+                            <AiAllowance
+                                allowance={allowance}
+                                unit="AI page edit"
+                            />
+                            <Button
+                                disabled={
+                                    processing || allowance?.remaining === 0
+                                }
+                            >
+                                Request edit
+                            </Button>
                         </>
                     )}
                 </Form>

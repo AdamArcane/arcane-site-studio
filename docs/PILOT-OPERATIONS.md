@@ -40,6 +40,10 @@ Before charging real money: add billing terms (renewal, cancellation, refunds) t
 
 Register and verify the account, turn on two-factor authentication under Security settings, then run `php artisan admin:set you@example.com` on the server. Add `--revoke` to remove access. The admin area is at `/admin`.
 
+Selling Plus also turns on the AI allowances and the Free-site badge for every website without Plus, at once. Visitor confirmations need a running queue worker and a working mailer with a verified `MAIL_FROM_ADDRESS`. Change the limits with the `AI_*` and `CONFIRMATIONS_*` settings in `.env.example`.
+
+Owners are emailed about new contact messages on every installation, which needs the same queue worker and mailer.
+
 ## AI usage
 
 Each provider response that reports usage adds a row to `ai_usage_records`. The admin area shows totals by month, operation, and model. To query them directly:

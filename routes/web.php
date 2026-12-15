@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ContactInboxController;
+use App\Http\Controllers\ContactNotificationController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageEditController;
@@ -20,6 +21,12 @@ Route::inertia('/', 'welcome')->name('home');
 Route::get('terms', [LegalController::class, 'show'])->defaults('document', 'terms')->name('terms');
 Route::get('privacy', [LegalController::class, 'show'])->defaults('document', 'privacy')->name('privacy');
 
+// Open to whoever holds the signed link, who may have no account.
+Route::middleware(['signed', 'throttle:12,1'])->group(function () {
+    Route::get('contact-notifications/{site}/{hash}', [ContactNotificationController::class, 'show'])->name('contact-notifications.confirm');
+    Route::post('contact-notifications/{site}/{hash}', [ContactNotificationController::class, 'confirm']);
+});
+
 Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('dashboard', [SiteController::class, 'index'])->name('dashboard');
     Route::resource('sites', SiteController::class)->only(['store', 'show', 'update', 'destroy']);
@@ -35,6 +42,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('sites/{site}/publishing/{publication}/restore', [SitePublicationController::class, 'restore'])->name('publications.restore');
 
     Route::get('sites/{site}/contact-inbox', [ContactInboxController::class, 'index'])->name('contact-inbox.index');
+    Route::put('sites/{site}/contact-notifications', [ContactNotificationController::class, 'update'])->middleware('throttle:10,1')->name('contact-notifications.update');
     Route::delete('sites/{site}/contact-inbox/{contactSubmission}', [ContactInboxController::class, 'destroy'])->name('contact-inbox.destroy');
 
     Route::get('sites/{site}/header-footer', [SiteChromeController::class, 'edit'])->name('site-chrome.edit');

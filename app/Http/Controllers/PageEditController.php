@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\AiAllowance;
 use App\Builder\DraftHistory;
 use App\Jobs\GeneratePageEdit;
 use App\Models\Page;
@@ -31,6 +32,7 @@ class PageEditController extends Controller
         $settings = [
             'generationAvailable' => filled(config('services.openai.key')),
             'requestKey' => (string) Str::uuid(),
+            'allowance' => AiAllowance::for($site, AiAllowance::EDIT),
         ];
         $proposals = $page->editProposals()->latest('id');
         $columns = ['id', 'instruction', 'status', 'source_version'];
@@ -77,6 +79,8 @@ class PageEditController extends Controller
                 throw ValidationException::withMessages(['version' => 'The saved draft changed. Review the current draft before requesting an edit.']);
             }
 
+            AiAllowance::reserve($site, AiAllowance::EDIT, $input['request_key'], 'instruction');
+
             $proposal = $current->editProposals()->create([
                 'request_key' => $input['request_key'],
                 'instruction' => $input['instruction'],
@@ -85,11 +89,12 @@ class PageEditController extends Controller
                 'source_document' => PuckDocument::forEditor($current->content),
             ]);
 
-            DB::afterCommit(function () use ($proposal): void {
+            DB::afterCommit(function () use ($proposal, $site): void {
                 try {
                     Bus::dispatch(new GeneratePageEdit($proposal->id));
                 } catch (Throwable) {
                     $proposal->update(['status' => PageEditProposal::FAILED]);
+                    AiAllowance::release((int) $site->getKey(), AiAllowance::EDIT, $proposal->request_key);
                 }
             });
 

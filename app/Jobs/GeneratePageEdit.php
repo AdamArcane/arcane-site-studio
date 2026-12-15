@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Billing\AiAllowance;
 use App\Models\AiUsageRecord;
 use App\Models\PageEditProposal;
 use App\SiteGeneration\PageEditGenerator;
@@ -48,6 +49,7 @@ class GeneratePageEdit implements ShouldQueue
                 ]],
             );
             $proposal->update(['document' => $document, 'status' => PageEditProposal::READY]);
+            AiAllowance::settle((int) $site->getKey(), AiAllowance::EDIT, $proposal->request_key);
         } catch (Throwable $exception) {
             $this->markFailed();
             Log::warning('Page edit generation failed.', [
@@ -64,8 +66,12 @@ class GeneratePageEdit implements ShouldQueue
 
     private function markFailed(): void
     {
-        PageEditProposal::query()->whereKey($this->proposalId)
+        $failed = PageEditProposal::query()->whereKey($this->proposalId)
             ->whereIn('status', [PageEditProposal::QUEUED, PageEditProposal::GENERATING])
             ->update(['status' => PageEditProposal::FAILED]);
+        $proposal = $failed ? PageEditProposal::query()->find($this->proposalId) : null;
+        if ($proposal !== null) {
+            AiAllowance::release((int) $proposal->page->site->getKey(), AiAllowance::EDIT, $proposal->request_key);
+        }
     }
 }

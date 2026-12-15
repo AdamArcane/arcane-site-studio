@@ -27,6 +27,9 @@ use Illuminate\Support\Carbon;
  * @property int $publication_version
  * @property Carbon|null $suspended_at
  * @property bool $custom_domains_enabled
+ * @property bool $contact_notifications_enabled
+ * @property string|null $contact_notification_email
+ * @property Carbon|null $contact_notification_email_verified_at
  * @property SiteDomain|null $domain
  */
 #[Fillable(['name', 'website_brief', 'website_details'])]
@@ -46,10 +49,41 @@ class Site extends Model
         return $this->suspended_at !== null || $this->user->suspended_at !== null;
     }
 
-    /** Granted by the operator, or paid for with a Plus subscription. */
-    public function customDomainsAllowed(): bool
+    /**
+     * Where to email new contact messages, or null to send nothing. A chosen
+     * address is used once confirmed; until then the account email stands in.
+     */
+    public function contactNotificationRecipient(): ?string
+    {
+        // A website created in this request has not loaded the column default.
+        if (($this->getAttributes()['contact_notifications_enabled'] ?? true) == false) {
+            return null;
+        }
+        if ($this->contact_notification_email !== null && $this->contact_notification_email_verified_at !== null) {
+            return $this->contact_notification_email;
+        }
+
+        return $this->user->email_verified_at === null ? null : $this->user->email;
+    }
+
+    /** Granted by the operator, or paid for with a subscription. */
+    public function hasPlus(): bool
     {
         return $this->custom_domains_enabled || Billing::subscription($this) !== null;
+    }
+
+    public function customDomainsAllowed(): bool
+    {
+        return $this->hasPlus();
+    }
+
+    /**
+     * Whether this website gets what Plus sells. An installation that does not
+     * sell Plus holds nothing back.
+     */
+    public function hasPlusFeatures(): bool
+    {
+        return ! Billing::selling() || $this->hasPlus();
     }
 
     /** @return BelongsTo<User, $this> */
@@ -111,6 +145,8 @@ class Site extends Model
             'publication_version' => 'integer',
             'suspended_at' => 'datetime',
             'custom_domains_enabled' => 'boolean',
+            'contact_notifications_enabled' => 'boolean',
+            'contact_notification_email_verified_at' => 'datetime',
         ];
     }
 }

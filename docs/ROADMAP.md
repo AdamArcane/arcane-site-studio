@@ -42,6 +42,8 @@ Free hosted sites carry a small “Made with Arcane Sites” badge, which Plus r
 
 Decided December 14, 2026: build custom domains before any billing code, sell Plus per website at a price the operator can configure, and add a Plan and billing page for owners along with billing. Until then an admin enables custom domains per website. Start Plus at about $10 a month or $96 a year per website, and confirm the price and AI and email allowances after measuring usage and delivery costs. Start with included allowances and no automatic overages. Reusable brand kits and saved section presets are candidates for later Plus customization.
 
+Built December 14, 2026: the Plus AI allowances, the Free badge, and visitor confirmations. Step 4, owner notifications, is built too. The allowance defaults (Free: 1 generation and 5 page edits per account; Plus: 5 and 100 per website each month) are provisional until usage is measured.
+
 ### License
 
 Arcane Sites is licensed under AGPL-3.0-or-later. Before releasing the source, add a visible source link to the app and published sites, and decide what outside contributors must agree to. Without a contributor agreement, Arcane Tech cannot later relicense their work.

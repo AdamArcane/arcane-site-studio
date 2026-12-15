@@ -97,9 +97,23 @@ A website keeps Plus while Stripe retries a failed renewal (`past_due`) and unti
 
 Before starting a checkout the application asks Stripe for an existing subscription and expires older open checkouts for that website, so one website is not sold twice. Deleting a website or account cancels its subscriptions at once, without proration, and does not proceed if Stripe cannot confirm. Suspending a website or account does not cancel anything: the operator decides and acts in Stripe.
 
-`Billing::offersUpgrade()` decides whether to suggest Plus for a website: Plus is for sale and the website is neither allowed custom domains nor suspended. It drives the sidebar link, the Website settings summary, and the card on Publishing, so self-hosted installations show none of them. The prompts name planned Plus benefits as coming soon (`resources/js/components/plus-coming-soon.tsx`); remove each one there as it ships.
+`Billing::offersUpgrade()` decides whether to suggest Plus for a website: Plus is for sale and the website is neither allowed custom domains nor suspended. It drives the sidebar link, the Website settings summary, and the card on Publishing, so self-hosted installations show none of them. `resources/js/components/plus-benefits.tsx` holds the benefits the prompts list.
 
-Not handled yet: refunds, disputes, and early fraud warnings (act on Stripe's notices), sales tax, and the Free-site badge.
+### What Plus changes
+
+`Site::hasPlus()` is a subscription or an admin grant (`sites.custom_domains_enabled`, shown to admins as **Grant Plus**). `Site::hasPlusFeatures()` is also true wherever Plus is not for sale, so an installation without billing has unlimited AI, no badge, and confirmations for every website. Custom domains still need the grant.
+
+- **AI allowance** (`App\Billing\AiAllowance`). Limits apply only while Plus is for sale, and earlier requests are not counted. A Free website draws on a one-time starter allowance shared by its account. A Plus website has its own allowance for each calendar month in UTC. A request is reserved when queued, with the account row locked, counted when its proposal is ready, and released when it fails. A duplicate request keeps its original reservation. A reservation that never finishes expires after a day. Deleting a page or website refunds nothing.
+- **Badge**. Published pages decide it on each visit, so buying or losing Plus needs no republishing.
+- **Visitor confirmations**. Each contact form block turns them on, with an optional message and sign-off. The submission is saved first, then `SendContactConfirmation` checks the website again, claims the send in `contact_confirmations`, and tries once. The email is plain text, carries nothing the visitor typed, comes from `MAIL_FROM_ADDRESS`, and sets the verified owner as Reply-To. An account can send 20 a day and 200 a month, and one address receives at most one a day from the installation. Over a limit, the message is still saved and no email is sent. The owner is not told.
+
+Not handled yet: refunds, disputes, and early fraud warnings (act on Stripe's notices), and sales tax.
+
+## Contact notifications
+
+Every accepted contact submission is emailed, on every plan and every installation, unless the owner turns it off for the website. It goes to the verified account email, or to an address the owner chooses on the Contact inbox page. The submission is saved first. `SendContactNotification` then claims the send in `contact_notifications` and tries once, so a mail failure is not retried and the message waits in the inbox. The email is plain text from `MAIL_FROM_ADDRESS`, carries the visitor's name, email, and message, links to the inbox on `APP_URL`, and sets the visitor as Reply-To.
+
+A chosen address is used only after someone with access to it presses the button behind a signed link, valid for three days; until then the account email is used. Opening the link alone confirms nothing, so mail scanners cannot. Changing the address voids earlier links. An account can trigger five confirmation emails a day. An account can receive 50 a day and 500 a month. Over a limit, messages are still saved and no email is sent. It needs a queue worker and a working mailer.
 
 ## Deployment models
 
@@ -111,8 +125,8 @@ The Studio shell links its favicon, home-screen icons, and web app manifest from
 
 ## Planned commercial features
 
-- Resolve website entitlements in Laravel after owner authorization for paid site operations. Plus is subscribed per website, while the Free AI allowance belongs to the account. Keep subscription and usage state outside Puck documents and publication snapshots. Reserve AI usage transactionally against the existing request identifier, count it for a validated proposal, and release it on failure.
-- Save contact submissions through the existing active-publication validation before queuing any email. Owner notifications need no subscription. Before delivering a visitor confirmation, check the website's entitlement and the form's email settings. Check the sending allowance before any delivery. Track the submission and notification type so a retried job can recognize a completed send. Send from a verified Arcane address. Owner notifications go to the verified owner, and visitor confirmations can set the verified owner as Reply-To. Confirmations acknowledge receipt without including the submitted message. A custom domain is optional for these emails. Account verification and password reset use the existing account mail flow.
+- Keep subscription and usage state outside Puck documents and publication snapshots.
+- Account verification and password reset use the existing account mail flow.
 
 ## Hosting direction
 

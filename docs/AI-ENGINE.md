@@ -16,7 +16,7 @@ The review screen polls the stored status while the proposal is queued or genera
 
 `OpenAiProposals` saves the token usage the provider reports before it checks the response, so incomplete responses and proposals that fail validation are counted. The queued job supplies the account, website, and request ID through scoped hidden context. A response without usage, including a timeout or connection failure, leaves no record even if the provider billed for it, so compare totals with the provider's bill. A failure to save a record is reported and does not fail the proposal.
 
-Recording works on self-hosted installations without configuration. No limit reads these records yet.
+Recording works on self-hosted installations without configuration. Limits count requests, not these tokens, and apply only while Plus is for sale. See [What Plus changes](ARCHITECTURE.md#what-plus-changes).
 
 ## Proposal and apply
 

@@ -4,6 +4,8 @@
 | Paid plans are optional. They stay off until Stripe credentials
 | (STRIPE_SECRET and STRIPE_WEBHOOK_SECRET) and at least one price are set.
 | Amounts and currency come from the Stripe prices.
+|
+| The AI allowances and the Free-site badge apply only while Plus is for sale.
 */
 
 return [
@@ -15,4 +17,25 @@ return [
     // A billing portal configuration of this application's own, for a Stripe
     // account whose default portal serves something else.
     'portal_configuration' => env('STRIPE_PORTAL_CONFIGURATION'),
+
+    // Website generations and page edits. Free is a one-time starter allowance
+    // per account. Plus renews each calendar month (UTC) for each website.
+    'ai' => [
+        'free' => [
+            'generation' => (int) env('AI_FREE_GENERATIONS', 1),
+            'edit' => (int) env('AI_FREE_EDITS', 5),
+        ],
+        'plus' => [
+            'generation' => (int) env('AI_PLUS_GENERATIONS', 5),
+            'edit' => (int) env('AI_PLUS_EDITS', 100),
+        ],
+    ],
+
+    // Confirmation emails to visitors, counted per account. Anyone can type any
+    // address into a form, so these stay low.
+    'confirmations' => [
+        'per_day' => (int) env('CONFIRMATIONS_PER_DAY', 20),
+        'per_month' => (int) env('CONFIRMATIONS_PER_MONTH', 200),
+        'per_recipient_per_day' => 1,
+    ],
 ];

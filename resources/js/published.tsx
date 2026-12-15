@@ -9,6 +9,7 @@ import type { RenderDesign } from '@/builder/theme';
 type PublishedPage = {
     document: BuilderDocument;
     design: RenderDesign;
+    badge: string | null;
 };
 
 const root = document.getElementById('published-site');
@@ -39,6 +40,11 @@ if (root && payload) {
                     design={page.design}
                     editing={false}
                 />
+            )}
+            {page.badge && (
+                <p className="site-badge">
+                    <a href={page.badge}>Made with Arcane Sites</a>
+                </p>
             )}
         </div>,
     );

@@ -2,6 +2,7 @@
 
 namespace App\SiteDesign;
 
+use App\Billing\Billing;
 use App\Models\Site;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -19,7 +20,7 @@ class SiteDesign
 
     /**
      * @param  array<string, mixed>  $document
-     * @return array{siteId: int, theme: array<string, string>, images: list<array{id: string, name: string, archived: bool, url: string}>, pageLinks: array<string, string>, chrome: array{name: string, settings: Chrome, navigation: list<array{title: string, url: string}>}|null}
+     * @return array{siteId: int, theme: array<string, string>, images: list<array{id: string, name: string, archived: bool, url: string}>, pageLinks: array<string, string>, confirmationsNeedPlus: bool, chrome: array{name: string, settings: Chrome, navigation: list<array{title: string, url: string}>}|null}
      */
     public static function forDocument(Site $site, array $document, bool $editing = false): array
     {
@@ -47,6 +48,7 @@ class SiteDesign
 
         return [
             'siteId' => $site->id,
+            'confirmationsNeedPlus' => Billing::selling() && ! $site->hasPlus(),
             'pageLinks' => $links,
             'chrome' => $site->chrome === null ? null : [
                 'name' => $site->name,

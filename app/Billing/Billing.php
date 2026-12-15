@@ -50,7 +50,7 @@ class Billing
     /** Whether to suggest Plus to this website's owner: it can be bought, and they lack it. */
     public static function offersUpgrade(Site $site): bool
     {
-        return self::selling() && ! $site->isSuspended() && ! $site->customDomainsAllowed();
+        return self::selling() && ! $site->isSuspended() && ! $site->hasPlus();
     }
 
     /**

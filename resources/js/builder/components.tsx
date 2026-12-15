@@ -31,7 +31,11 @@ type Sections = StyledBlocks<
     ExtraBlocks & {
         Hero: Copy;
         Text: TextCopy;
-        ContactForm: Copy;
+        ContactForm: Copy & {
+            confirmation?: boolean;
+            confirmationMessage?: string | null;
+            confirmationSignOff?: string | null;
+        };
         ImageText: Copy & { assetId: string | null; alt: string | null };
         CallToAction: Copy & {
             linkLabel: string;
@@ -264,8 +268,30 @@ export function builderConfig(design?: RenderDesign): Config<Sections> {
                 label: 'Contact form',
                 fields: {
                     ...copyFields,
+                    confirmation: {
+                        type: 'radio',
+                        label: design?.confirmationsNeedPlus
+                            ? 'Email visitors a confirmation (needs Plus)'
+                            : 'Email visitors a confirmation',
+                        options: [
+                            { label: 'Off', value: false },
+                            { label: 'On', value: true },
+                        ],
+                    },
+                    confirmationMessage: {
+                        type: 'textarea',
+                        label: 'Confirmation message (blank for the standard one)',
+                    },
+                    confirmationSignOff: {
+                        type: 'text',
+                        label: 'Sign-off (blank for the website name). Replies go to your account email.',
+                    },
                 },
-                defaultProps: { heading: 'Get in touch', body: null },
+                defaultProps: {
+                    heading: 'Get in touch',
+                    body: null,
+                    confirmation: false,
+                },
                 render: ({ id, heading, body, puck }) => (
                     <section className="site-section">
                         <div className="site-section-inner">

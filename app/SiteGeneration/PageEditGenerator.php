@@ -31,7 +31,7 @@ class PageEditGenerator
                 continue;
             }
 
-            unset($section['props']['assetId'], $section['props']['alt'], $section['props']['presentation'], $section['props']['linkIcon'], $section['props']['ctaStyle'], $section['props']['contentStyle']);
+            unset($section['props']['assetId'], $section['props']['alt'], $section['props']['presentation'], $section['props']['linkIcon'], $section['props']['ctaStyle'], $section['props']['contentStyle'], $section['props']['confirmation'], $section['props']['confirmationMessage'], $section['props']['confirmationSignOff']);
             $savedSections[] = $section;
         }
 
@@ -109,8 +109,13 @@ class PageEditGenerator
             }
 
             if ($type === ($original['type'] ?? null)) {
-                $appearance = $type === 'CallToAction' ? ['linkIcon', 'ctaStyle'] : ['contentStyle'];
-                $props += array_intersect_key($original['props'] ?? [], array_flip($appearance));
+                $kept = match ($type) {
+                    'CallToAction' => ['linkIcon', 'ctaStyle'],
+                    // The owner's email settings are not the provider's to change.
+                    'ContactForm' => ['contentStyle', 'confirmation', 'confirmationMessage', 'confirmationSignOff'],
+                    default => ['contentStyle'],
+                };
+                $props += array_intersect_key($original['props'] ?? [], array_flip($kept));
             }
 
             if ($type === 'ContactForm' && ($original['type'] ?? null) !== 'ContactForm') {

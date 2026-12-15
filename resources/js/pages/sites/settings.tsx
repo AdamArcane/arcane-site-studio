@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
-import { PlusComingSoon } from '@/components/plus-coming-soon';
+import { PlusBenefits } from '@/components/plus-benefits';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -416,7 +416,7 @@ function PlanSummary() {
             <p className="text-sm">
                 This website is on Free. Plus adds your own domain.
             </p>
-            <PlusComingSoon />
+            <PlusBenefits />
             <Button asChild variant="outline">
                 <Link href={billing()}>See Plus</Link>
             </Button>
