@@ -1,0 +1,24 @@
+---
+import Layout from '../layouts/Site.astro';
+import Signup from '../components/Signup.astro';
+import Closing from '../components/Closing.astro';
+import ExampleCard from '../components/ExampleCard.astro';
+import { examples } from '../site';
+---
+<Layout page="examples" title="Website examples" description="Explore three fictional websites made with Arcane Site Studio for a creator, a solo business, and a hobby project.">
+    <div class="shell page-intro">
+        <p class="eyebrow">Examples</p>
+        <h1>What a simple site can do.</h1>
+        <p class="lede">Explore three fictional websites built and published in Studio using features on the hosted Free plan.</p>
+        <Signup />
+    </div>
+    <section class="section samples-section">
+        <div class="shell">
+            <h2 class="sr-only">Browse example websites</h2>
+            <div class="example-grid">
+                {examples.map(example => <ExampleCard example={example} />)}
+            </div>
+        </div>
+    </section>
+    <Closing />
+</Layout>

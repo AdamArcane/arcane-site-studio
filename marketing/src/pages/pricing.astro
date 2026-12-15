@@ -1,0 +1,82 @@
+---
+import Layout from '../layouts/Site.astro';
+import Signup from '../components/Signup.astro';
+import { install, plus } from '../site';
+---
+<Layout page="pricing" title="Pricing and self-hosting" description="Compare Free, Plus, and Self-hosted. Publish one free website, connect your own domain with Plus, or install Arcane Sites.">
+    <div class="shell page-intro pricing-intro">
+        <p class="eyebrow">Pricing</p>
+        <h1>A website within reach.</h1>
+        <p class="lede">Publish for free, upgrade a site when you need more, or run the open-source software on your own server.</p>
+    </div>
+
+    <section class="shell pricing-section" aria-labelledby="plans">
+        <h2 class="sr-only" id="plans">Compare Free, Plus, and Self-hosted</h2>
+        <div class="plan-grid">
+            <article class="plan">
+                <p class="eyebrow">Hosted by Arcane</p>
+                <h3>Free</h3>
+                <p class="price">$0</p>
+                <p>Build and publish one website on an Arcane Sites address.</p>
+                <Signup />
+                <ul>
+                    <li>Multiple pages, visual editing, and private previews</li>
+                    <li>Contact inbox and owner email notifications</li>
+                    <li>Starter AI allowance per account</li>
+                    <li>“Made with Arcane Sites” badge</li>
+                </ul>
+            </article>
+
+            <article class="plan plus-plan">
+                <p class="eyebrow">Hosted by Arcane</p>
+                <h3>Plus</h3>
+                <p class="price">{plus.monthly}<span> / month</span></p>
+                <p class="yearly-price">or <strong>{plus.yearly} / year</strong> · per website</p>
+                <p>Everything in Free, plus more room to make the site your own.</p>
+                <Signup />
+                <ul>
+                    <li>Connect a domain you already own</li>
+                    <li>Larger monthly AI allowance per website</li>
+                    <li>Optional visitor confirmation emails</li>
+                    <li>Remove the “Made with Arcane Sites” badge</li>
+                </ul>
+            </article>
+
+            <article class="plan">
+                <p class="eyebrow">Run it yourself</p>
+                <h3>Self-hosted</h3>
+                <p class="price">$0<span> software</span></p>
+                <p>Install Arcane Sites on your own infrastructure under the AGPL-3.0-or-later license.</p>
+                <a class="button button-secondary" href={install}>Installation guide <span aria-hidden="true">↗</span></a>
+                <ul>
+                    <li>Visual editing, private previews, and publishing</li>
+                    <li>Use your own domain and configure storage and email</li>
+                    <li>Supply your own AI credentials if you want AI features</li>
+                    <li>Server, domain, email, and AI costs depend on your providers</li>
+                </ul>
+            </article>
+        </div>
+    </section>
+
+    <section class="section shell faq-section">
+        <h2>Questions about plans</h2>
+        <div class="faq">
+            <details>
+                <summary>Can I keep my Free website published?</summary>
+                <p>Yes. Free covers one published website per account on an Arcane Sites address. You can edit it, publish updates, and receive contact messages.</p>
+            </details>
+            <details>
+                <summary>How do I upgrade to Plus?</summary>
+                <p>Start with an account and create a website. Open Plan and billing in Studio to choose monthly or yearly billing for that website.</p>
+            </details>
+            <details>
+                <summary>What happens when I cancel Plus?</summary>
+                <p>You keep Plus through the end of the paid period. When Plus ends, your site’s Arcane Sites address keeps working and your connected domain redirects there. Your saved drafts and inbox stay in Studio.</p>
+            </details>
+            <details>
+                <summary>What do I need to self-host?</summary>
+                <p>You’ll need a server that can run Laravel, a database, and a domain with HTTPS for publishing. Configure storage, a queue worker, and mail for the features you use. See the <a class="text-link" href={install}>installation guide</a> for the full setup.</p>
+            </details>
+        </div>
+    </section>
+</Layout>

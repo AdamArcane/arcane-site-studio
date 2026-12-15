@@ -1,0 +1,17 @@
+---
+import type { Example } from '../site';
+const { example }: { example: Example } = Astro.props;
+const screenshot = `/marketing/${example.slug}-preview.webp`;
+const href = example.url ?? screenshot;
+---
+<article class="example-card">
+    <a class="example-thumb" href={href} aria-label={`View the ${example.name} ${example.url ? "demo" : "screenshot"}`}>
+        <img src={screenshot} width="1200" height="800" alt={`Published ${example.name} homepage`} loading="lazy">
+    </a>
+    <div class="example-info">
+        <p class="eyebrow">{example.audience}</p>
+        <h3>{example.name}</h3>
+        <p>{example.summary}</p>
+        <a class="text-link" href={href}>{example.url ? "View demo" : "Open screenshot"} <span class="sr-only">{example.name}</span><span aria-hidden="true">↗</span></a>
+    </div>
+</article>
