@@ -174,7 +174,10 @@ export type RenderDesign = {
     images: SiteImage[];
 };
 
-export type SiteDesign = RenderDesign & { siteId: number };
+export type SiteDesign = RenderDesign & {
+    siteId: number;
+    stockImages?: boolean;
+};
 
 function luminance(hex: string) {
     const channels = [1, 3, 5].map((position) => {

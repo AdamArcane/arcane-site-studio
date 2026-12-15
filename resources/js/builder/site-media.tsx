@@ -5,6 +5,7 @@ import type { RenderDesign, SiteDesign, SiteImage } from './theme';
 const SiteMediaContext = createContext<{
     images: SiteImage[];
     siteId: number;
+    stockImages: boolean;
     addImage: (image: SiteImage) => void;
 } | null>(null);
 
@@ -28,6 +29,7 @@ export function SiteMediaProvider({
             value={{
                 images,
                 siteId: design.siteId,
+                stockImages: design.stockImages ?? false,
                 addImage: (image) =>
                     setUploads((current) => [image, ...current]),
             }}
