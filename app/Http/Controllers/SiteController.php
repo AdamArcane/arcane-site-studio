@@ -9,7 +9,9 @@ use App\Models\User;
 use App\Publishing\CustomDomains;
 use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
+use App\SiteDesign\SampleImages;
 use App\SiteDesign\SiteImageStorage;
+use App\SiteDesign\StarterTemplates;
 use App\SiteGeneration\WebsiteBrief;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +24,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Stripe\Exception\ApiErrorException;
+use Throwable;
 
 class SiteController extends Controller
 {
@@ -31,6 +34,7 @@ class SiteController extends Controller
 
         return Inertia::render('dashboard', [
             // Set when the account has to upgrade before it can add a website.
+            'templates' => collect(StarterTemplates::TYPES)->map(fn (array $type, string $id) => ['id' => $id, 'label' => $type['label'], 'description' => $type['description']])->values(),
             'upgradeToAdd' => $free->isEmpty() ? null : ['name' => $free->first()->name, 'count' => $free->count()],
             'sites' => $request->user()->sites()
                 ->select(['id', 'name', 'suspended_at'])
@@ -42,34 +46,67 @@ class SiteController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $attributes = $request->validate(['name' => ['required', 'string', 'max:120']]);
+        $input = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'template' => ['nullable', 'string', Rule::in(array_keys(StarterTemplates::TYPES))],
+        ]);
+        $template = $input['template'] ?? null;
+        $created = null;
 
-        $site = DB::transaction(function () use ($request, $attributes): Site {
-            // Locked so two requests at once cannot both pass the check.
-            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            if (Billing::websitesBlockingAnother($user)->isNotEmpty()) {
-                throw ValidationException::withMessages(['name' => 'Upgrade your Free website to Plus before adding another.']);
+        try {
+            $site = DB::transaction(function () use ($request, $input, $template, &$created): Site {
+                // Locked so two requests at once cannot both pass the check.
+                $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+                if (Billing::websitesBlockingAnother($user)->isNotEmpty()) {
+                    throw ValidationException::withMessages(['name' => 'Upgrade your Free website to Plus before adding another.']);
+                }
+
+                $site = $created = $user->sites()->create(['name' => $input['name']]);
+
+                if ($template === null) {
+                    $site->pages()->create([
+                        'title' => 'Home',
+                        'slug' => 'home',
+                        'content' => [
+                            'root' => (object) [],
+                            'content' => [[
+                                'type' => 'Hero',
+                                'props' => [
+                                    'id' => 'starter-hero',
+                                    'heading' => $site->name,
+                                    'body' => 'Introduce your business and tell visitors what you do.',
+                                ],
+                            ]],
+                        ],
+                    ]);
+
+                    return $site;
+                }
+
+                $site->forceFill([
+                    'theme' => StarterTemplates::theme($template),
+                    'chrome' => ['logoId' => null, 'logoAlt' => null, 'showNavigation' => true, 'navigation' => [], 'footerText' => null, 'footerLinks' => [], 'phone' => null],
+                ])->save();
+
+                $pages = StarterTemplates::pages($template, $site->name, fn (string $style): string => SampleImages::ensure($site, $style)->id);
+                foreach ($pages as $page) {
+                    $site->pages()->create([
+                        'title' => $page['title'],
+                        'slug' => $page['slug'],
+                        'content' => ['root' => (object) [], 'content' => $page['content']],
+                    ]);
+                }
+
+                return $site;
+            }, 3);
+        } catch (Throwable $exception) {
+            // Sample images are written to storage before the database commits.
+            if ($created !== null && $template !== null) {
+                SiteImageStorage::purge($created->user_id, $created->id);
             }
 
-            $site = $user->sites()->create($attributes);
-            $site->pages()->create([
-                'title' => 'Home',
-                'slug' => 'home',
-                'content' => [
-                    'root' => (object) [],
-                    'content' => [[
-                        'type' => 'Hero',
-                        'props' => [
-                            'id' => 'starter-hero',
-                            'heading' => $site->name,
-                            'body' => 'Introduce your business and tell visitors what you do.',
-                        ],
-                    ]],
-                ],
-            ]);
-
-            return $site;
-        }, 3);
+            throw $exception;
+        }
 
         return to_route('sites.show', $site);
     }
@@ -139,9 +176,12 @@ class SiteController extends Controller
         Gate::authorize('update', $site);
         $attributes = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'website_details' => ['sometimes', 'array:kind,description,goal,audience,tone,appearance'],
+            'website_details' => ['sometimes', 'array:kind,description,location,offerings,differentiators,goal,audience,tone,appearance'],
             'website_details.kind' => ['nullable', Rule::in(WebsiteBrief::KINDS)],
             'website_details.description' => ['nullable', 'string', 'min:20', 'max:4000'],
+            'website_details.location' => ['nullable', 'string', 'max:200'],
+            'website_details.offerings' => ['nullable', 'string', 'max:1200'],
+            'website_details.differentiators' => ['nullable', 'string', 'max:800'],
             'website_details.goal' => ['nullable', 'string', 'max:400'],
             'website_details.audience' => ['nullable', 'string', 'max:300'],
             'website_details.tone' => ['nullable', Rule::in(WebsiteBrief::TONES)],

@@ -15,6 +15,9 @@ import * as sites from '@/routes/sites';
 type TextField =
     | 'kind'
     | 'description'
+    | 'location'
+    | 'offerings'
+    | 'differentiators'
     | 'goal'
     | 'audience'
     | 'tone'
@@ -33,7 +36,11 @@ type Props = {
 
 const tabs = [
     { id: 'type', label: 'Site type', fields: ['kind'] },
-    { id: 'about', label: 'About', fields: ['description'] },
+    {
+        id: 'about',
+        label: 'About',
+        fields: ['description', 'location', 'offerings', 'differentiators'],
+    },
     { id: 'goals', label: 'Goals', fields: ['goal', 'audience'] },
     { id: 'style', label: 'Style', fields: ['tone', 'appearance'] },
 ] as const;
@@ -276,6 +283,29 @@ function WebsiteSettingsForm({
                                             'Tell us about it',
                                             'Describe the work, services, or story you want visitors to know about. Use at least 20 characters.',
                                             4000,
+                                            true,
+                                        )}
+                                        {textField(
+                                            errors,
+                                            'offerings',
+                                            'Services or products (optional)',
+                                            'List what you offer, one per line, with a few details about each. The more specific you are, the less generic the copy.',
+                                            1200,
+                                            true,
+                                        )}
+                                        {textField(
+                                            errors,
+                                            'location',
+                                            'Where are you? (optional)',
+                                            'A town, region, or the areas you cover.',
+                                            200,
+                                        )}
+                                        {textField(
+                                            errors,
+                                            'differentiators',
+                                            'What sets you apart? (optional)',
+                                            'Real strengths only, such as years in business, qualifications, or how you work. Nothing is added that you do not write here.',
+                                            800,
                                             true,
                                         )}
                                     </div>

@@ -1,4 +1,4 @@
 web_extra_daemons:
     - name: laravel-queue
-      command: php artisan queue:work --timeout=75
+      command: php artisan queue:work --timeout=240
       directory: /var/www/html

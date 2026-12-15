@@ -7,6 +7,7 @@ import {
     X,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
+import { sampleImages } from '@/builder/sample-images';
 import { useSiteMedia } from '@/builder/site-media';
 import type { SiteImage } from '@/builder/theme';
 import InputError from '@/components/input-error';
@@ -20,6 +21,10 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import {
+    show as showSample,
+    store as storeSample,
+} from '@/routes/sample-images';
 import { store } from '@/routes/site-media';
 
 export function AssetPicker({
@@ -103,6 +108,44 @@ export function AssetPicker({
             setPending(image.id);
         } catch {
             setError('The upload could not be completed. Please try again.');
+        } finally {
+            setUploading(false);
+        }
+    }
+
+    async function addSample(style: string) {
+        if (!media || uploading) {
+            return;
+        }
+
+        setError('');
+        setUploading(true);
+        try {
+            const cookie = document.cookie
+                .split('; ')
+                .find((entry) => entry.startsWith('XSRF-TOKEN='));
+            const response = await fetch(storeSample.url(media.siteId), {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': decodeURIComponent(
+                        cookie?.slice('XSRF-TOKEN='.length) ?? '',
+                    ),
+                },
+                body: JSON.stringify({ style }),
+            });
+
+            if (!response.ok) {
+                throw new Error('Sample failed.');
+            }
+
+            const image: SiteImage = await response.json();
+            media.addImage(image);
+            setQuery('');
+            setPending(image.id);
+        } catch {
+            setError('The sample image could not be added. Please try again.');
         } finally {
             setUploading(false);
         }
@@ -227,6 +270,40 @@ export function AssetPicker({
                     <p className="mt-2 text-xs text-muted-foreground">
                         JPEG, PNG, or WebP, up to 5 MB.
                     </p>
+                    <div className="mt-3">
+                        <p className="text-xs font-medium text-muted-foreground">
+                            Or start with a sample in your brand color
+                        </p>
+                        <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                            {sampleImages.map((sample) => (
+                                <li key={sample.id}>
+                                    <button
+                                        type="button"
+                                        disabled={uploading || !media}
+                                        onClick={() =>
+                                            void addSample(sample.id)
+                                        }
+                                        aria-label={`Use the ${sample.label} sample image`}
+                                        className="block w-full overflow-hidden rounded-md border transition hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                                    >
+                                        {media && (
+                                            <img
+                                                src={showSample.url({
+                                                    site: media.siteId,
+                                                    style: sample.id,
+                                                })}
+                                                alt=""
+                                                width={480}
+                                                height={300}
+                                                loading="lazy"
+                                                className="aspect-[8/5] w-full object-cover"
+                                            />
+                                        )}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
                     {uploading && (
                         <p
                             role="status"

@@ -89,11 +89,12 @@ it('records website generation', function () {
     fakeProviderResponse(['pages' => []]);
     (new GenerateSiteProposal($this->site->proposals()->sole()->id))->handle(app(SiteGenerator::class));
 
-    $record = AiUsageRecord::query()->sole();
-    expect($record->operation)->toBe('arcane_site_proposal')
-        ->and($record->user_id)->toBe($this->owner->id)
-        ->and($record->site_id)->toBe($this->site->id)
-        ->and($record->request_key)->toBe($key);
+    // The draft and the editor pass are separate provider calls, recorded apart so their cost can be compared.
+    $records = AiUsageRecord::query()->orderBy('id')->get();
+    expect($records->pluck('operation')->all())->toBe(['arcane_site_proposal', 'arcane_site_critique'])
+        ->and($records->pluck('user_id')->unique()->all())->toBe([$this->owner->id])
+        ->and($records->pluck('site_id')->unique()->all())->toBe([$this->site->id])
+        ->and($records->pluck('request_key')->unique()->all())->toBe([$key]);
 });
 
 it('records billed calls whose output is unusable', function (array $output, string $status) {

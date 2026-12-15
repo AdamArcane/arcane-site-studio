@@ -4,13 +4,16 @@ use App\Jobs\GenerateSiteProposal;
 use App\Models\Site;
 use App\Models\SiteProposal;
 use App\Models\User;
+use App\SiteDesign\SampleImages;
 use App\SiteGeneration\OpenAiSiteGenerator;
 use App\SiteGeneration\ProposalPages;
 use App\SiteGeneration\SiteGenerator;
+use App\SiteGeneration\WebsiteBrief;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -330,4 +333,126 @@ it('turns generated service and FAQ items into editable validated blocks', funct
             'question' => 'What should I ask?', 'answer' => 'Ask about the scope of the work.',
         ])
         ->and($pages[1]['document']['content'][2]['type'])->toBe('ContactForm');
+});
+
+it('turns generated layouts, hero buttons, and image choices into validated blocks', function () {
+    Storage::fake('site-media');
+    $site = User::factory()->create()->sites()->create(['name' => 'Studio North']);
+    $output = ['pages' => [
+        ['title' => 'Home', 'slug' => 'home', 'sections' => [
+            ['type' => 'Hero', 'heading' => 'Studio North', 'body' => 'Ceramics.', 'eyebrow' => 'Ceramics workshops', 'layout' => 'split', 'image' => 'waves',
+                'linkLabel' => 'See workshops', 'linkUrl' => '/workshops', 'secondaryLabel' => 'Elsewhere', 'secondaryUrl' => '/nowhere'],
+            ['type' => 'Services', 'heading' => 'What we offer', 'layout' => 'icons', 'items' => [['title' => 'Classes', 'body' => 'Group classes.']]],
+            ['type' => 'Text', 'heading' => 'Hello', 'body' => 'Welcome.', 'layout' => 'columns'],
+            ['type' => 'ImageText', 'heading' => 'The studio', 'body' => 'Our space.', 'image' => 'dunes'],
+        ]],
+        ['title' => 'Workshops', 'slug' => 'workshops', 'sections' => [
+            ['type' => 'Hero', 'heading' => 'Workshops', 'body' => null, 'layout' => 'split', 'image' => 'not-a-style'],
+            ['type' => 'Text', 'heading' => 'Learn', 'body' => 'Classes.', 'layout' => 'cards'],
+        ]],
+    ]];
+
+    $pages = ProposalPages::fromProvider($output, $site);
+    [$hero, $services, $text, $imageText] = $pages[0]['document']['content'];
+
+    expect($hero['props'])->toMatchArray(['layout' => 'split', 'eyebrow' => 'Ceramics workshops', 'linkUrl' => '/workshops'])
+        ->and($hero['props'])->not->toHaveKeys(['secondaryLabel', 'secondaryUrl'])
+        ->and($site->images()->whereKey($hero['props']['assetId'])->exists())->toBeTrue()
+        ->and($imageText['props']['assetId'])->not->toBe($hero['props']['assetId'])
+        ->and($services['props']['layout'])->toBe('icons')
+        ->and($text['props']['layout'])->toBe('columns');
+
+    // Unknown styles leave the slot empty, a split Hero without a picture is centred, and a layout from another block is dropped.
+    [$inner, $innerText] = $pages[1]['document']['content'];
+    expect($inner['props']['layout'])->toBe('centered')
+        ->and($inner['props'])->not->toHaveKey('assetId')
+        ->and($innerText['props'])->not->toHaveKey('layout');
+});
+
+it('leaves image slots empty when there is no website to hold the art', function () {
+    $output = ['pages' => [
+        ['title' => 'Home', 'slug' => 'home', 'sections' => [['type' => 'Hero', 'heading' => 'Hi', 'body' => null, 'layout' => 'image', 'image' => 'waves']]],
+        ['title' => 'About', 'slug' => 'about', 'sections' => [['type' => 'Text', 'heading' => 'About', 'body' => 'Us.']]],
+    ]];
+
+    expect(ProposalPages::fromProvider($output)[0]['document']['content'][0]['props'])->not->toHaveKey('assetId');
+});
+
+it('offers the generator the layouts, hero buttons, and image styles the editor supports', function () {
+    $schema = (fn () => $this->schema())->call(app(OpenAiSiteGenerator::class));
+    $section = $schema['properties']['pages']['items']['properties']['sections']['items']['properties'];
+
+    expect($section['type']['enum'])->toContain('ImageText')
+        ->and($section['image']['enum'])->toBe([...array_keys(SampleImages::STYLES), null])
+        ->and(array_diff(array_merge(...array_values(ProposalPages::LAYOUTS)), $section['layout']['enum']))->toBe([]);
+});
+
+function fakeProposalResponse(array $proposal): array
+{
+    return [
+        'status' => 'completed',
+        'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => json_encode($proposal)]]]],
+    ];
+}
+
+it('drafts at the configured effort and then has an editor revise the draft', function () {
+    $revised = proposalFixture();
+    $revised['pages'][0]['sections'][0]['heading'] = 'Meet the studio';
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/responses' => Http::sequence()
+        ->push(fakeProposalResponse(proposalFixture()))
+        ->push(fakeProposalResponse($revised))]);
+
+    $result = app(OpenAiSiteGenerator::class)->generate('Studio North', 'Ceramics workshops.');
+
+    expect($result['pages'][0]['sections'][0]['heading'])->toBe('Meet the studio');
+    $sent = Http::recorded()->map(fn ($pair) => $pair[0])->values();
+    expect($sent)->toHaveCount(2)
+        ->and($sent[0]['reasoning']['effort'])->toBe('medium')
+        ->and($sent[0]['text']['format']['name'])->toBe('arcane_site_proposal')
+        ->and($sent[1]['reasoning']['effort'])->toBe('low')
+        ->and($sent[1]['text']['format']['name'])->toBe('arcane_site_critique')
+        ->and(json_decode($sent[1]['input'], true)['draft'])->toBe(proposalFixture());
+});
+
+it('keeps the draft when the editor pass fails or returns an unusable proposal', function (array $second) {
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/responses' => Http::sequence()
+        ->push(fakeProposalResponse(proposalFixture()))
+        ->push($second)]);
+
+    expect(app(OpenAiSiteGenerator::class)->generate('Studio North', 'Ceramics workshops.'))->toBe(proposalFixture());
+})->with([
+    'provider error' => [['status' => 'failed']],
+    'no home page' => [['status' => 'completed', 'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => '{"pages":[{"title":"A","slug":"a","sections":[]},{"title":"B","slug":"b","sections":[]}]}']]]]]],
+]);
+
+it('can skip the editor pass and reasoning effort is configurable', function () {
+    config(['services.openai.site_critique' => false, 'services.openai.site_effort' => 'high']);
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/responses' => Http::response(fakeProposalResponse(proposalFixture()))]);
+
+    app(OpenAiSiteGenerator::class)->generate('Studio North', 'Ceramics workshops.');
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request) => $request['reasoning']['effort'] === 'high');
+});
+
+it('puts the richer brief details in the saved brief', function () {
+    $owner = User::factory()->create();
+    $site = $owner->sites()->create(['name' => 'Summit Plumbing']);
+
+    $this->actingAs($owner)->put(route('sites.update', $site), ['name' => 'Summit Plumbing', 'website_details' => [
+        'kind' => 'Business',
+        'description' => 'A family plumbing firm serving the valley.',
+        'location' => 'Eagle Valley',
+        'offerings' => "Boiler servicing\nEmergency leak repair",
+        'differentiators' => 'Family run since 1998.',
+    ]])->assertSessionHasNoErrors();
+
+    $brief = $site->fresh()->website_brief;
+    expect($brief)->toContain('Location or area served: Eagle Valley')
+        ->and($brief)->toContain("Services or products: Boiler servicing\nEmergency leak repair")
+        ->and($brief)->toContain('What sets it apart: Family run since 1998.');
+    expect(WebsiteBrief::import($brief))->toMatchArray(['location' => 'Eagle Valley', 'differentiators' => 'Family run since 1998.']);
 });

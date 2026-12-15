@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 import { ArrowUpRight, PanelsTopLeft, Plus } from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
@@ -13,6 +14,7 @@ import { show, store } from '@/routes/sites';
 import './dashboard.css';
 
 type Props = {
+    templates: { id: string; label: string; description: string }[];
     sites: Paginated<
         SiteSummary & { pages_count: number; suspended_at: string | null }
     >;
@@ -25,7 +27,10 @@ function siteInitial(name: string) {
     return segments.segment(name).containing(0)?.segment.toLocaleUpperCase();
 }
 
-export default function Dashboard({ sites, upgradeToAdd }: Props) {
+export default function Dashboard({ sites, templates, upgradeToAdd }: Props) {
+    const [template, setTemplate] = useState('');
+    const chosen = templates.find((entry) => entry.id === template);
+
     return (
         <WorkspacePage>
             <Head title="Your websites" />
@@ -72,6 +77,36 @@ export default function Dashboard({ sites, upgradeToAdd }: Props) {
                                         Create website
                                     </Button>
                                 </div>
+                                <Label htmlFor="site-template">
+                                    Start from
+                                </Label>
+                                <select
+                                    id="site-template"
+                                    name="template"
+                                    value={template}
+                                    onChange={(event) =>
+                                        setTemplate(event.target.value)
+                                    }
+                                    aria-describedby="site-template-help"
+                                    className="websites-name-input h-11 min-w-0 rounded-md border bg-background px-3 text-base sm:text-sm"
+                                >
+                                    <option value="">
+                                        A blank website with one page
+                                    </option>
+                                    {templates.map((entry) => (
+                                        <option key={entry.id} value={entry.id}>
+                                            {entry.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p
+                                    id="site-template-help"
+                                    className="text-sm opacity-85"
+                                >
+                                    {chosen
+                                        ? `${chosen.description} Everything is editable, and you can change the look later.`
+                                        : 'Or pick a starting point with ready-made pages and a matching look.'}
+                                </p>
                                 <InputError
                                     id="website-name-error"
                                     message={errors.name}

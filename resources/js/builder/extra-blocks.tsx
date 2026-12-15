@@ -1,6 +1,7 @@
 import type { Config, Slot } from '@puckeditor/core';
 import type { StyledBlocks } from './block-presentation';
 import { registerOverlayPortal, usePuck } from '@puckeditor/core';
+import { Check } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { CanvasAction, CanvasText, showCanvasCopy } from './canvas-content';
 import { BlockPlaceholder } from './block-placeholder';
@@ -58,8 +59,13 @@ type ColumnWidgets = StyledBlocks<{
     ClickToCall: { phone: string | null; label: string };
 }>;
 
+export type ServicesLayout = 'cards' | 'icons' | 'rows';
+
 export type ExtraBlocks = Omit<ColumnWidgets, 'Text'> & {
-    Services: Copy & { items: (Offer & Picture)[] };
+    Services: Copy & {
+        layout?: ServicesLayout;
+        items: (Offer & Picture)[];
+    };
     Gallery: Copy & { items: Slide[] };
     Testimonials: Copy & { items: Quote[] };
     Faq: Copy & { items: Answer[] };
@@ -144,6 +150,7 @@ function BlockCollection({
     empty,
     editing,
     className = 'site-block-grid',
+    layout,
     children,
 }: {
     id: string;
@@ -151,13 +158,21 @@ function BlockCollection({
     empty: boolean;
     editing: boolean;
     className?: string;
+    layout?: string;
     children: ReactNode;
 }) {
     if (empty) {
         return editing ? <BlockPlaceholder kind={kind} blockId={id} /> : null;
     }
 
-    return <div className={className}>{children}</div>;
+    return (
+        <div
+            className={className}
+            data-layout={layout && layout !== 'cards' ? layout : undefined}
+        >
+            {children}
+        </div>
+    );
 }
 
 function FeedLink({
@@ -201,9 +216,11 @@ function OfferGrid({
     items,
     design,
     editing,
+    layout = 'cards',
 }: {
     id: string;
     kind: 'Services' | 'Pricing';
+    layout?: ServicesLayout;
     items: (Offer & Partial<Picture>)[];
     design?: RenderDesign;
     editing: boolean;
@@ -214,9 +231,15 @@ function OfferGrid({
             kind={kind}
             empty={!items.length}
             editing={editing}
+            layout={layout}
         >
             {items.map((item, index) => (
                 <article className="site-block-card" key={index}>
+                    {layout === 'icons' && (
+                        <span className="site-offer-marker" aria-hidden="true">
+                            <Check size={18} strokeWidth={3} />
+                        </span>
+                    )}
                     <SitePicture
                         assetId={item.assetId ?? null}
                         alt={item.alt ?? null}
@@ -362,9 +385,18 @@ export function extraBlocks(
 
     return {
         Services: {
-            label: 'Services grid',
+            label: 'Services',
             fields: {
                 ...copyFields,
+                layout: {
+                    type: 'radio',
+                    label: 'Layout',
+                    options: [
+                        { label: 'Cards', value: 'cards' },
+                        { label: 'Icon list', value: 'icons' },
+                        { label: 'Alternating rows', value: 'rows' },
+                    ],
+                },
                 items: {
                     type: 'array',
                     label: 'Services',
@@ -378,8 +410,13 @@ export function extraBlocks(
                     getItemSummary: (item) => item.title,
                 },
             },
-            defaultProps: { heading: 'Our services', body: null, items: [] },
-            render: ({ id, heading, body, items, puck }) => (
+            defaultProps: {
+                heading: 'Our services',
+                body: null,
+                layout: 'cards',
+                items: [],
+            },
+            render: ({ id, heading, body, items, layout, puck }) => (
                 <Section
                     id={id}
                     heading={heading}
@@ -389,6 +426,7 @@ export function extraBlocks(
                     <OfferGrid
                         id={id}
                         kind="Services"
+                        layout={layout}
                         items={items}
                         design={design}
                         editing={puck.isEditing}

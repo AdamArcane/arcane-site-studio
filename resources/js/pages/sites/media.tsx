@@ -1,5 +1,13 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { Archive, ImagePlus, Images, Trash2, Upload } from 'lucide-react';
+import {
+    Archive,
+    ImagePlus,
+    Images,
+    Plus,
+    Sparkles,
+    Trash2,
+    Upload,
+} from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
 import { confirmVisit } from '@/components/confirm-visit';
@@ -8,6 +16,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { siteToolLayout } from '@/layouts/app/site-tool-layout';
+import {
+    show as showSample,
+    store as storeSample,
+} from '@/routes/sample-images';
 import {
     destroy,
     index,
@@ -22,9 +34,10 @@ type Props = {
     site: SiteSummary;
     archived: boolean;
     images: Paginated<{ id: string; name: string }>;
+    samples: { id: string; label: string }[];
 };
 
-export default function Media({ site, archived, images }: Props) {
+export default function Media({ site, archived, images, samples }: Props) {
     return (
         <WorkspacePage>
             <Head title={`Media library · ${site.name}`} />
@@ -91,6 +104,78 @@ export default function Media({ site, archived, images }: Props) {
                         </div>
                     )}
                 </Form>
+            )}
+            {!archived && (
+                <section
+                    aria-labelledby="samples-heading"
+                    className="rounded-xl border bg-card p-4 sm:p-6"
+                >
+                    <div className="flex items-start gap-4">
+                        <span
+                            className="workspace-icon grid size-11 shrink-0 place-items-center rounded-lg"
+                            aria-hidden="true"
+                        >
+                            <Sparkles size={21} />
+                        </span>
+                        <div className="min-w-0 space-y-1">
+                            <h2
+                                id="samples-heading"
+                                className="font-serif text-2xl leading-tight tracking-tight"
+                            >
+                                Sample images
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                Abstract artwork drawn in your theme's brand
+                                color, free to use until you have your own
+                                photos. Adding one puts a copy in your library.
+                            </p>
+                        </div>
+                    </div>
+                    <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                        {samples.map((sample) => (
+                            <li
+                                key={sample.id}
+                                className="overflow-hidden rounded-lg border bg-background"
+                            >
+                                <img
+                                    src={showSample.url({
+                                        site: site.id,
+                                        style: sample.id,
+                                    })}
+                                    alt=""
+                                    width={480}
+                                    height={300}
+                                    loading="lazy"
+                                    className="aspect-[8/5] w-full object-cover"
+                                />
+                                <Form
+                                    {...storeSample.form(site.id)}
+                                    options={{ preserveScroll: true }}
+                                >
+                                    {({ processing }) => (
+                                        <>
+                                            <input
+                                                type="hidden"
+                                                name="style"
+                                                value={sample.id}
+                                            />
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="w-full justify-between rounded-none"
+                                                disabled={processing}
+                                                aria-label={`Add ${sample.label} to the media library`}
+                                            >
+                                                {sample.label}
+                                                <Plus aria-hidden="true" />
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
             )}
             <nav
                 aria-label="Media filters"

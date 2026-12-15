@@ -48,6 +48,9 @@ export type Visibility = keyof typeof visibilityScreens;
 
 export const PreviewScreen = createContext<Screen | null>(null);
 
+/** Top-level sections the site theme tints to alternate backgrounds. */
+export const RhythmContext = createContext<ReadonlySet<string>>(new Set());
+
 export function screensFor(visibility: Visibility): readonly Screen[] {
     return visibilityScreens[visibility] ?? visibilityScreens.all;
 }

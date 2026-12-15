@@ -5,6 +5,7 @@ use App\Http\Controllers\ContactNotificationController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageEditController;
+use App\Http\Controllers\SampleImageController;
 use App\Http\Controllers\SiteChromeController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SiteDomainController;
@@ -50,6 +51,8 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     Route::get('sites/{site}/theme', [SiteThemeController::class, 'edit'])->name('site-theme.edit');
     Route::put('sites/{site}/theme', [SiteThemeController::class, 'update'])->name('site-theme.update');
+    Route::get('sites/{site}/sample-images/{style}', [SampleImageController::class, 'show'])->name('sample-images.show');
+    Route::post('sites/{site}/sample-images', [SampleImageController::class, 'store'])->middleware('throttle:30,1')->name('sample-images.store');
     Route::get('sites/{site}/media', [SiteImageController::class, 'index'])->name('site-media.index');
     Route::post('sites/{site}/media', [SiteImageController::class, 'store'])->name('site-media.store');
     Route::get('sites/{site}/media/{image}', [SiteImageController::class, 'show'])->name('site-media.show');

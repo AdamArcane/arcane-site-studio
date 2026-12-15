@@ -15,7 +15,7 @@ class OpenAiProposals
      * @param  array<string, mixed>  $schema
      * @return array<string, mixed>
      */
-    public function request(string $name, string $instructions, array $input, array $schema, int $maxOutputTokens): array
+    public function request(string $name, string $instructions, array $input, array $schema, int $maxOutputTokens, string $effort = 'low', int $timeout = 65): array
     {
         $key = config('services.openai.key');
 
@@ -25,11 +25,11 @@ class OpenAiProposals
 
         $response = Http::withToken($key)
             ->connectTimeout(8)
-            ->timeout(65)
+            ->timeout($timeout)
             ->post('https://api.openai.com/v1/responses', [
                 'model' => config('services.openai.site_model'),
                 'store' => false,
-                'reasoning' => ['effort' => 'low'],
+                'reasoning' => ['effort' => $effort],
                 'max_output_tokens' => $maxOutputTokens,
                 'instructions' => $instructions,
                 'input' => json_encode($input, JSON_THROW_ON_ERROR),

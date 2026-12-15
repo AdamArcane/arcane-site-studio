@@ -107,6 +107,7 @@ class BlockSchema
                 'confirmationSignOff' => self::optional(200),
             ],
             'Text' => $copy + $legacyImage + [
+                'layout' => ['sometimes', 'in:default,centered,columns'],
                 'bodyHtml' => ['bail', 'sometimes', 'nullable', 'string', 'max:32000', 'prohibits:props.body', new RichTextBody],
             ],
             'CallToAction' => $copy + $legacyImage + [
@@ -115,7 +116,7 @@ class BlockSchema
                 'linkIcon' => ['nullable', 'string', 'max:80', 'regex:/^lucide:[A-Z][a-zA-Z0-9]*$/D'],
             ],
             'ImageText' => $copy + $image,
-            'Services' => $copy + self::rows($offer + $image, 12),
+            'Services' => $copy + self::rows($offer + $image, 12) + ['layout' => ['sometimes', 'in:cards,icons,rows']],
             'Gallery' => $copy + self::rows($image + ['caption' => self::optional(250)], 24),
             'Testimonials' => $copy + self::rows(['quote' => self::text(1200), 'name' => self::text(120), 'detail' => self::optional(120)], 12),
             'Faq' => $copy + self::rows(['question' => self::text(160), 'answer' => self::text(1600)], 16),

@@ -227,3 +227,14 @@ it('accepts the bundled fonts and corner styles and loads only the fonts a theme
         ->and(SiteDesign::fontAliases(['headingFont' => 'inter', 'bodyFont' => 'inter']))->toBe(['inter'])
         ->and(SiteDesign::fontAliases(['headingFont' => 'nope', 'bodyFont' => 'sans']))->toBe([]);
 });
+
+it('saves the section background rhythm and rejects unknown values', function () {
+    $theme = [...$this->theme, 'rhythm' => 'alternate'];
+
+    $this->put(route('site-theme.update', $this->site), $theme)
+        ->assertRedirect(route('site-theme.edit', $this->site));
+    expect($this->site->refresh()->theme)->toEqual($theme);
+
+    $this->putJson(route('site-theme.update', $this->site), [...$theme, 'rhythm' => 'zebra'])
+        ->assertUnprocessable()->assertJsonValidationErrors('rhythm');
+});
