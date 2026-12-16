@@ -181,7 +181,7 @@
 
 .editor-body {
     display: grid;
-    grid-template-columns: 15.5rem minmax(0, 1fr) 17.5rem;
+    grid-template-columns: 15.5rem minmax(0, 1fr) 21rem;
     min-height: 0;
 }
 
@@ -483,13 +483,6 @@
 
 .editor-inspector > * {
     flex: none;
-}
-
-@media (min-width: 1051px) {
-    .editor-workspace[data-side='assistant']:not([data-preview='true'])
-        .editor-body {
-        grid-template-columns: 15.5rem minmax(0, 1fr) 21rem;
-    }
 }
 
 .editor-side-tabs {

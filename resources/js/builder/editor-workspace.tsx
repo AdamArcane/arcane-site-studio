@@ -559,7 +559,6 @@ export function EditorWorkspace({
         <div
             className="editor-workspace"
             data-panel={panel}
-            data-side={sideTab}
             data-preview={previewing}
         >
             <header className="editor-top">
