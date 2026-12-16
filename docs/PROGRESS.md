@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-16
+
+- Investigated a local failed links generation: the long-running DDEV queue worker could not resolve the newly registered PageGenerator binding. The requested path was free and the provider was not called. Broadcast a queue restart; supervisor started a fresh worker and the current application resolves the binding. A new queued generation has not yet been verified.
+
+- Reviewed live AI generation with three synthetic briefs: a detailed About page, a sparse About page, and a link-in-bio page. The initial sparse page padded its introduction with generic photography copy and two Home links; the link page added an unrequested Home link. Updated drafting and critique instructions to favor concise, relevant sections and purposeful links. One repeat of each brief produced a short About introduction with the supplied details, a one-section sparse About page, and a link page with the two supplied links. These individual outputs are not a reliability measurement. The DDEV build and full checks passed (257 Pest and 22 Vitest tests). Desktop and mobile editor review remains open because no browser was available.
+
 - Expanded page generation with stacked Button group and Social links blocks for link-in-bio pages. Owners can fill empty social URLs in the editor. The DDEV production build and full checks passed (257 Pest and 22 Vitest tests). A real-provider and desktop/mobile workflow review remains open because no browser was available.
 
 ## 2026-12-15
