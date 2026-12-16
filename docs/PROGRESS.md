@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Kept the homepage house icon visible and filled with the primary color on the Pages list. The DDEV build and full checks passed (259 Pest and 22 Vitest tests). Desktop and mobile visual and keyboard review remains open because no browser is connected.
+
 - Added a Pages action to publish a saved draft as the homepage without releasing other drafts or site settings. The DDEV production build and full checks passed (259 Pest and 22 Vitest tests). Desktop and mobile visual and keyboard review remains open because no browser is connected; review the action and first-publish setup next.
 
 - Investigated a sparse link-in-bio draft that contained only a Portfolio button: no external URLs were supplied and the AI omitted editable social profiles. Explicit link-in-bio requests without external URLs now gain the editor’s standard empty social profiles if none were generated, unless the owner excludes them. Generated link blocks are centered and buttons use full width. The existing Button group and Social links blocks remain the editor controls. A live synthetic request produced a validated Portfolio button and five blank social profiles; the DDEV build and full checks passed (258 Pest and 22 Vitest tests). Desktop and mobile visual review remains open because no browser is connected.

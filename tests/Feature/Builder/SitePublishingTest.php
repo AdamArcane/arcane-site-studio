@@ -307,7 +307,7 @@ it('publishes a saved page from the Pages list and returns to that list', functi
     $this->get($this->publicRoot.'/')->assertOk();
 });
 
-it('sets a saved page as the homepage without publishing other drafts', function () {
+it('saves a private homepage choice and makes it live when the page is published', function () {
     $about = addPublishedPage($this->site, 'New homepage', 'about');
     $private = addPublishedPage($this->site, 'Private page', 'private');
     $this->post(publishingDashboardUrl('pages.publish', [$this->site, $this->home]), [
@@ -317,7 +317,17 @@ it('sets a saved page as the homepage without publishing other drafts', function
     $url = publishingDashboardUrl('pages.publish', [$this->site, $about]);
     $input = ['version' => 1, 'draft_version' => 1, 'make_homepage' => true];
     $this->actingAs(User::factory()->create())->postJson($url, $input)->assertNotFound();
-    $this->actingAs($this->owner)->postJson($url, ['version' => 0] + $input)->assertUnprocessable();
+    $choose = publishingDashboardUrl('pages.homepage', [$this->site, $about]);
+    $this->put($choose)->assertNotFound();
+    $this->actingAs($this->owner);
+    $this->put($choose)->assertRedirect();
+    expect($this->site->refresh()->homepage_page_id)->toBe($about->id)
+        ->and($this->site->publication_version)->toBe(1);
+    $this->get($this->publicRoot.'/')->assertSee('Studio North')->assertDontSee('New homepage');
+    $this->get($this->publicRoot.'/about')->assertNotFound();
+    $this->get(publishingDashboardUrl('publications.index', $this->site))->assertInertia(fn (Assert $view) => $view
+        ->where('homepageId', $about->id));
+    $this->postJson($url, ['version' => 0] + $input)->assertUnprocessable();
     $this->postJson($url, ['draft_version' => 2] + $input)->assertUnprocessable();
     $this->postJson($url, $input)->assertOk()->assertJsonPath('url', $this->publicRoot.'/');
     $this->get($this->publicRoot.'/')->assertSee('New homepage');
@@ -395,4 +405,17 @@ it('publishes site settings without publishing saved page edits', function () {
     $snapshot = $this->site->publications()->latest('id')->firstOrFail()->snapshot;
     expect($snapshot['name'])->toBe('New site name')
         ->and($snapshot['pages'])->toBe($initial['pages']);
+});
+
+it('can choose a homepage before publishing is configured', function () {
+    $about = addPublishedPage($this->site, 'About', 'about');
+    config(['publishing.domain' => null]);
+    $this->put(publishingDashboardUrl('pages.homepage', [$this->site, $about]))->assertRedirect();
+    expect($this->site->refresh()->homepage_page_id)->toBe($about->id)
+        ->and($this->site->public_subdomain)->toBeNull()
+        ->and($this->site->live_publication_id)->toBeNull();
+    $this->get(publishingDashboardUrl('pages.edit', [$this->site, $this->home]))->assertInertia(fn (Assert $view) => $view
+        ->where('publication.homepageId', $about->id));
+    $this->put(publishingDashboardUrl('pages.archive', [$this->site, $about]), ['archived' => true])->assertRedirect();
+    expect($this->site->refresh()->homepage_page_id)->toBeNull();
 });

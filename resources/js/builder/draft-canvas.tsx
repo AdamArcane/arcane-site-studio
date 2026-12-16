@@ -171,7 +171,7 @@ export function DraftCanvas({
         return true;
     }
 
-    async function publishPage(setup?: PublishSetup) {
+    async function publishPage(setup?: PublishSetup, confirmed = false) {
         if (!live || publishing.current) {
             return;
         }
@@ -181,7 +181,7 @@ export function DraftCanvas({
             return;
         }
 
-        if (live.requiresSetup && !setup) {
+        if ((live.requiresSetup || live.makeHomepage) && !confirmed) {
             setPublishError(undefined);
             setSetupOpen(true);
             return;
@@ -206,6 +206,7 @@ export function DraftCanvas({
             }>(live.publishUrl, 'POST', {
                 version: live.version,
                 draft_version: version.current,
+                make_homepage: live.makeHomepage ?? false,
                 ...setup,
             });
             setLive({
@@ -214,6 +215,7 @@ export function DraftCanvas({
                 publishedVersion: result.draft_version,
                 url: result.url,
                 requiresSetup: false,
+                makeHomepage: false,
             });
             router.flushByCacheTags(`site:${design.siteId}`);
             setSetupOpen(false);
@@ -321,6 +323,8 @@ export function DraftCanvas({
             {live && (
                 <PublishPageDialog
                     publication={live}
+                    pageTitle={title}
+                    makeHomepage={live.makeHomepage}
                     open={setupOpen}
                     onOpenChange={(open) => {
                         if (!publishing.current) setSetupOpen(open);
@@ -330,7 +334,7 @@ export function DraftCanvas({
                     onCloseAutoFocus={() =>
                         (livePageLink.current ?? publishButton.current)?.focus()
                     }
-                    onSubmit={(setup) => void publishPage(setup)}
+                    onSubmit={(setup) => void publishPage(setup, true)}
                 />
             )}
         </SiteMediaProvider>

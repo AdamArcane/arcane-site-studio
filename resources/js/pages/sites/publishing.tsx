@@ -29,7 +29,7 @@ type Props = {
     publicUrl: string | null;
     source: string;
     settingsSource: string;
-    homepage: string | null;
+    homepageId: number | null;
     publications: Paginated<{ id: number; created_at: string }>;
     customDomain: CustomDomain | null;
 };
@@ -41,7 +41,7 @@ export default function Publishing({
     publicUrl,
     source,
     settingsSource,
-    homepage,
+    homepageId,
     publications,
     customDomain,
 }: Props) {
@@ -53,7 +53,7 @@ export default function Publishing({
     }
     const siteCacheTag = `site:${site.id}`;
     const defaultHome =
-        pages.find((page) => page.slug === homepage) ??
+        pages.find((page) => page.id === homepageId) ??
         pages.find((page) => page.slug === 'home') ??
         pages[0];
 

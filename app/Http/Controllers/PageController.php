@@ -75,6 +75,9 @@ class PageController extends Controller
             'publication' => [
                 'domain' => PublishingHost::domain(),
                 'subdomain' => $site->public_subdomain,
+                'homepageId' => SiteSnapshot::preferredHomepageId($site, $snapshot),
+                'makeHomepage' => $snapshot !== null && $site->homepage_page_id === $page->id
+                    && ($published === null || $published['slug'] !== $snapshot['homepage']),
                 'requiresSetup' => $snapshot === null,
                 'version' => $site->publication_version,
                 'publishedVersion' => $matchesPublication ? $page->draft_version : null,
@@ -170,6 +173,22 @@ class PageController extends Controller
         ]);
     }
 
+    public function setHomepage(Site $site, Page $page): RedirectResponse
+    {
+        Gate::authorize('update', $page);
+
+        DB::transaction(function () use ($site, $page): void {
+            $current = Site::query()->lockForUpdate()->findOrFail($site->id);
+            $draft = $current->pages()->lockForUpdate()->findOrFail($page->id);
+            $current->homepage_page_id = $draft->id;
+            $current->save();
+        }, 3);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Homepage choice saved.']);
+
+        return back(fallback: route('sites.show', $site));
+    }
+
     public function archive(Request $request, Site $site, Page $page): RedirectResponse
     {
         Gate::authorize('update', $page);
@@ -182,6 +201,7 @@ class PageController extends Controller
 
             if ($archived) {
                 $this->removeFromLive($current, $draft, 'archive');
+                $this->clearHomepageChoice($current, $draft);
                 $draft->delete();
             } else {
                 $draft->restore();
@@ -201,12 +221,21 @@ class PageController extends Controller
             $current = Site::query()->lockForUpdate()->findOrFail($site->id);
             $draft = $current->pages()->withTrashed()->lockForUpdate()->findOrFail($page->id);
             $this->removeFromLive($current, $draft, 'delete');
+            $this->clearHomepageChoice($current, $draft);
             $draft->forceDelete();
         }, 3);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Page deleted.']);
 
         return back(fallback: route('sites.show', $site));
+    }
+
+    private function clearHomepageChoice(Site $site, Page $page): void
+    {
+        if ($site->homepage_page_id === $page->id) {
+            $site->homepage_page_id = null;
+            $site->save();
+        }
     }
 
     /** Take a page off the public website. The caller holds a lock on the site. */
@@ -219,7 +248,7 @@ class PageController extends Controller
         }
 
         if ($snapshot['pages'][$index]['slug'] === $snapshot['homepage']) {
-            throw ValidationException::withMessages(['page' => "This is your live homepage. In Publishing, choose another homepage and publish all saved pages, or unpublish the website. Then {$action} this page."]);
+            throw ValidationException::withMessages(['page' => "This is your live homepage. Set another page as the homepage and publish it, or unpublish the website. Then {$action} this page."]);
         }
 
         $publication = $site->publications()->create([

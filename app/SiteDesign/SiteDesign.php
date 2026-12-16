@@ -60,7 +60,10 @@ class SiteDesign
             $navigation[] = ['title' => $page->title, 'url' => $url];
         }
 
-        $homepage = $links['/home'] ?? reset($links);
+        $selected = $pages->find($site->homepage_page_id);
+        $homepage = $selected === null
+            ? ($links['/home'] ?? reset($links))
+            : $links['/'.$selected->slug];
         if (is_string($homepage)) {
             $links['/'] = $homepage;
         }

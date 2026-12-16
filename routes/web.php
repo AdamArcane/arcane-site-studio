@@ -68,6 +68,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::delete('sites/{site}/pages/{page}', [PageController::class, 'destroy'])->withTrashed()->name('pages.destroy');
     Route::put('sites/{site}/pages/{page}/archive', [PageController::class, 'archive'])->withTrashed()->name('pages.archive');
     Route::put('sites/{site}/pages/{page}/draft', [PageController::class, 'saveDraft'])->name('pages.draft');
+    Route::put('sites/{site}/pages/{page}/homepage', [PageController::class, 'setHomepage'])->name('pages.homepage');
     Route::post('sites/{site}/pages/{page}/publish', [SitePublicationController::class, 'publishPage'])->name('pages.publish');
     Route::get('sites/{site}/pages/{page}/revisions', [PageController::class, 'revisions'])->name('pages.revisions');
     Route::get('sites/{site}/pages/{page}/preview', [PageController::class, 'preview'])->name('pages.preview');

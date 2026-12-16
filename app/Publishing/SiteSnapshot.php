@@ -18,6 +18,25 @@ use Illuminate\Validation\ValidationException;
  */
 class SiteSnapshot
 {
+    /** @param Snapshot|null $live */
+    public static function preferredHomepageId(Site $site, ?array $live): ?int
+    {
+        if ($site->homepage_page_id !== null) {
+            return $site->homepage_page_id;
+        }
+
+        foreach ($live['pages'] ?? [] as $page) {
+            if ($page['slug'] === $live['homepage']) {
+                $pages = $site->pages();
+
+                return (isset($page['id']) ? $pages->whereKey($page['id']) : $pages->where('slug', $page['slug']))
+                    ->first(['id'])?->id;
+            }
+        }
+
+        return null;
+    }
+
     public static function settingsFingerprint(Site $site): string
     {
         return hash('sha256', json_encode([$site->name, $site->theme, $site->chrome], JSON_THROW_ON_ERROR));
@@ -30,6 +49,7 @@ class SiteSnapshot
             $site->name,
             $site->theme ?? SiteDesign::DEFAULT_THEME,
             $site->chrome,
+            $site->homepage_page_id,
             $pages->map(fn (Page $page) => $page->only('id', 'slug', 'title', 'draft_version', 'seo_title', 'seo_description'))->all(),
         ], JSON_THROW_ON_ERROR));
     }

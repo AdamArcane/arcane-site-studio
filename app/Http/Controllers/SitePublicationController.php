@@ -36,7 +36,7 @@ class SitePublicationController extends Controller
             'customDomain' => $this->customDomain($site),
             'source' => SiteSnapshot::fingerprint($site, $pages),
             'settingsSource' => SiteSnapshot::settingsFingerprint($site),
-            'homepage' => $live->snapshot['homepage'] ?? null,
+            'homepageId' => SiteSnapshot::preferredHomepageId($site, $live?->snapshot),
             'publications' => $site->publications()->latest('id')->paginate(12, ['id', 'created_at']),
         ]);
     }
@@ -102,6 +102,7 @@ class SitePublicationController extends Controller
                     'snapshot' => SiteSnapshot::capture($current, $pages, (int) $input['homepage']),
                 ]);
 
+                $current->homepage_page_id = (int) $input['homepage'];
                 $current->public_subdomain = $subdomain;
                 $current->makeLive($publication->id);
             }, 3);
@@ -174,10 +175,14 @@ class SitePublicationController extends Controller
                         throw ValidationException::withMessages(['homepage' => 'The homepage draft changed. Reload before publishing it.']);
                     }
                     $snapshot = SiteSnapshot::capture($current, $pages, $homepageId);
+                    $current->homepage_page_id = $homepageId;
                 } else {
                     $live = $current->publications()->findOrFail($current->live_publication_id);
                     $snapshot = SiteSnapshot::replacePage($current, $live->snapshot, $draft);
                     if ($input['make_homepage'] ?? false) {
+                        if ($current->homepage_page_id !== $draft->id) {
+                            throw ValidationException::withMessages(['homepage' => 'The homepage choice changed. Reload before publishing.']);
+                        }
                         $snapshot['homepage'] = $draft->slug;
                     }
                 }

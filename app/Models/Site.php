@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, string>|null $theme
  * @property Chrome|null $chrome
  * @property string|null $public_subdomain
+ * @property int|null $homepage_page_id
  * @property int|null $live_publication_id
  * @property int $publication_version
  * @property Carbon|null $suspended_at
@@ -151,6 +152,7 @@ class Site extends Model
             'theme' => 'array',
             'chrome' => 'array',
             'website_details' => 'array',
+            'homepage_page_id' => 'integer',
             'live_publication_id' => 'integer',
             'publication_version' => 'integer',
             'suspended_at' => 'datetime',

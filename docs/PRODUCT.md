@@ -12,7 +12,7 @@ Arcane Sites will be an open-source website builder that people can install and 
 
 After sign-in, **Your websites** lists the account’s websites. Opening a website lands on **Pages**, where owners create blank drafts, edit page content, preview saved drafts, and manage page settings and revisions. AI generation is an optional way to add pages. The sidebar provides the website-wide tools, including theme, header and footer, media, publishing, inbox, and website settings. The Puck editor identifies the current page and website, and returns to the Pages list.
 
-The page editor autosaves private drafts and lets an owner publish one page. Owners can also publish a saved draft or set it as the homepage from its card on **Pages**. The first publish asks for a public subdomain and homepage. The website sidebar shows **View site** for a live website and **Unpublished** when the website is offline. **Publishing** lets owners release shared settings, publish all saved pages, restore a snapshot, or take the website offline.
+The page editor autosaves private drafts and lets an owner publish one page. On **Pages**, owners can privately choose the homepage and publish saved drafts when ready. The first publish asks for a public subdomain and homepage. The website sidebar shows **View site** for a live website and **Unpublished** when the website is offline. **Publishing** lets owners release shared settings, publish all saved pages, restore a snapshot, or take the website offline.
 
 - Generate a multi-page draft from a website brief. Keep the same sections editable through the visual editor and a conversational assistant.
 - Customize global colors and typography, manage media, and review responsive layouts.

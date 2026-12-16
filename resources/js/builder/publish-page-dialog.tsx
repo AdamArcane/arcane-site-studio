@@ -21,6 +21,8 @@ export type PagePublication = {
     url: string | null;
     publishUrl: string;
     pageId: number;
+    homepageId: number | null;
+    makeHomepage?: boolean;
     pages: SavedPage[];
 };
 
@@ -33,7 +35,12 @@ export type PublishSetup = {
 type Props = {
     publication: Pick<
         PagePublication,
-        'domain' | 'subdomain' | 'requiresSetup' | 'pageId' | 'pages'
+        | 'domain'
+        | 'subdomain'
+        | 'requiresSetup'
+        | 'pageId'
+        | 'pages'
+        | 'homepageId'
     >;
     pageTitle?: string;
     makeHomepage?: boolean;
@@ -57,7 +64,9 @@ export function PublishPageDialog({
     onSubmit,
 }: Props) {
     const [subdomain, setSubdomain] = useState(publication.subdomain ?? '');
-    const [homepage, setHomepage] = useState(publication.pageId);
+    const [homepage, setHomepage] = useState(
+        publication.homepageId ?? publication.pageId,
+    );
     const home = publication.pages.find((page) => page.id === homepage);
     const { requiresSetup } = publication;
 
@@ -75,14 +84,14 @@ export function PublishPageDialog({
                         {requiresSetup
                             ? 'Set up publishing'
                             : makeHomepage
-                              ? 'Set as homepage'
+                              ? 'Publish homepage'
                               : 'Publish page'}
                     </DialogTitle>
                     <DialogDescription>
                         {requiresSetup
                             ? 'Choose the public address and homepage for your website.'
                             : makeHomepage
-                              ? `Publish the saved draft of “${pageTitle}” as your website’s homepage. Other published pages and site settings will stay as they are.`
+                              ? `Publish “${pageTitle}” as the homepage visitors see at your site’s main address.`
                               : `Publish the saved draft of “${pageTitle}” to your live website.`}
                     </DialogDescription>
                 </DialogHeader>
@@ -178,7 +187,7 @@ export function PublishPageDialog({
                             {busy
                                 ? 'Publishing…'
                                 : makeHomepage && !requiresSetup
-                                  ? 'Set as homepage'
+                                  ? 'Publish homepage'
                                   : 'Publish page'}
                         </Button>
                     </DialogFooter>

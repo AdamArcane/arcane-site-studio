@@ -52,8 +52,13 @@ type Props = {
     >;
     publication: Pick<
         PagePublication,
-        'domain' | 'subdomain' | 'requiresSetup' | 'version' | 'pages'
-    >;
+        | 'domain'
+        | 'subdomain'
+        | 'requiresSetup'
+        | 'version'
+        | 'pages'
+        | 'homepageId'
+    > & { preferredHomepageId: number | null };
 };
 
 function IconAction({
@@ -96,10 +101,30 @@ export default function Site({
 }: Props) {
     const [publishTarget, setPublishTarget] = useState<SavedPage>();
     const [publishOpen, setPublishOpen] = useState(false);
-    const [makeHomepage, setMakeHomepage] = useState(false);
+    const [savingHomepage, setSavingHomepage] = useState(false);
     const [publishing, setPublishing] = useState(false);
     const [publishError, setPublishError] = useState<string>();
     const publishTrigger = useRef<HTMLButtonElement>(null);
+
+    const makeHomepage =
+        !publication.requiresSetup &&
+        publishTarget?.id === publication.preferredHomepageId &&
+        !pageList.data.find((page) => page.id === publishTarget?.id)
+            ?.liveHomepage;
+
+    function setHomepage(page: SavedPage) {
+        router.put(
+            pages.homepage.url({ site: site.id, page: page.id }),
+            {},
+            {
+                preserveScroll: true,
+                invalidateCacheTags: `site:${site.id}`,
+                onStart: () => setSavingHomepage(true),
+                onError: (errors) => toast.error(Object.values(errors)[0]),
+                onFinish: () => setSavingHomepage(false),
+            },
+        );
+    }
 
     function publishPage(setup?: PublishSetup) {
         if (!publishTarget) {
@@ -235,8 +260,14 @@ export default function Site({
                                             </div>
                                             <p className="text-sm wrap-anywhere text-muted-foreground">
                                                 /{page.slug}
-                                                {page.liveHomepage &&
-                                                    ' · Homepage'}
+                                                {page.liveHomepage
+                                                    ? ' · Live homepage'
+                                                    : page.id ===
+                                                        publication.homepageId
+                                                      ? publication.requiresSetup
+                                                          ? ' · Homepage'
+                                                          : ' · Selected homepage'
+                                                      : ''}
                                             </p>
                                         </div>
                                     </div>
@@ -274,9 +305,6 @@ export default function Site({
 
                                                                 publishTrigger.current =
                                                                     event.currentTarget;
-                                                                setMakeHomepage(
-                                                                    false,
-                                                                );
                                                                 setPublishTarget(
                                                                     page,
                                                                 );
@@ -298,7 +326,29 @@ export default function Site({
                                                         Publish page
                                                     </TooltipContent>
                                                 </Tooltip>
-                                                {!page.liveHomepage && (
+                                                {page.id ===
+                                                publication.homepageId ? (
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="icon"
+                                                                className="size-11 text-primary hover:text-primary"
+                                                                aria-label="Selected homepage"
+                                                                aria-disabled="true"
+                                                            >
+                                                                <House
+                                                                    aria-hidden="true"
+                                                                    className="size-[18px] fill-current"
+                                                                />
+                                                            </Button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            Selected homepage
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                ) : (
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
                                                             <Button
@@ -307,33 +357,14 @@ export default function Site({
                                                                 size="icon"
                                                                 className="size-11"
                                                                 aria-label="Set as homepage"
-                                                                aria-haspopup="dialog"
-                                                                onClick={(
-                                                                    event,
-                                                                ) => {
-                                                                    if (
-                                                                        !publication.domain
-                                                                    ) {
-                                                                        toast.error(
-                                                                            'A hosting domain must be configured to publish.',
-                                                                        );
-                                                                        return;
-                                                                    }
-                                                                    publishTrigger.current =
-                                                                        event.currentTarget;
-                                                                    setMakeHomepage(
-                                                                        true,
-                                                                    );
-                                                                    setPublishTarget(
+                                                                disabled={
+                                                                    savingHomepage
+                                                                }
+                                                                onClick={() =>
+                                                                    setHomepage(
                                                                         page,
-                                                                    );
-                                                                    setPublishError(
-                                                                        undefined,
-                                                                    );
-                                                                    setPublishOpen(
-                                                                        true,
-                                                                    );
-                                                                }}
+                                                                    )
+                                                                }
                                                             >
                                                                 <House
                                                                     aria-hidden="true"
@@ -523,7 +554,7 @@ export default function Site({
             </section>
             {publishTarget && (
                 <PublishPageDialog
-                    key={publishTarget.id}
+                    key={`${publishTarget.id}:${publication.homepageId}`}
                     publication={{ ...publication, pageId: publishTarget.id }}
                     pageTitle={publishTarget.title}
                     makeHomepage={makeHomepage}

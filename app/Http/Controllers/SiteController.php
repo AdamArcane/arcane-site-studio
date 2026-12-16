@@ -81,6 +81,9 @@ class SiteController extends Controller
         Gate::authorize('view', $site);
 
         $snapshot = $site->publications()->find($site->live_publication_id)?->snapshot;
+        $homepageId = SiteSnapshot::preferredHomepageId($site, $snapshot)
+            ?? $site->pages()->where('slug', 'home')->first(['id'])->id
+            ?? $site->pages()->oldest('id')->first(['id'])?->id;
         $domain = PublishingHost::domain();
         $archived = $request->boolean('archived');
         $pages = $site->pages()->when($archived, fn (Builder $query) => $query->onlyTrashed())
@@ -106,6 +109,8 @@ class SiteController extends Controller
             'publication' => [
                 'domain' => $domain,
                 'subdomain' => $site->public_subdomain,
+                'homepageId' => $homepageId,
+                'preferredHomepageId' => $site->homepage_page_id,
                 'requiresSetup' => $snapshot === null,
                 'version' => $site->publication_version,
                 'pages' => $snapshot === null && $domain !== null
