@@ -307,6 +307,26 @@ it('publishes a saved page from the Pages list and returns to that list', functi
     $this->get($this->publicRoot.'/')->assertOk();
 });
 
+it('sets a saved page as the homepage without publishing other drafts', function () {
+    $about = addPublishedPage($this->site, 'New homepage', 'about');
+    $private = addPublishedPage($this->site, 'Private page', 'private');
+    $this->post(publishingDashboardUrl('pages.publish', [$this->site, $this->home]), [
+        'version' => 0, 'draft_version' => 1, 'homepage' => $this->home->id,
+        'homepage_version' => 1, 'subdomain' => 'studio-north',
+    ])->assertRedirect();
+    $url = publishingDashboardUrl('pages.publish', [$this->site, $about]);
+    $input = ['version' => 1, 'draft_version' => 1, 'make_homepage' => true];
+    $this->actingAs(User::factory()->create())->postJson($url, $input)->assertNotFound();
+    $this->actingAs($this->owner)->postJson($url, ['version' => 0] + $input)->assertUnprocessable();
+    $this->postJson($url, ['draft_version' => 2] + $input)->assertUnprocessable();
+    $this->postJson($url, $input)->assertOk()->assertJsonPath('url', $this->publicRoot.'/');
+    $this->get($this->publicRoot.'/')->assertSee('New homepage');
+    $this->get($this->publicRoot.'/home')->assertOk();
+    $this->get($this->publicRoot.'/'.$private->slug)->assertNotFound();
+    $this->get(publishingDashboardUrl('sites.show', $this->site))->assertInertia(fn (Assert $view) => $view
+        ->where('pages.data.0.liveHomepage', false)->where('pages.data.1.liveHomepage', true));
+});
+
 it('keeps other drafts and shared settings private while publishing a page', function () {
     $about = addPublishedPage($this->site, 'Live about', 'about');
     $other = addPublishedPage($this->site, 'Live services', 'services');

@@ -21,7 +21,7 @@
 
 `site_images` belongs to a site and stores a UUID, display filename, validated MIME type, and optional archive timestamp. A document stores that UUID in its section props. The bytes live on the private media disk under the owner and site IDs. Uploads are re-encoded before storage, which drops camera metadata, applies the JPEG orientation, and limits the longest side to 2560 pixels. Files stored before this change keep their original bytes. Archived images remain resolvable by existing documents.
 
-Site creation writes both a site and its initial Home page in one transaction. Page routes use numeric IDs and parent-scoped binding. Slugs are lower-case path segments reserved within each site. The initial Home page is editable like any other page. Owners choose the homepage at setup or during a whole-site publish. The publication captures the homepage slug to serve the public root. An individual homepage publish preserves the homepage's identity if its slug changes.
+Site creation writes both a site and its initial Home page in one transaction. Page routes use numeric IDs and parent-scoped binding. Slugs are lower-case path segments reserved within each site. The initial Home page is editable like any other page. Owners choose the homepage at setup, from Pages, or during a whole-site publish. The publication captures the homepage slug to serve the public root. An individual homepage publish preserves the homepage's identity if its slug changes.
 
 `draft_version` starts at 1. A full draft update matches the current version and increments it in the same database statement. A stale request receives HTTP 409. Updating a page’s title or slug leaves draft content and draft version intact.
 

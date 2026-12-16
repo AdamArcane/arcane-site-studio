@@ -5,6 +5,7 @@ import {
     ChevronDown,
     Eye,
     FileText,
+    House,
     Rocket,
     Trash2,
 } from 'lucide-react';
@@ -95,6 +96,7 @@ export default function Site({
 }: Props) {
     const [publishTarget, setPublishTarget] = useState<SavedPage>();
     const [publishOpen, setPublishOpen] = useState(false);
+    const [makeHomepage, setMakeHomepage] = useState(false);
     const [publishing, setPublishing] = useState(false);
     const [publishError, setPublishError] = useState<string>();
     const publishTrigger = useRef<HTMLButtonElement>(null);
@@ -109,6 +111,7 @@ export default function Site({
             {
                 version: publication.version,
                 draft_version: publishTarget.draft_version,
+                make_homepage: makeHomepage,
                 ...setup,
             },
             {
@@ -232,6 +235,8 @@ export default function Site({
                                             </div>
                                             <p className="text-sm wrap-anywhere text-muted-foreground">
                                                 /{page.slug}
+                                                {page.liveHomepage &&
+                                                    ' · Homepage'}
                                             </p>
                                         </div>
                                     </div>
@@ -269,6 +274,9 @@ export default function Site({
 
                                                                 publishTrigger.current =
                                                                     event.currentTarget;
+                                                                setMakeHomepage(
+                                                                    false,
+                                                                );
                                                                 setPublishTarget(
                                                                     page,
                                                                 );
@@ -290,6 +298,54 @@ export default function Site({
                                                         Publish page
                                                     </TooltipContent>
                                                 </Tooltip>
+                                                {!page.liveHomepage && (
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="icon"
+                                                                className="size-11"
+                                                                aria-label="Set as homepage"
+                                                                aria-haspopup="dialog"
+                                                                onClick={(
+                                                                    event,
+                                                                ) => {
+                                                                    if (
+                                                                        !publication.domain
+                                                                    ) {
+                                                                        toast.error(
+                                                                            'A hosting domain must be configured to publish.',
+                                                                        );
+                                                                        return;
+                                                                    }
+                                                                    publishTrigger.current =
+                                                                        event.currentTarget;
+                                                                    setMakeHomepage(
+                                                                        true,
+                                                                    );
+                                                                    setPublishTarget(
+                                                                        page,
+                                                                    );
+                                                                    setPublishError(
+                                                                        undefined,
+                                                                    );
+                                                                    setPublishOpen(
+                                                                        true,
+                                                                    );
+                                                                }}
+                                                            >
+                                                                <House
+                                                                    aria-hidden="true"
+                                                                    className="size-[18px]"
+                                                                />
+                                                            </Button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            Set as homepage
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                )}
                                                 <IconAction
                                                     label="Archive page"
                                                     onClick={() =>
@@ -470,6 +526,7 @@ export default function Site({
                     key={publishTarget.id}
                     publication={{ ...publication, pageId: publishTarget.id }}
                     pageTitle={publishTarget.title}
+                    makeHomepage={makeHomepage}
                     open={publishOpen}
                     busy={publishing}
                     error={publishError}

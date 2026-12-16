@@ -99,9 +99,9 @@ class GeneratedPage
                     }
                     $items[] = ['label' => $item['title'], 'url' => self::links($url, $slugs) ? $url : null];
                 }
-                $props = ['id' => $props['id'], 'items' => $items];
+                $props = ['id' => $props['id'], 'items' => $items, 'presentation' => ['alignment' => 'center', 'width' => 'narrow']];
                 if ($type === 'ButtonGroup') {
-                    $props['contentStyle'] = ['buttonGroupLayout' => 'column'];
+                    $props['contentStyle'] = ['buttonGroupLayout' => 'column', 'buttonWidth' => '100%'];
                 } else {
                     $props['buttonLayout'] = 'stack';
                 }

@@ -260,6 +260,22 @@ it('offers the generator the layouts, hero buttons, and image styles the editor 
         ->and(array_diff(array_merge(...array_values(GeneratedPage::LAYOUTS)), $section['layout']['enum']))->toBe([]);
 });
 
+it('adds editable empty profiles for a sparse link in bio request', function () {
+    Http::preventStrayRequests();
+    Http::fake(['https://api.openai.com/v1/responses' => Http::response(fakeProviderPage(pageFixture()))]);
+    config(['services.openai.site_critique' => false]);
+
+    $result = app(OpenAiPageGenerator::class)->generate('Alex', 'An illustrator.', 'Links', 'links', 'Link in bio style page', []);
+    $content = GeneratedPage::document($result, ['links'])['content'];
+
+    expect($content[2]['type'])->toBe('SocialLinks')
+        ->and($content[2]['props']['items'][0])->toBe(['label' => 'Instagram', 'url' => null])
+        ->and($content[2]['props']['items'])->toHaveCount(5);
+
+    $withoutSocial = app(OpenAiPageGenerator::class)->generate('Alex', 'An illustrator.', 'Links', 'links', 'Link in bio without social links', []);
+    expect($withoutSocial['sections'])->toHaveCount(2);
+});
+
 it('creates editable stacked link blocks and leaves missing social URLs blank', function () {
     $content = GeneratedPage::document(['sections' => [
         ['type' => 'ButtonGroup', 'items' => [
@@ -275,6 +291,7 @@ it('creates editable stacked link blocks and leaves missing social URLs blank', 
 
     expect($content[0]['props']['items'])->toBe([['label' => 'Workshops', 'url' => '/workshops']])
         ->and($content[0]['props']['contentStyle']['buttonGroupLayout'])->toBe('column')
+        ->and($content[0]['props']['contentStyle']['buttonWidth'])->toBe('100%')
         ->and($content[1]['props']['buttonLayout'])->toBe('stack')
         ->and($content[1]['props']['items'])->toBe([
             ['label' => 'Instagram', 'url' => 'https://instagram.com/studionorth'],

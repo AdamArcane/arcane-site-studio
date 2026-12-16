@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- Added a Pages action to publish a saved draft as the homepage without releasing other drafts or site settings. The DDEV production build and full checks passed (259 Pest and 22 Vitest tests). Desktop and mobile visual and keyboard review remains open because no browser is connected; review the action and first-publish setup next.
+
+- Investigated a sparse link-in-bio draft that contained only a Portfolio button: no external URLs were supplied and the AI omitted editable social profiles. Explicit link-in-bio requests without external URLs now gain the editor’s standard empty social profiles if none were generated, unless the owner excludes them. Generated link blocks are centered and buttons use full width. The existing Button group and Social links blocks remain the editor controls. A live synthetic request produced a validated Portfolio button and five blank social profiles; the DDEV build and full checks passed (258 Pest and 22 Vitest tests). Desktop and mobile visual review remains open because no browser is connected.
+
 - Investigated a local failed links generation: the long-running DDEV queue worker could not resolve the newly registered PageGenerator binding. The requested path was free and the provider was not called. Broadcast a queue restart; supervisor started a fresh worker and the current application resolves the binding. A new queued generation has not yet been verified.
 
 - Reviewed live AI generation with three synthetic briefs: a detailed About page, a sparse About page, and a link-in-bio page. The initial sparse page padded its introduction with generic photography copy and two Home links; the link page added an unrequested Home link. Updated drafting and critique instructions to favor concise, relevant sections and purposeful links. One repeat of each brief produced a short About introduction with the supplied details, a one-section sparse About page, and a link page with the two supplied links. These individual outputs are not a reliability measurement. The DDEV build and full checks passed (257 Pest and 22 Vitest tests). Desktop and mobile editor review remains open because no browser was available.

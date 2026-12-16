@@ -138,6 +138,7 @@ class SitePublicationController extends Controller
             'subdomain' => ['nullable', 'string', 'regex:/^'.PublishingHost::LABEL.'$/D'],
             'homepage' => ['nullable', 'integer', 'min:1'],
             'homepage_version' => ['nullable', 'integer', 'min:1'],
+            'make_homepage' => ['sometimes', 'boolean'],
         ]);
 
         if (PublishingHost::domain() === null) {
@@ -176,6 +177,9 @@ class SitePublicationController extends Controller
                 } else {
                     $live = $current->publications()->findOrFail($current->live_publication_id);
                     $snapshot = SiteSnapshot::replacePage($current, $live->snapshot, $draft);
+                    if ($input['make_homepage'] ?? false) {
+                        $snapshot['homepage'] = $draft->slug;
+                    }
                 }
 
                 $publication = $current->publications()->create(['snapshot' => $snapshot]);

@@ -93,6 +93,8 @@ Set `PUBLISHING_DOMAIN` to a dedicated hostname such as `sites.localhost` for lo
 
 In the editor, **Publish page** saves the latest edits before making that page and its search metadata live. The rocket icon on a card in **Pages** publishes that page’s saved draft. The editor shows **Draft changes** after further edits are saved. In **Publishing**, use **Publish site settings** to update the website name, theme, header, and footer. Use **Publish all saved pages** if you want a site-wide release. **Restore publication** makes an earlier snapshot live, and **Unpublish** takes public pages and images offline. Both actions leave drafts available in the editor.
 
+On **Pages**, choose the house icon to set a page as the homepage. Confirming publishes that page’s saved draft at the website root while keeping the other live pages and site settings as they are.
+
 For hosting, point wildcard DNS and TLS for the publishing domain at Laravel's public document root. Preserve the requested hostname and serve the compiled `/build` assets on customer hosts. For Arcane Sites, set `APP_URL=https://studio.arcanesites.com`, `PUBLISHING_DOMAIN=arcanesites.com`, and `PUBLISHING_RESERVED_SUBDOMAINS=www`. Laravel reserves the dashboard hostname automatically. List other infrastructure names in `PUBLISHING_RESERVED_SUBDOMAINS` as comma-separated labels. Keep session cookies host-only by leaving `SESSION_DOMAIN` unset. Public links use the scheme and port from `APP_URL`. Refresh Laravel's config and route caches after changing these settings. Run the database migrations before enabling publishing.
 
 ### Custom domains

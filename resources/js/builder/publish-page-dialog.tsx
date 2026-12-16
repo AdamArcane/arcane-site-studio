@@ -36,6 +36,7 @@ type Props = {
         'domain' | 'subdomain' | 'requiresSetup' | 'pageId' | 'pages'
     >;
     pageTitle?: string;
+    makeHomepage?: boolean;
     open: boolean;
     busy: boolean;
     error?: string;
@@ -47,6 +48,7 @@ type Props = {
 export function PublishPageDialog({
     publication,
     pageTitle,
+    makeHomepage = false,
     open,
     busy,
     error,
@@ -70,12 +72,18 @@ export function PublishPageDialog({
             >
                 <DialogHeader>
                     <DialogTitle>
-                        {requiresSetup ? 'Set up publishing' : 'Publish page'}
+                        {requiresSetup
+                            ? 'Set up publishing'
+                            : makeHomepage
+                              ? 'Set as homepage'
+                              : 'Publish page'}
                     </DialogTitle>
                     <DialogDescription>
                         {requiresSetup
                             ? 'Choose the public address and homepage for your website.'
-                            : `Publish the saved draft of “${pageTitle}” to your live website.`}
+                            : makeHomepage
+                              ? `Publish the saved draft of “${pageTitle}” as your website’s homepage. Other published pages and site settings will stay as they are.`
+                              : `Publish the saved draft of “${pageTitle}” to your live website.`}
                     </DialogDescription>
                 </DialogHeader>
                 <form
@@ -167,7 +175,11 @@ export function PublishPageDialog({
                             Cancel
                         </Button>
                         <Button type="submit" disabled={busy}>
-                            {busy ? 'Publishing…' : 'Publish page'}
+                            {busy
+                                ? 'Publishing…'
+                                : makeHomepage && !requiresSetup
+                                  ? 'Set as homepage'
+                                  : 'Publish page'}
                         </Button>
                     </DialogFooter>
                 </form>
