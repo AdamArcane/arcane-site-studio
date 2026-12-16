@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Fixed Style tab settings that had no effect: Hero heading and body settings (editor and published pages), the Image and text side setting while no image is chosen, and the Contact details link color in the editor. Changing any content style no longer drops headings from the theme's weight to regular. Verified: frontend check, types, and Vitest (28), plus a headless Chromium audit that removed each setting and compared computed styles, at a 1600px editor window. Not verified: PHP checks (CSS only), hover states, and settings that need a chosen image or a loaded embed. Still open: the card border width does nothing in the Services icon and row layouts.
+
 - Replaced the review-then-apply AI edits with an editor assistant ([design](AI-ENGINE.md#editor-assistant)): a right-sidebar tab that answers how-to questions from `resources/assistant/guide.md` and makes changes straight into the draft, with Undo, restore points, and message limits (30 Free, 300 per Plus website each month). Run `php artisan migrate` and restart queue workers when deploying; queued old edit requests are not carried over, and unapplied proposals are no longer reachable. The privacy policy now mentions stored assistant chats and needs owner approval. Verified: DDEV build and full checks, and a Chromium walkthrough on desktop and emulated phone with a few real OpenAI calls on synthetic content. The owner confirmed the panel on an Android phone in Firefox, including the keyboard fix. Not verified: the iOS keyboard or a screen reader. Next: let the assistant add the other blocks and change layouts.
 
 - AI suggestions now cover formatted body text in Rich text blocks, keeping bold, italics, underline, and lists.

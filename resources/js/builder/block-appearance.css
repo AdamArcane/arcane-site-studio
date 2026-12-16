@@ -75,7 +75,10 @@
             --content-heading-font,
             var(--site-heading-font, Georgia, serif)
         );
-        font-weight: var(--content-heading-weight, 400);
+        font-weight: var(
+            --content-heading-weight,
+            var(--site-heading-weight, 400)
+        );
         line-height: var(--content-heading-line-height, 1.08);
         letter-spacing: var(--content-heading-letter-spacing, -0.035em);
     }
@@ -95,6 +98,40 @@
         color: var(--content-body-color, inherit);
         font-family: var(--content-body-font, inherit);
         font-size: var(--content-body-size, clamp(1rem, 2.5vw, 1.25rem));
+        font-weight: var(--content-body-weight, inherit);
+        line-height: var(--content-body-line-height, 1.65);
+        letter-spacing: var(--content-body-letter-spacing, inherit);
+    }
+}
+
+/* Hero copy has its own wrapper and keeps its own defaults. */
+.site-presented-block[data-content-style='Hero']
+    > .site-hero
+    > .site-hero-inner
+    > .site-hero-copy {
+    > h1 {
+        color: var(--content-heading-color, inherit);
+        font-family: var(
+            --content-heading-font,
+            var(--site-heading-font, Georgia, serif)
+        );
+        font-size: var(--content-heading-size, clamp(2.5rem, 8cqi, 5.25rem));
+        font-weight: var(
+            --content-heading-weight,
+            var(--site-heading-weight, 400)
+        );
+        line-height: var(--content-heading-line-height, 1.04);
+        letter-spacing: var(--content-heading-letter-spacing, -0.035em);
+    }
+
+    > .site-hero-body {
+        margin-top: var(--content-body-gap, 1.25rem);
+        color: var(--content-body-color, inherit);
+        font-family: var(--content-body-font, inherit);
+        font-size: var(
+            --content-body-size,
+            clamp(1.0625rem, 2.4cqi, 1.3125rem)
+        );
         font-weight: var(--content-body-weight, inherit);
         line-height: var(--content-body-line-height, 1.65);
         letter-spacing: var(--content-body-letter-spacing, inherit);
@@ -167,7 +204,9 @@
     font-size: var(--content-card-title-size, inherit);
 }
 
-.site-presented-block[data-content-style='BusinessInfo'] .site-block-card > a {
+.site-presented-block[data-content-style='BusinessInfo']
+    .site-block-card
+    > :is(a, .editor-canvas-text-action) {
     color: var(--content-business-link-color, inherit);
 }
 
@@ -203,13 +242,23 @@
 @container (min-width: 42rem) {
     .site-presented-block[data-image-side='left']
         > .site-image-text
-        .site-section-inner:has(img, .site-image-placeholder) {
+        .site-section-inner:has(
+            img,
+            .site-image-placeholder,
+            .editor-canvas-image,
+            .site-block-placeholder
+        ) {
         > div:first-child {
             grid-column: 2;
             grid-row: 1;
         }
 
-        > :is(img, .site-image-placeholder) {
+        > :is(
+            img,
+            .site-image-placeholder,
+            .editor-canvas-image,
+            .site-block-placeholder
+        ) {
             grid-column: 1;
             grid-row: 1;
         }
