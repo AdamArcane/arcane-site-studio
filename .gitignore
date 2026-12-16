@@ -33,6 +33,11 @@ yarn-error.log
 /.codex
 /.codex-attachments
 /.ddev/laptop-transfer.sql.gz
+/.ddev/addon-metadata/tailscale-router/
+/.ddev/commands/host/tailscale
+/.ddev/config.tailscale-router.yaml
+/.ddev/docker-compose.tailscale-router.yaml
+/.ddev/web-build/Dockerfile.tailscale-router
 /.cursor
 /.factory
 /.grok

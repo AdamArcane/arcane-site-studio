@@ -1,6 +1,10 @@
 # Progress
 
+- Expanded page generation with stacked Button group and Social links blocks for link-in-bio pages. Owners can fill empty social URLs in the editor. The DDEV production build and full checks passed (257 Pest and 22 Vitest tests). A real-provider and desktop/mobile workflow review remains open because no browser was available.
+
 ## 2026-12-15
+
+- Added FAQ and Portfolio page templates. FAQ includes grouped example questions and a contact form; Portfolio includes an empty gallery for the owner’s images. Verified: DDEV production build and composer ci:check (256 Pest, 22 Vitest, formatting, lint, TypeScript, Pint, PHPStan). Desktop and mobile browser review remains open because no browser was connected. Next: review the picker and templates in the editor and preview on desktop and mobile.
 
 - Made Add page more compact on phones, kept the heading and actions outside the scrolling area, and added a cue when content remains below. Verified: DDEV production build and composer ci:check (254 Pest and 22 Vitest). Desktop and mobile visual and keyboard review remains open because no browser was connected.
 

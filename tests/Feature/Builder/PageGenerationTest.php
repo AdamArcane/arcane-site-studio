@@ -255,9 +255,32 @@ it('offers the generator the layouts, hero buttons, and image styles the editor 
     $schema = (fn () => $this->schema())->call(app(OpenAiPageGenerator::class));
     $section = $schema['properties']['sections']['items']['properties'];
 
-    expect($section['type']['enum'])->toContain('ImageText')
+    expect($section['type']['enum'])->toContain('ImageText', 'ButtonGroup', 'SocialLinks')
         ->and($section['image']['enum'])->toBe([...array_keys(SampleImages::STYLES), null])
         ->and(array_diff(array_merge(...array_values(GeneratedPage::LAYOUTS)), $section['layout']['enum']))->toBe([]);
+});
+
+it('creates editable stacked link blocks and leaves missing social URLs blank', function () {
+    $content = GeneratedPage::document(['sections' => [
+        ['type' => 'ButtonGroup', 'items' => [
+            ['title' => 'Workshops', 'body' => '/workshops'],
+            ['title' => 'Invalid', 'body' => '/missing'],
+        ]],
+        ['type' => 'SocialLinks', 'items' => [
+            ['title' => 'Instagram', 'body' => 'https://instagram.com/studionorth'],
+            ['title' => 'YouTube', 'body' => ''],
+            ['title' => 'Unsafe', 'body' => 'javascript:alert(1)'],
+        ]],
+    ]], ['workshops'])['content'];
+
+    expect($content[0]['props']['items'])->toBe([['label' => 'Workshops', 'url' => '/workshops']])
+        ->and($content[0]['props']['contentStyle']['buttonGroupLayout'])->toBe('column')
+        ->and($content[1]['props']['buttonLayout'])->toBe('stack')
+        ->and($content[1]['props']['items'])->toBe([
+            ['label' => 'Instagram', 'url' => 'https://instagram.com/studionorth'],
+            ['label' => 'YouTube', 'url' => null],
+            ['label' => 'Unsafe', 'url' => null],
+        ]);
 });
 
 it('turns generated service and FAQ items into editable validated blocks', function () {

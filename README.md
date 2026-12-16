@@ -47,7 +47,7 @@ Set `OPENAI_API_KEY` in `.env`. DDEV starts the queue worker with the project. F
 php artisan queue:work --timeout=240
 ```
 
-Answer the questions in the **Site type**, **About**, **Goals**, and **Style** tabs under **Website settings**. Saving generates the brief once the site type and description are filled in. In **Pages**, select **Add page** and choose **Generate with AI**. Enter a title, a URL path, and optional notes about what the page should cover. The page is written from the saved brief and opens in the editor as a private draft when it is ready. Choose **Use a template** for an editable Home, About, Services, or Contact layout, or **Start from scratch** for an empty page. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
+Answer the questions in the **Site type**, **About**, **Goals**, and **Style** tabs under **Website settings**. Saving generates the brief once the site type and description are filled in. In **Pages**, select **Add page** and choose **Generate with AI**. Enter a title, a URL path, and optional notes about what the page should cover. The page is written from the saved brief and opens in the editor as a private draft when it is ready. Choose **Use a template** for an editable Home, About, Services, Contact, FAQ, or Portfolio layout, or **Start from scratch** for an empty page. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
 
 ## Request an AI edit
 

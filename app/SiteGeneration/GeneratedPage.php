@@ -44,7 +44,7 @@ class GeneratedPage
             'sections.*.items' => ['sometimes', 'array', 'list', 'max:16'],
             'sections.*.items.*' => ['required', 'array:title,body'],
             'sections.*.items.*.title' => ['required', 'string', 'max:160'],
-            'sections.*.items.*.body' => ['required', 'string', 'max:1600'],
+            'sections.*.items.*.body' => ['present', 'string', 'max:1600'],
         ])->validate();
 
         $sections = [];
@@ -90,6 +90,21 @@ class GeneratedPage
                     'question' => $item['title'],
                     'answer' => $item['body'],
                 ], $section['items'] ?? []);
+            } elseif (in_array($type, ['ButtonGroup', 'SocialLinks'], true)) {
+                $items = [];
+                foreach (array_slice($section['items'] ?? [], 0, 8) as $item) {
+                    $url = trim($item['body']);
+                    if ($type === 'ButtonGroup' && ! self::links($url, $slugs)) {
+                        continue;
+                    }
+                    $items[] = ['label' => $item['title'], 'url' => self::links($url, $slugs) ? $url : null];
+                }
+                $props = ['id' => $props['id'], 'items' => $items];
+                if ($type === 'ButtonGroup') {
+                    $props['contentStyle'] = ['buttonGroupLayout' => 'column'];
+                } else {
+                    $props['buttonLayout'] = 'stack';
+                }
             }
 
             $sections[] = ['type' => $type, 'props' => $props];

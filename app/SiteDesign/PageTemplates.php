@@ -10,6 +10,8 @@ class PageTemplates
         'about' => ['label' => 'About', 'description' => 'Share your story, approach, and values.'],
         'services' => ['label' => 'Services', 'description' => 'Describe your services and answer common questions.'],
         'contact' => ['label' => 'Contact', 'description' => 'Invite messages and share your business details.'],
+        'faq' => ['label' => 'FAQ', 'description' => 'Answer common questions and invite visitors to get in touch.'],
+        'portfolio' => ['label' => 'Portfolio', 'description' => 'Showcase your work with a gallery and an introduction.'],
     ];
 
     /** @return array{root: array{}, content: list<array{type: string, props: array<string, mixed>}>} */
@@ -49,6 +51,24 @@ class PageTemplates
                 $block('Hero', 'hero', 'Get in touch', 'Let visitors know how they can reach you.', ['layout' => 'centered']),
                 $block('ContactForm', 'contact', 'Send a message', 'Tell us a little about what you need.', ['confirmation' => false]),
                 $block('BusinessInfo', 'info', 'Find us', null, ['address' => null, 'hours' => null, 'phone' => null, 'directions' => null]),
+            ],
+            'faq' => [
+                $block('Hero', 'hero', 'Frequently asked questions', 'Help visitors find the answers they need.', ['layout' => 'centered']),
+                $block('Faq', 'getting-started', 'Getting started', 'Replace these examples with questions people ask you.', ['items' => [
+                    ['question' => 'How do I get started?', 'answer' => 'Explain the first step and what information you need.'],
+                    ['question' => 'Who is this for?', 'answer' => 'Describe who you help and how to tell if your offering is a good fit.'],
+                ]]),
+                $block('Faq', 'what-to-expect', 'What to expect', null, ['items' => [
+                    ['question' => 'How does it work?', 'answer' => 'Describe your process and what happens next.'],
+                    ['question' => 'How long does it take?', 'answer' => 'Share a realistic timeframe or explain what affects it.'],
+                ]]),
+                $block('ContactForm', 'contact', 'Still have a question?', 'Invite visitors to send you a message.', ['confirmation' => false]),
+            ],
+            'portfolio' => [
+                $block('Hero', 'hero', 'Our work', 'Introduce the work you would like to share.', ['layout' => 'centered']),
+                $block('Gallery', 'gallery', 'Selected work', 'Add images from your media library to showcase your projects.', ['items' => []]),
+                $block('Text', 'approach', 'Our approach', 'Describe your process and what makes your work distinctive.', ['layout' => 'centered']),
+                $block('ContactForm', 'contact', 'Start a project', 'Invite visitors to tell you about their ideas.', ['confirmation' => false]),
             ],
             default => throw new \InvalidArgumentException('Unknown page template.'),
         };
