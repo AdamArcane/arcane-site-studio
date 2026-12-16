@@ -144,6 +144,8 @@ class PageController extends Controller
             'document' => ['required', new PuckDocument($site)],
             'version' => ['required', 'integer', 'min:1'],
             'autosave' => ['sometimes', 'boolean'],
+            // Keeps the draft as it was before an assistant change.
+            'restore_point' => ['sometimes', 'boolean'],
         ]);
 
         $version = (int) $attributes['version'];
@@ -158,7 +160,9 @@ class PageController extends Controller
                 return null;
             }
 
-            if ($attributes['autosave'] ?? false) {
+            if ($attributes['restore_point'] ?? false) {
+                DraftHistory::replace($current, $attributes['document'], PageRevision::PAGE_EDIT);
+            } elseif ($attributes['autosave'] ?? false) {
                 DraftHistory::autosave($current, $attributes['document']);
             } else {
                 DraftHistory::replace($current, $attributes['document'], PageRevision::MANUAL);

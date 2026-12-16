@@ -1,13 +1,11 @@
 <?php
 
-use App\Models\PageEditProposal;
 use App\Models\User;
 use App\SiteDesign\SiteDesign;
 use App\SiteDesign\SiteImageStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -160,29 +158,17 @@ it('rejects unsupported files and prevents accounts or sibling sites from reachi
     $this->get(route('site-media.show', [$this->site, $image]))->assertRedirect(route('login'));
 });
 
-it('checks image ownership for normal saves and the AI edit editor', function () {
+it('checks image ownership for draft saves', function () {
     uploadSitePhoto();
     $foreignImage = $this->site->images()->sole();
     $otherSite = $this->owner->sites()->create(['name' => 'Other website']);
     $starting = imageTextDocument(null);
     $page = $otherSite->pages()->create(['title' => 'Home', 'slug' => 'home', 'content' => $starting]);
-    $pageProposal = $page->editProposals()->create([
-        'request_key' => (string) Str::uuid(),
-        'instruction' => 'Shorten the headline.',
-        'status' => PageEditProposal::READY,
-        'source_version' => 1,
-        'source_document' => $starting,
-        'document' => $starting,
-    ]);
+    $route = route('pages.draft', [$otherSite, $page]);
 
-    foreach ([
-        route('pages.draft', [$otherSite, $page]),
-        route('page-edits.draft', [$otherSite, $page, $pageProposal]),
-    ] as $route) {
-        $this->putJson($route, ['version' => 1, 'document' => imageTextDocument($foreignImage->id)])
-            ->assertUnprocessable()->assertJsonValidationErrors('document');
-        $this->putJson($route, ['version' => 1, 'document' => $starting])->assertOk();
-    }
+    $this->putJson($route, ['version' => 1, 'document' => imageTextDocument($foreignImage->id)])
+        ->assertUnprocessable()->assertJsonValidationErrors('document');
+    $this->putJson($route, ['version' => 1, 'document' => $starting])->assertOk();
 });
 
 it('removes the deleted account’s media without touching another owner’s files', function () {

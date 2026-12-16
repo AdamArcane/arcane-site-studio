@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\ContactInboxController;
 use App\Http\Controllers\ContactNotificationController;
 use App\Http\Controllers\FieldRewriteController;
@@ -78,13 +79,13 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('sites/{site}/pages/{page}/preview', [PageController::class, 'preview'])->name('pages.preview');
     Route::get('sites/{site}/pages/{page}/checks', [PageController::class, 'checks'])->name('pages.checks');
 
+    Route::prefix('sites/{site}/pages/{page}/assistant')->name('assistant.')->group(function () {
+        Route::get('/', [AssistantController::class, 'index'])->name('index');
+        Route::post('/', [AssistantController::class, 'store'])->middleware('throttle:20,5')->name('store');
+        Route::patch('{assistantMessage}', [AssistantController::class, 'update'])->name('update');
+    });
+
     Route::prefix('sites/{site}/pages/{page}/ai-edits')->name('page-edits.')->group(function () {
-        Route::get('/', [PageEditController::class, 'index'])->name('index');
-        Route::post('/', [PageEditController::class, 'store'])->middleware('throttle:10,10')->name('store');
-        Route::get('proposals/{editProposal}', [PageEditController::class, 'show'])->name('show');
-        Route::get('proposals/{editProposal}/design', [PageEditController::class, 'edit'])->name('edit');
-        Route::put('proposals/{editProposal}/draft', [PageEditController::class, 'saveDraft'])->name('draft');
-        Route::post('proposals/{editProposal}/apply', [PageEditController::class, 'apply'])->name('apply');
         Route::get('revisions/{revision}', [PageEditController::class, 'revision'])->name('revision');
         Route::post('revisions/{revision}/restore', [PageEditController::class, 'restore'])->name('restore');
     });

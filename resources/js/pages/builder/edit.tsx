@@ -61,7 +61,7 @@ export default function Editor({
             backUrl={show.url(site.id)}
             backLabel="Back to website pages"
             previewUrl={preview.url(params)}
-            aiEditPage={params}
+            assistantPage={params}
             revisionsUrl={revisions.url(params)}
         />
     );

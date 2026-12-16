@@ -1,14 +1,14 @@
 <?php
 
+use App\Jobs\GenerateAssistantReply;
 use App\Jobs\GeneratePage;
-use App\Jobs\GeneratePageEdit;
+use App\Models\AssistantMessage;
 use App\Models\Page;
-use App\Models\PageEditProposal;
 use App\Models\PageGeneration;
 use App\Models\Site;
 use App\Models\User;
 use App\Publishing\SiteSnapshot;
-use App\SiteGeneration\PageEditGenerator;
+use App\SiteGeneration\AssistantResponder;
 use App\SiteGeneration\PageGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -136,28 +136,28 @@ it('blocks every way of publishing a suspended website but allows unpublishing',
 it('refuses new AI requests and skips queued ones for a suspended website', function () {
     config(['services.openai.key' => 'test-key']);
     $this->mock(PageGenerator::class)->shouldNotReceive('generate');
-    $this->mock(PageEditGenerator::class)->shouldNotReceive('generate');
+    $this->mock(AssistantResponder::class)->shouldNotReceive('respond');
     $queuedSite = $this->site->pageGenerations()->create([
         'idempotency_key' => fake()->uuid(), 'title' => 'About', 'slug' => 'about', 'status' => PageGeneration::QUEUED,
     ]);
-    $queuedEdit = $this->home->editProposals()->create([
-        'request_key' => fake()->uuid(), 'instruction' => 'Change', 'status' => PageEditProposal::QUEUED,
-        'source_version' => 1, 'source_document' => ['root' => [], 'content' => []],
+    $queuedTurn = $this->home->assistantMessages()->create([
+        'site_id' => $this->site->id, 'request_key' => fake()->uuid(), 'message' => 'Change', 'can_edit' => true,
+        'status' => AssistantMessage::QUEUED, 'source_document' => ['root' => [], 'content' => []],
     ]);
     $this->site->forceFill(['suspended_at' => now(), 'website_brief' => 'A studio.'])->save();
     $this->actingAs($this->owner);
 
     $this->post(dashboardUrl('page-generations.store', $this->site), ['title' => 'About', 'slug' => 'about-us', 'request_key' => fake()->uuid()])
         ->assertSessionHasErrors('generation');
-    $this->post(dashboardUrl('page-edits.store', [$this->site, $this->home]), [
-        'instruction' => 'Change', 'request_key' => fake()->uuid(), 'version' => 1,
-    ])->assertSessionHasErrors('instruction');
+    $this->postJson(dashboardUrl('assistant.store', [$this->site, $this->home]), [
+        'message' => 'Change', 'request_key' => fake()->uuid(), 'version' => 1,
+    ])->assertUnprocessable()->assertJsonValidationErrors('message');
 
     app()->call([new GeneratePage($queuedSite->id), 'handle']);
-    app()->call([new GeneratePageEdit($queuedEdit->id), 'handle']);
+    app()->call([new GenerateAssistantReply($queuedTurn->id), 'handle']);
 
     expect($queuedSite->refresh()->status)->toBe(PageGeneration::FAILED)
-        ->and($queuedEdit->refresh()->status)->toBe(PageEditProposal::FAILED);
+        ->and($queuedTurn->refresh()->status)->toBe(AssistantMessage::FAILED);
 });
 
 it('shows suspension state in the admin lists', function () {

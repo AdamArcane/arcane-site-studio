@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Replaced the review-then-apply AI edits with an editor assistant ([design](AI-ENGINE.md#editor-assistant)): a right-sidebar tab that answers how-to questions from `resources/assistant/guide.md` and makes changes straight into the draft, with Undo, restore points, and message limits (30 Free, 300 per Plus website each month). Run `php artisan migrate` and restart queue workers when deploying; queued old edit requests are not carried over, and unapplied proposals are no longer reachable. The privacy policy now mentions stored assistant chats and needs owner approval. Verified: DDEV build and full checks, and a Chromium walkthrough on desktop and emulated phone with a few real OpenAI calls on synthetic content. The owner confirmed the panel on an Android phone in Firefox, including the keyboard fix. Not verified: the iOS keyboard or a screen reader. Next: let the assistant add the other blocks and change layouts.
+
 - AI suggestions now cover formatted body text in Rich text blocks, keeping bold, italics, underline, and lists.
 
 - Added AI model settings to the admin area: a dropdown each for pages (default `gpt-6.1-terra`) and text suggestions (default `gpt-6-luna`), and **Update model list**, which reads the OpenAI account's models. Run `php artisan migrate` when deploying. Verified: DDEV build and full checks. Not verified: the settings page in a browser, or a live model list request.

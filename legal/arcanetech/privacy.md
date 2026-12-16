@@ -17,7 +17,7 @@ This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, �
 
 **Contact form messages:** the name, email address, and message a visitor sends, with the page and form used. The website’s owner can read them.
 
-**AI requests:** your instructions, website name, business brief, the page content being edited, and the drafts returned. We also keep a record of how much each request used, such as the model and number of tokens.
+**AI requests:** your instructions and messages to the editor assistant, its replies, website name, page titles and paths, business brief, the page content being edited, and the drafts returned. The assistant conversation is kept with the website. We also keep a record of how much each request used, such as the model and number of tokens.
 
 **Technical information:** IP address, browser type, and times of requests, used to keep you signed in, limit abuse, and diagnose problems.
 

@@ -22,6 +22,7 @@ const operations: Record<string, string> = {
     arcane_site_critique: 'Website generation edit (retired)',
     arcane_page_generation: 'Page generation',
     arcane_page_critique: 'Page generation edit',
+    arcane_assistant: 'Assistant',
     arcane_page_edit: 'Page edit',
     arcane_field_rewrite: 'Text suggestion',
 };

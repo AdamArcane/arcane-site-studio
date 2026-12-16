@@ -1,12 +1,12 @@
 <?php
 
+use App\Jobs\GenerateAssistantReply;
 use App\Jobs\GeneratePage;
-use App\Jobs\GeneratePageEdit;
 use App\Mail\ContactConfirmation;
-use App\Models\PageEditProposal;
+use App\Models\AssistantMessage;
 use App\Models\User;
 use App\Publishing\SiteSnapshot;
-use App\SiteGeneration\PageEditGenerator;
+use App\SiteGeneration\AssistantResponder;
 use App\SiteGeneration\PageGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -25,8 +25,8 @@ beforeEach(function () {
         'cashier.secret' => 'fake-secret',
         'cashier.webhook.secret' => 'fake-signing-secret',
         'billing.prices' => ['monthly' => 'price_month'],
-        'billing.ai.free' => ['generation' => 1, 'edit' => 2],
-        'billing.ai.plus' => ['generation' => 2, 'edit' => 3],
+        'billing.ai.free' => ['generation' => 1, 'edit' => 2, 'message' => 30],
+        'billing.ai.plus' => ['generation' => 2, 'edit' => 3, 'message' => 30],
     ]);
     $this->owner = User::factory()->create();
     $this->actingAs($this->owner)->post(route('sites.store'), ['name' => 'Pottery Studio']);
@@ -36,45 +36,48 @@ beforeEach(function () {
     $this->stopSelling = fn () => config(['billing.prices' => []]);
     $this->grant = fn () => $this->site->forceFill(['custom_domains_enabled' => true])->save();
     $this->edit = fn (?string $key = null, $site = null, $page = null) => $this->actingAs($this->owner->fresh())
-        ->post(route('page-edits.store', [$site ?? $this->site, $page ?? $this->page]), [
-            'instruction' => 'Shorten the headline.',
+        ->postJson(route('assistant.store', [$site ?? $this->site, $page ?? $this->page]), [
+            'message' => 'Shorten the headline.',
             'request_key' => $key ?? (string) Str::uuid(),
             'version' => ($page ?? $this->page)->fresh()->draft_version,
         ]);
     $this->left = fn () => $this->actingAs($this->owner->fresh())
-        ->getJson(route('page-edits.index', [$this->site, $this->page]))->json('allowance.remaining');
+        ->getJson(route('assistant.index', [$this->site, $this->page]))->json('editAllowance.remaining');
+    $this->canEdit = fn () => AssistantMessage::query()->latest('id')->firstOrFail()->can_edit;
     /** Run the queued job with a stand-in for the provider. */
     $this->finish = function (bool $succeeds): void {
-        $proposal = PageEditProposal::query()->latest('id')->firstOrFail();
-        $generator = Mockery::mock(PageEditGenerator::class);
-        $expectation = $generator->shouldReceive('generate');
+        $turn = AssistantMessage::query()->latest('id')->firstOrFail();
+        $responder = Mockery::mock(AssistantResponder::class);
+        $expectation = $responder->shouldReceive('respond');
         $succeeds
-            ? $expectation->andReturn(['root' => [], 'content' => []])
+            ? $expectation->andReturn(['reply' => 'Done.', 'document' => $turn->can_edit ? ['root' => [], 'content' => []] : null])
             : $expectation->andThrow(new RuntimeException('Provider failed.'));
-        (new GeneratePageEdit($proposal->id))->handle($generator);
+        (new GenerateAssistantReply($turn->id))->handle($responder);
     };
 });
 
 it('counts finished AI edits against the free starter allowance and releases failed ones', function () {
-    Bus::fake([GeneratePageEdit::class]);
+    Bus::fake([GenerateAssistantReply::class]);
     $key = (string) Str::uuid();
 
-    ($this->edit)($key)->assertSessionHasNoErrors();
-    ($this->edit)($key)->assertSessionHasNoErrors();
+    ($this->edit)($key)->assertOk();
+    ($this->edit)($key)->assertOk();
     expect(($this->left)())->toBe(1);
     ($this->finish)(false);
     expect(($this->left)())->toBe(2);
 
-    ($this->edit)()->assertSessionHasNoErrors();
-    ($this->finish)(true);
-    ($this->edit)()->assertSessionHasNoErrors();
-    ($this->edit)()->assertSessionHasErrors('instruction');
+    foreach (range(1, 2) as $ignored) {
+        ($this->edit)()->assertOk();
+        ($this->finish)(true);
+    }
+    ($this->edit)()->assertOk();
     expect(($this->left)())->toBe(0)
-        ->and(PageEditProposal::count())->toBe(3);
+        ->and(($this->canEdit)())->toBeFalse()
+        ->and(AssistantMessage::count())->toBe(4);
 });
 
 it('shares the free allowance across websites and does not refund deleted ones', function () {
-    Bus::fake([GeneratePageEdit::class]);
+    Bus::fake([GenerateAssistantReply::class]);
     ($this->edit)();
     ($this->finish)(true);
     ($this->edit)();
@@ -84,7 +87,8 @@ it('shares the free allowance across websites and does not refund deleted ones',
     $this->actingAs($this->owner)->post(route('sites.store'), ['name' => 'Second']);
     $second = $this->owner->sites()->sole();
 
-    ($this->edit)(site: $second, page: $second->pages()->sole())->assertSessionHasErrors('instruction');
+    ($this->edit)(site: $second, page: $second->pages()->sole())->assertOk();
+    expect(($this->canEdit)())->toBeFalse();
 });
 
 it('lets an account add a website only once every existing one has Plus', function () {
@@ -120,18 +124,21 @@ it('does not limit websites where Plus is not sold', function () {
 });
 
 it('gives a Plus website its own allowance each month', function () {
-    Bus::fake([GeneratePageEdit::class]);
+    Bus::fake([GenerateAssistantReply::class]);
     ($this->grant)();
 
     foreach (range(1, 3) as $ignored) {
-        ($this->edit)()->assertSessionHasNoErrors();
+        ($this->edit)()->assertOk();
         ($this->finish)(true);
     }
-    ($this->edit)()->assertSessionHasErrors('instruction');
+    ($this->edit)()->assertOk();
+    expect(($this->canEdit)())->toBeFalse();
+    ($this->finish)(true);
 
     $this->travelTo(now()->addMonthNoOverflow()->startOfMonth()->addDay());
     expect(($this->left)())->toBe(3);
-    ($this->edit)()->assertSessionHasNoErrors();
+    ($this->edit)()->assertOk();
+    expect(($this->canEdit)())->toBeTrue();
 });
 
 it('limits page generation the same way', function () {
@@ -151,15 +158,17 @@ it('limits page generation the same way', function () {
 });
 
 it('limits nothing where Plus is not sold', function () {
-    Bus::fake([GeneratePageEdit::class]);
+    Bus::fake([GenerateAssistantReply::class]);
     ($this->stopSelling)();
 
     foreach (range(1, 4) as $ignored) {
-        ($this->edit)()->assertSessionHasNoErrors();
+        ($this->edit)()->assertOk();
+        ($this->finish)(true);
     }
 
-    $this->actingAs($this->owner)->getJson(route('page-edits.index', [$this->site, $this->page]))
-        ->assertJsonPath('allowance', null);
+    $this->actingAs($this->owner)->getJson(route('assistant.index', [$this->site, $this->page]))
+        ->assertJsonPath('allowance', null)
+        ->assertJsonPath('editAllowance', null);
     expect(DB::table('ai_allowance_uses')->count())->toBe(0);
 });
 

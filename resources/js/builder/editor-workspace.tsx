@@ -42,13 +42,19 @@ import {
     X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useContext, useEffect, useRef, useState } from 'react';
+import {
+    useContext,
+    useEffect,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from 'react';
 import type { Ref } from 'react';
 import { AssetPicker } from '@/components/asset-picker';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { AiEditsPanel } from './ai-edits-panel';
-import type { AiEditPage } from './ai-edits-panel';
+import { AssistantPanel } from './assistant-panel';
+import type { AssistantDraft, AssistantPage } from './assistant-panel';
 import { CanvasEditing } from './canvas-content';
 import type { CanvasImageTarget } from './canvas-content';
 import { OpenBlockInspector } from './block-placeholder';
@@ -73,8 +79,7 @@ type Props = {
     backUrl: string;
     backLabel: string;
     previewUrl?: string;
-    aiEditPage?: AiEditPage;
-    savedVersion: number;
+    assistant?: { page: AssistantPage; draft: AssistantDraft };
     revisionsUrl?: string;
     saveLabel?: string;
     publishButton?: Ref<HTMLButtonElement>;
@@ -85,9 +90,20 @@ type Props = {
     publishError?: string;
     onNavigate: () => boolean;
     onSave: () => void;
-    isSaving: boolean;
     status: string;
 };
+
+const SIDE_TAB = 'editor-side-tab';
+
+// Where the sidebars stop sitting beside the canvas; see editor-workspace.css.
+const NARROW = '(max-width: 1050px)';
+
+function watchNarrow(onChange: () => void) {
+    const query = window.matchMedia(NARROW);
+    query.addEventListener('change', onChange);
+
+    return () => query.removeEventListener('change', onChange);
+}
 
 const rail = [
     { name: 'Pages', icon: FileText },
@@ -344,8 +360,7 @@ export function EditorWorkspace({
     backUrl,
     backLabel,
     previewUrl,
-    aiEditPage,
-    savedVersion,
+    assistant,
     revisionsUrl,
     saveLabel = 'Save draft',
     publishButton,
@@ -356,7 +371,6 @@ export function EditorWorkspace({
     publishError,
     onNavigate,
     onSave,
-    isSaving,
     status,
 }: Props) {
     const [tool, setTool] = useState<(typeof rail)[number]['name']>('Layers');
@@ -366,8 +380,14 @@ export function EditorWorkspace({
     const previewScreen = isMobile
         ? 'mobile'
         : (devices.find(({ name }) => name === device)?.key ?? null);
-    const [panel, setPanel] = useState<'tools' | 'canvas' | 'inspector' | 'ai'>(
+    const [panel, setPanel] = useState<'tools' | 'canvas' | 'inspector'>(
         'canvas',
+    );
+    // The right sidebar remembers its tab between pages and visits.
+    const [sideTab, setSideTab] = useState<'edit' | 'assistant'>(() =>
+        assistant && window.localStorage.getItem(SIDE_TAB) === 'assistant'
+            ? 'assistant'
+            : 'edit',
     );
     const [canvasImage, setCanvasImage] = useState<CanvasImageTarget | null>(
         null,
@@ -376,7 +396,7 @@ export function EditorWorkspace({
     const canvas = useRef<HTMLElement>(null);
     const inspectorHeading = useRef<HTMLHeadingElement>(null);
     const inspectorToggle = useRef<HTMLButtonElement>(null);
-    const aiEditsToggle = useRef<HTMLButtonElement>(null);
+    const assistantToggle = useRef<HTMLButtonElement>(null);
     const {
         appState,
         selectedItem,
@@ -388,7 +408,14 @@ export function EditorWorkspace({
         history,
     } = usePuck();
     const previewing = appState.ui.previewMode === 'interactive';
-    const aiOpen = panel === 'ai';
+    const assisting = sideTab === 'assistant';
+    const narrow = useSyncExternalStore(
+        watchNarrow,
+        () => window.matchMedia(NARROW).matches,
+        () => false,
+    );
+    // Beside the canvas the tab is enough; on small screens it must be open.
+    const assistantShown = assisting && (!narrow || panel === 'inspector');
     const emptyDraft = !previewing && appState.data.content.length === 0;
     const selection =
         selectedItem &&
@@ -415,9 +442,26 @@ export function EditorWorkspace({
         setPanel('canvas');
     }
 
+    function showSideTab(tab: 'edit' | 'assistant') {
+        setSideTab(tab);
+        window.localStorage.setItem(SIDE_TAB, tab);
+    }
+
     function closeSidePanel() {
         setPanel('canvas');
-        (aiOpen ? aiEditsToggle : inspectorToggle).current?.focus();
+        (assisting ? assistantToggle : inspectorToggle).current?.focus();
+    }
+
+    function viewBlock(id: string) {
+        setPanel('canvas');
+        requestAnimationFrame(() =>
+            window.document
+                .querySelector<HTMLIFrameElement>('.editor-canvas iframe')
+                ?.contentDocument?.querySelector(
+                    `[data-puck-component="${CSS.escape(id)}"]`,
+                )
+                ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+        );
     }
 
     function openBlockInspector(contentBlockId?: string, itemIndex?: number) {
@@ -460,6 +504,7 @@ export function EditorWorkspace({
                 },
             });
         }
+        showSideTab('edit');
         setPanel('inspector');
         requestAnimationFrame(() => inspectorHeading.current?.focus());
     }
@@ -514,6 +559,7 @@ export function EditorWorkspace({
         <div
             className="editor-workspace"
             data-panel={panel}
+            data-side={sideTab}
             data-preview={previewing}
         >
             <header className="editor-top">
@@ -631,29 +677,35 @@ export function EditorWorkspace({
                             <Globe2 size={16} />
                         </a>
                     )}
-                    {aiEditPage && !previewing && (
+                    {assistant && !previewing && (
                         <Button
-                            ref={aiEditsToggle}
+                            ref={assistantToggle}
                             type="button"
                             variant="outline"
                             size="sm"
-                            aria-label="AI edits"
+                            aria-label="Assistant"
                             aria-controls="editor-side-panel"
-                            aria-pressed={aiOpen}
-                            title="AI edits"
+                            aria-pressed={assistantShown}
+                            title="Assistant"
                             onClick={() => {
-                                if (aiOpen) {
-                                    closeSidePanel();
+                                if (assistantShown) {
+                                    showSideTab('edit');
+                                    setPanel('canvas');
                                 } else {
-                                    setPanel('ai');
+                                    showSideTab('assistant');
+                                    setPanel('inspector');
                                     requestAnimationFrame(() =>
-                                        inspectorHeading.current?.focus(),
+                                        window.document
+                                            .getElementById(
+                                                'editor-assistant-message',
+                                            )
+                                            ?.focus(),
                                     );
                                 }
                             }}
                         >
                             <Sparkles />
-                            <span className="hidden sm:inline">AI edits</span>
+                            <span className="hidden sm:inline">Assistant</span>
                         </Button>
                     )}
                     {revisionsUrl && (
@@ -704,12 +756,12 @@ export function EditorWorkspace({
                         type="button"
                         className="editor-icon editor-mobile-toggle"
                         aria-label="Toggle inspector"
-                        aria-pressed={panel === 'inspector'}
-                        onClick={() =>
-                            setPanel(
-                                panel === 'inspector' ? 'canvas' : 'inspector',
-                            )
-                        }
+                        aria-pressed={panel === 'inspector' && !assisting}
+                        onClick={() => {
+                            const open = panel === 'inspector' && !assisting;
+                            showSideTab('edit');
+                            setPanel(open ? 'canvas' : 'inspector');
+                        }}
                     >
                         <SlidersHorizontal size={16} />
                     </button>
@@ -826,43 +878,73 @@ export function EditorWorkspace({
                 <aside
                     id="editor-side-panel"
                     className="editor-inspector"
-                    aria-label={aiOpen ? 'AI edits' : 'Section inspector'}
+                    aria-label={assisting ? 'Assistant' : 'Section inspector'}
                 >
-                    <div className="editor-panel-header editor-inspector-header">
-                        {aiOpen ? (
-                            <Sparkles size={17} aria-hidden="true" />
-                        ) : (
-                            <SlidersHorizontal size={17} aria-hidden="true" />
-                        )}
-                        <div>
-                            {!aiOpen && <p>Inspector</p>}
-                            <h2 ref={inspectorHeading} tabIndex={-1}>
-                                {aiOpen
-                                    ? 'AI edits'
-                                    : selection || 'Page content'}
-                            </h2>
+                    {assistant && (
+                        <div className="editor-side-tabs">
+                            <div role="group" aria-label="Sidebar">
+                                <button
+                                    type="button"
+                                    aria-pressed={!assisting}
+                                    onClick={() => showSideTab('edit')}
+                                >
+                                    <SlidersHorizontal
+                                        size={15}
+                                        aria-hidden="true"
+                                    />
+                                    Edit
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-pressed={assisting}
+                                    onClick={() => showSideTab('assistant')}
+                                >
+                                    <Sparkles size={15} aria-hidden="true" />
+                                    Assistant
+                                </button>
+                            </div>
                         </div>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="editor-inspector-close"
-                            aria-label={
-                                aiOpen ? 'Close AI edits' : 'Close inspector'
+                    )}
+                    {!assisting && (
+                        <>
+                            <div className="editor-panel-header editor-inspector-header">
+                                <div>
+                                    <p>Inspector</p>
+                                    <h2 ref={inspectorHeading} tabIndex={-1}>
+                                        {selection || 'Page content'}
+                                    </h2>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="editor-inspector-close"
+                                    aria-label="Close inspector"
+                                    onClick={closeSidePanel}
+                                >
+                                    <X aria-hidden="true" />
+                                    Close
+                                </Button>
+                            </div>
+                            <Puck.Fields />
+                        </>
+                    )}
+                    {assistant && (
+                        <AssistantPanel
+                            page={assistant.page}
+                            draft={assistant.draft}
+                            active={assisting}
+                            panel={panel}
+                            onClose={closeSidePanel}
+                            selectedBlock={
+                                selectedItem
+                                    ? {
+                                          id: selectedItem.props.id,
+                                          label: selection || 'page',
+                                      }
+                                    : null
                             }
-                            onClick={closeSidePanel}
-                        >
-                            <X aria-hidden="true" />
-                            Close
-                        </Button>
-                    </div>
-                    {!aiOpen && <Puck.Fields />}
-                    {aiEditPage && (
-                        <AiEditsPanel
-                            page={aiEditPage}
-                            active={aiOpen}
-                            savedVersion={savedVersion}
-                            isSaving={isSaving}
+                            onViewBlock={viewBlock}
                             onNavigate={onNavigate}
                         />
                     )}

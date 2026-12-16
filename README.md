@@ -1,6 +1,6 @@
 # Arcane Sites
 
-Arcane Sites is Arcane Tech’s website builder for solo operators, hobbyists, families, and other individuals and small groups. Create and manage websites, add pages from a template, with AI, or from scratch, request AI edits to saved pages, preview private drafts, publish approved versions, and receive contact messages. The app uses Laravel, React/Inertia, and Puck.
+Arcane Sites is Arcane Tech’s website builder for solo operators, hobbyists, families, and other individuals and small groups. Create and manage websites, add pages from a template, with AI, or from scratch, ask an editor assistant for help and changes, preview private drafts, publish approved versions, and receive contact messages. The app uses Laravel, React/Inertia, and Puck.
 
 The long-term plan is to release Arcane Sites as open-source software that people can self-host and to offer a paid hosted service operated by Arcane Tech. See the [product direction](docs/PRODUCT.md#product-direction).
 
@@ -49,9 +49,11 @@ php artisan queue:work --timeout=240
 
 Answer the questions in the **Site type**, **About**, **Goals**, and **Style** tabs under **Website settings**. Saving generates the brief once the site type and description are filled in. In **Pages**, select **Add page** and choose **Generate with AI**. Enter a title, a URL path, and optional notes about what the page should cover. The page is written from the saved brief and opens in the editor as a private draft when it is ready. Choose **Use a template** for an editable Home, About, Services, Contact, FAQ, or Portfolio layout, or **Start from scratch** for an empty page. See the [AI engine](docs/AI-ENGINE.md) for model and queue settings.
 
-## Request an AI edit
+## Use the assistant
 
-Open a page in the editor and select **AI edits** to open the request panel in the inspector area. Enter a request such as “Shorten the headline and make the call to action clearer.” The request uses the saved draft. When it’s ready, select the request in the panel and open **Review in Puck**. Save any adjustments with **Save proposal**, then return to the review screen and select **Apply to saved draft**. **Revision history** lets you preview and restore the prior draft. This uses the same OpenAI configuration and queue worker as page generation.
+Open a page in the editor and select **Assistant**. It sits in the right sidebar beside the canvas, and opens like the inspector on small screens. Ask how something works, or ask for a change to the open page: “Shorten the headline and make the call to action clearer.” Changes go straight into the editor and save to the private draft. Each reply lists what changed, with **View** and **Undo**; the toolbar undo and Revision history work too. Blocks you edit while the assistant is working are left as you had them. Nothing is published until you publish the page.
+
+The assistant can rewrite text, add Hero, Rich text, and Call to action sections, and reorder or remove sections. Its how-to answers come from [the product guide](resources/assistant/guide.md), so update that file when a workflow changes. It needs `OPENAI_API_KEY` and a running queue worker.
 
 ## Customize the theme and add an image
 

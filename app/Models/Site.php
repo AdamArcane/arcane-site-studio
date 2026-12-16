@@ -115,6 +115,12 @@ class Site extends Model
         return $this->hasMany(AiUsageRecord::class);
     }
 
+    /** @return HasMany<AssistantMessage, $this> */
+    public function assistantMessages(): HasMany
+    {
+        return $this->hasMany(AssistantMessage::class);
+    }
+
     /** @return HasMany<Page, $this> */
     public function pages(): HasMany
     {

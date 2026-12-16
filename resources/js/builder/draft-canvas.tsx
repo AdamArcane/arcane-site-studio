@@ -10,11 +10,12 @@ import type { Issue } from '@/builder/readiness';
 import { SiteMediaProvider } from '@/builder/site-media';
 import { prepareTextBodies, saveTextBodies } from '@/builder/text-body';
 import type { SiteDesign } from '@/builder/theme';
-import type { AiEditPage } from './ai-edits-panel';
+import type { AssistantPage } from './assistant-panel';
 import { editorOverrides, EditorWorkspace } from './editor-workspace';
 import type { EditorPage } from './editor-workspace';
 import { PublishPageDialog } from './publish-page-dialog';
 import type { PagePublication, PublishSetup } from './publish-page-dialog';
+import { ResponseError, sendJson } from './send-json';
 import '@puckeditor/core/puck.css';
 
 type Props = {
@@ -29,7 +30,7 @@ type Props = {
     backUrl: string;
     backLabel: string;
     previewUrl?: string;
-    aiEditPage?: AiEditPage;
+    assistantPage?: AssistantPage;
     rewriting?: Rewriting | null;
     revisionsUrl?: string;
     saveLabel?: string;
@@ -49,7 +50,7 @@ export function DraftCanvas({
     backUrl,
     backLabel,
     previewUrl,
-    aiEditPage,
+    assistantPage,
     rewriting,
     revisionsUrl,
     saveLabel,
@@ -65,9 +66,13 @@ export function DraftCanvas({
     const currentData = useRef(editorData);
     const savedContent = useRef(JSON.stringify(editorData.content));
     const pendingSave = useRef<Promise<boolean> | null>(null);
-    const retryDraft = useRef<{ document: BuilderDocument; version: number }>(
-        null,
-    );
+    const retryDraft = useRef<{
+        document: BuilderDocument;
+        version: number;
+        restorePoint: boolean;
+    }>(null);
+    // The next save keeps the draft it replaces as its own revision.
+    const restorePoint = useRef(false);
     const saveTimer = useRef<number | undefined>(undefined);
     const version = useRef(initialVersion);
     const publishButton = useRef<HTMLButtonElement>(null);
@@ -121,15 +126,18 @@ export function DraftCanvas({
         const attempt = retryDraft.current ?? {
             document: currentData.current,
             version: version.current,
+            restorePoint: restorePoint.current,
         };
+        restorePoint.current = false;
         setIsSaving(true);
         setSaveError(false);
         setStatus('Saving draft…');
 
-        pendingSave.current = postJson<{ version: number }>(saveUrl, 'PUT', {
+        pendingSave.current = sendJson<{ version: number }>(saveUrl, 'PUT', {
             document: saveTextBodies(attempt.document),
             version: attempt.version,
             ...(publication && { autosave: true }),
+            ...(attempt.restorePoint && { restore_point: true }),
         })
             .then((result) => {
                 retryDraft.current = null;
@@ -182,6 +190,17 @@ export function DraftCanvas({
         return true;
     }
 
+    const assistantDraft = {
+        save: async () => ((await saveDraft()) ? version.current : null),
+        commit: async (document: BuilderDocument, keepPrevious: boolean) => {
+            restorePoint.current = keepPrevious;
+            currentData.current = document;
+            setDirty(hasUnsavedChanges());
+
+            return saveDraft();
+        },
+    };
+
     async function publishPage(setup?: PublishSetup, confirmed = false) {
         if (!live || publishing.current) {
             return;
@@ -214,7 +233,7 @@ export function DraftCanvas({
                 }
             }
 
-            const result = await postJson<{
+            const result = await sendJson<{
                 version: number;
                 draft_version: number;
                 url: string;
@@ -281,9 +300,9 @@ export function DraftCanvas({
             <Head title={`${title} · ${editorLabel}`} />
             <RewriteContext.Provider
                 value={
-                    rewriting && aiEditPage
+                    rewriting && assistantPage
                         ? {
-                              page: aiEditPage,
+                              page: assistantPage,
                               allowance,
                               setAllowance,
                               onNavigate: confirmNavigation,
@@ -307,8 +326,12 @@ export function DraftCanvas({
                         backUrl={backUrl}
                         backLabel={backLabel}
                         previewUrl={previewUrl}
-                        aiEditPage={aiEditPage}
-                        savedVersion={savedVersion}
+                        assistant={
+                            assistantPage && {
+                                page: assistantPage,
+                                draft: assistantDraft,
+                            }
+                        }
                         revisionsUrl={revisionsUrl}
                         saveLabel={
                             live
@@ -340,7 +363,6 @@ export function DraftCanvas({
                                 ? () => void publishPage()
                                 : () => void saveDraft()
                         }
-                        isSaving={isSaving || (Boolean(publication) && dirty)}
                         status={
                             live?.url && !dirty && !isSaving && !saveError
                                 ? live.publishedVersion === savedVersion
@@ -379,38 +401,4 @@ export function DraftCanvas({
             )}
         </SiteMediaProvider>
     );
-}
-
-class ResponseError extends Error {}
-
-async function postJson<T>(
-    url: string,
-    method: 'PUT' | 'POST',
-    body: object,
-): Promise<T> {
-    const cookie = window.document.cookie
-        .split('; ')
-        .find((entry) => entry.startsWith('XSRF-TOKEN='));
-    const token = decodeURIComponent(cookie?.slice('XSRF-TOKEN='.length) ?? '');
-    const response = await fetch(url, {
-        method,
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-XSRF-TOKEN': token,
-        },
-        body: JSON.stringify(body),
-    });
-    if (response.status >= 500) {
-        throw new Error('The server could not confirm the request.');
-    }
-
-    const result = await response.json();
-    if (!response.ok) {
-        throw new ResponseError(
-            result.message ?? 'The request could not be completed.',
-        );
-    }
-
-    return result;
 }

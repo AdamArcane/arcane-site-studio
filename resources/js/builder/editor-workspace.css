@@ -408,11 +408,6 @@
     display: none;
 }
 
-.editor-workspace[data-panel='ai'] .editor-inspector-close {
-    display: inline-flex;
-    margin-inline-start: auto;
-}
-
 .editor-utilities button[aria-pressed='true'] {
     background: var(--editor-soft);
     color: var(--editor-accent);
@@ -480,12 +475,158 @@
     line-height: 1.55;
 }
 
+.editor-inspector {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.editor-inspector > * {
+    flex: none;
+}
+
+@media (min-width: 1051px) {
+    .editor-workspace[data-side='assistant']:not([data-preview='true'])
+        .editor-body {
+        grid-template-columns: 15.5rem minmax(0, 1fr) 21rem;
+    }
+}
+
+.editor-side-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    border-bottom: 1px solid var(--editor-line);
+}
+
+.editor-side-tabs [role='group'] {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.2rem;
+}
+
+.editor-side-tabs [role='group'] button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.25rem;
+    border-radius: 0.45rem;
+    color: var(--editor-muted);
+    font-size: 0.8125rem;
+}
+
+.editor-side-tabs [role='group'] button[aria-pressed='true'] {
+    color: var(--editor-accent);
+    background: var(--editor-soft);
+    font-weight: 700;
+}
+
+.editor-inspector > .editor-assistant {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    font-size: 0.875rem;
+}
+
+.editor-inspector > .editor-assistant[hidden] {
+    display: none;
+}
+
+.editor-assistant-log {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 0.85rem;
+}
+
+.editor-assistant-mine {
+    width: fit-content;
+    max-width: 90%;
+    margin-inline-start: auto;
+    border-radius: 0.75rem;
+    background: var(--editor-soft);
+    padding: 0.5rem 0.75rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.editor-assistant-example {
+    width: 100%;
+    border: 1px solid var(--editor-line);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    text-align: start;
+}
+
+.editor-assistant-changes {
+    border-left: 3px solid var(--editor-accent);
+    padding-inline-start: 0.65rem;
+}
+
+.editor-assistant-composer {
+    display: grid;
+    gap: 0.5rem;
+    border-top: 1px solid var(--editor-line);
+    padding: 0.65rem 0.75rem max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.editor-assistant-input {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.35rem;
+    border: 1px solid var(--editor-line);
+    border-radius: 1.4rem;
+    background: var(--background);
+    padding: 0.25rem 0.25rem 0.25rem 0.9rem;
+}
+
+.editor-assistant-input:focus-within {
+    border-color: var(--editor-accent);
+    outline: 1px solid var(--editor-accent);
+}
+
+.editor-assistant-input textarea {
+    field-sizing: content;
+    flex: 1;
+    min-width: 0;
+    min-height: 2.25rem;
+    max-height: 8rem;
+    resize: none;
+    background: transparent;
+    padding-block: 0.45rem;
+    /* Smaller text makes iOS zoom the page on focus. */
+    font-size: 1rem;
+    line-height: 1.35rem;
+    outline: none;
+}
+
+/* Where the sidebar is not beside the canvas, this replaces the tabs. */
+.editor-assistant > .editor-assistant-header {
+    display: none;
+    border-bottom: 1px solid var(--editor-line);
+}
+
 .editor-workspace :is(button, a):focus-visible {
     outline: 2px solid var(--editor-accent);
     outline-offset: 1px;
 }
 
 @media (max-width: 1050px) {
+    /* Follows the screen as a keyboard closes; Firefox can leave 100dvh stale. */
+    .editor-workspace {
+        position: fixed;
+        inset: 0;
+        height: auto;
+    }
+
     .editor-workspace .editor-body {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -508,9 +649,8 @@
         display: grid;
     }
 
-    .editor-workspace:is([data-panel='inspector'], [data-panel='ai'])
-        .editor-inspector {
-        display: block;
+    .editor-workspace[data-panel='inspector'] .editor-inspector {
+        display: flex;
     }
 
     .editor-inspector-header {
@@ -525,6 +665,14 @@
         flex-shrink: 0;
         min-height: 2.75rem;
         margin-inline-start: auto;
+    }
+
+    .editor-side-tabs {
+        display: none;
+    }
+
+    .editor-assistant > .editor-assistant-header {
+        display: flex;
     }
 }
 

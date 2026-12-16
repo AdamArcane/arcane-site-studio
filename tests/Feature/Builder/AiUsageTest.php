@@ -1,10 +1,10 @@
 <?php
 
+use App\Jobs\GenerateAssistantReply;
 use App\Jobs\GeneratePage;
-use App\Jobs\GeneratePageEdit;
 use App\Models\AiUsageRecord;
 use App\Models\User;
-use App\SiteGeneration\PageEditGenerator;
+use App\SiteGeneration\AssistantResponder;
 use App\SiteGeneration\PageGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -15,7 +15,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config(['services.openai.key' => 'fake-test-key']);
-    Bus::fake([GeneratePageEdit::class, GeneratePage::class]);
+    Bus::fake([GenerateAssistantReply::class, GeneratePage::class]);
     Http::preventStrayRequests();
 
     $this->owner = User::factory()->create();
@@ -46,22 +46,22 @@ function fakeProviderResponse(array $output, string $status = 'completed', int $
 
 function requestPageEdit(string $key): void
 {
-    test()->post(route('page-edits.store', [test()->site, test()->draft]), [
-        'instruction' => 'Shorten the headline.', 'version' => 1, 'request_key' => $key,
-    ])->assertRedirect();
+    test()->postJson(route('assistant.store', [test()->site, test()->draft]), [
+        'message' => 'Shorten the headline.', 'version' => 1, 'request_key' => $key,
+    ])->assertOk();
 }
 
 function runLatestPageEdit(): void
 {
-    $proposal = test()->draft->editProposals()->latest('id')->firstOrFail();
-    (new GeneratePageEdit($proposal->id))->handle(app(PageEditGenerator::class));
+    $turn = test()->draft->assistantMessages()->latest('id')->firstOrFail();
+    (new GenerateAssistantReply($turn->id))->handle(app(AssistantResponder::class));
 }
 
 it('records one call against the account, website and request', function () {
     $key = (string) Str::uuid();
     requestPageEdit($key);
     requestPageEdit($key);
-    fakeProviderResponse(['sections' => [], 'field_edits' => []]);
+    fakeProviderResponse(['reply' => 'Done.', 'change_page' => false, 'sections' => [], 'field_edits' => []]);
     runLatestPageEdit();
     runLatestPageEdit();
 
@@ -72,7 +72,7 @@ it('records one call against the account, website and request', function () {
         'user_id' => $this->owner->id,
         'site_id' => $this->site->id,
         'request_key' => $key,
-        'operation' => 'arcane_page_edit',
+        'operation' => 'arcane_assistant',
         'model' => 'test-model-2026',
         'input_tokens' => 1200,
         'cached_input_tokens' => 200,
@@ -102,11 +102,11 @@ it('records billed calls whose output is unusable', function (array $output, str
     fakeProviderResponse($output, $status);
     runLatestPageEdit();
 
-    expect($this->draft->editProposals()->sole()->status)->toBe('failed')
+    expect($this->draft->assistantMessages()->sole()->status)->toBe('failed')
         ->and(AiUsageRecord::query()->sole()->output_tokens)->toBe(800);
 })->with([
     'incomplete response' => [[], 'incomplete'],
-    'proposal that fails validation' => [['sections' => 'none'], 'completed'],
+    'reply that fails validation' => [['sections' => 'none'], 'completed'],
 ]);
 
 it('records nothing when the provider reports no usage', function () {
@@ -114,13 +114,13 @@ it('records nothing when the provider reports no usage', function () {
     Http::fake(['https://api.openai.com/v1/responses' => Http::response(['error' => []], 500)]);
     runLatestPageEdit();
 
-    expect($this->draft->editProposals()->sole()->status)->toBe('failed')
+    expect($this->draft->assistantMessages()->sole()->status)->toBe('failed')
         ->and(AiUsageRecord::query()->count())->toBe(0);
 });
 
 it('keeps usage after the website and account are deleted', function () {
     requestPageEdit((string) Str::uuid());
-    fakeProviderResponse(['sections' => [], 'field_edits' => []]);
+    fakeProviderResponse(['reply' => 'Done.', 'change_page' => false, 'sections' => [], 'field_edits' => []]);
     runLatestPageEdit();
     $siteId = $this->site->id;
 

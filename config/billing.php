@@ -18,18 +18,21 @@ return [
     // account whose default portal serves something else.
     'portal_configuration' => env('STRIPE_PORTAL_CONFIGURATION'),
 
-    // Website generations, page edits, and single-field text suggestions. Free is a one-time starter allowance
+    // Website generations, page edits, single-field text suggestions, and messages to
+    // the editor assistant. A message that changes the page also counts as an edit. Free is a one-time starter allowance
     // per account. Plus renews each calendar month (UTC) for each website.
     'ai' => [
         'free' => [
             'generation' => (int) env('AI_FREE_GENERATIONS', 1),
             'edit' => (int) env('AI_FREE_EDITS', 5),
             'rewrite' => (int) env('AI_FREE_REWRITES', 20),
+            'message' => (int) env('AI_FREE_MESSAGES', 30),
         ],
         'plus' => [
             'generation' => (int) env('AI_PLUS_GENERATIONS', 5),
             'edit' => (int) env('AI_PLUS_EDITS', 100),
             'rewrite' => (int) env('AI_PLUS_REWRITES', 500),
+            'message' => (int) env('AI_PLUS_MESSAGES', 300),
         ],
     ],
 

@@ -29,10 +29,10 @@ class Page extends Model
         return $this->belongsTo(Site::class);
     }
 
-    /** @return HasMany<PageEditProposal, $this> */
-    public function editProposals(): HasMany
+    /** @return HasMany<AssistantMessage, $this> */
+    public function assistantMessages(): HasMany
     {
-        return $this->hasMany(PageEditProposal::class);
+        return $this->hasMany(AssistantMessage::class);
     }
 
     /** @return HasMany<PageRevision, $this> */

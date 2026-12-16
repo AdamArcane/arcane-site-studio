@@ -21,6 +21,8 @@ class AiAllowance
 
     public const REWRITE = 'rewrite';
 
+    public const MESSAGE = 'message';
+
     private const TABLE = 'ai_allowance_uses';
 
     /**
@@ -63,6 +65,7 @@ class AiAllowance
             $what = match ($kind) {
                 self::GENERATION => 'AI page generations',
                 self::EDIT => 'AI page edits',
+                self::MESSAGE => 'AI assistant messages',
                 default => 'AI text suggestions',
             };
 
