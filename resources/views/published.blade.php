@@ -13,7 +13,7 @@
         @vite('resources/js/published.tsx')
     </head>
     <body class="published-body">
-        <div id="published-site"></div>
+        <div id="published-site">{!! $html !!}</div>
         <script type="application/json" id="published-data">{!! Illuminate\Support\Js::encode($payload) !!}</script>
     </body>
 </html>

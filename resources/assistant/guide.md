@@ -54,9 +54,14 @@ the installation offers it.
 
 ## What the assistant can change
 
-- It can rewrite text on the current page, add Hero, Rich text, and Call to
-  action sections, reorder sections, and remove Hero, Rich text, Image and text,
-  Contact form, and Call to action sections. Other blocks are removed by hand.
-- It cannot add other blocks, change layouts, colors, fonts, or pictures, edit
-  links or contact details in existing lists, or change other pages, the theme,
-  the header and footer, or settings. It cannot publish.
+- It can rewrite text on the current page, add any block from Add, and reorder
+  blocks. It can change the layout of Hero (picture beside the text, centered,
+  full-width picture), Rich text (left, centered, two columns), Services (cards,
+  icon list, alternating rows), and Columns (equal, wider left, wider right).
+- It can remove Hero, Rich text, Image and text, Contact form, and Call to
+  action blocks. Other blocks are removed by hand.
+- Blocks it adds have no pictures, addresses, opening hours, or phone numbers.
+  Fill those in on the Edit tab.
+- It cannot change colors, fonts, or pictures, add or remove items in an existing
+  list, edit links or contact details in existing lists, or change other pages,
+  the theme, the header and footer, or settings. It cannot publish.

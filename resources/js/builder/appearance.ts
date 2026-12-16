@@ -98,6 +98,15 @@ export function appearanceVariables(type: string, value?: Appearance | null) {
     ) {
         custom[`--${scope}-default-border-width`] = '1px';
     }
+    const borderWidth = custom['--content-card-border-width'];
+    const bordered = borderWidth !== undefined && borderWidth !== '0px';
+    if (bordered) {
+        custom['--content-card-border-style'] = 'solid';
+    }
+    // Content needs room inside a box the owner can see.
+    if (bordered || custom['--content-card-background']) {
+        custom['--content-card-boxed-padding'] = '1rem';
+    }
     if (typeof value.gridColumns === 'string') {
         custom['--content-grid-columns-tablet'] = Math.min(
             2,

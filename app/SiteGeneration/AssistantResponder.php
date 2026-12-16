@@ -15,6 +15,9 @@ use RuntimeException;
  */
 class AssistantResponder
 {
+    /** Kinds that share their copy fields, so one can become another. */
+    private const SWAPPABLE = ['Hero', 'Text', 'CallToAction'];
+
     public function __construct(private OpenAiProposals $provider) {}
 
     /**
@@ -29,10 +32,12 @@ class AssistantResponder
         foreach ($source['content'] as $section) {
             $existing[$section['props']['id']] = $section;
             if ($this->managedInEditor($section)) {
-                $savedSections[] = [
-                    'type' => 'Preserve',
-                    'props' => ['id' => $section['props']['id'], 'heading' => $section['props']['heading'] ?? $section['type'], 'body' => null],
-                ];
+                $props = ['id' => $section['props']['id'], 'heading' => $section['props']['heading'] ?? $section['type'], 'body' => null];
+                if (isset(AssistantBlocks::LAYOUTS[$section['type']])) {
+                    $props['blockType'] = $section['type'];
+                    $props['layout'] = $section['props'][AssistantBlocks::layoutKey($section['type'])] ?? null;
+                }
+                $savedSections[] = ['type' => 'Preserve', 'props' => $props];
 
                 continue;
             }
@@ -63,9 +68,12 @@ class AssistantResponder
             When change_page is true:
             Return the full ordered list of sections. Preserve unaffected sections verbatim. Only add, remove, or reorder sections when needed for the request.
             Copy each retained section's exact existing ID into existingId. Use null for new sections. Each existing ID may appear at most once.
-            Return each existing Preserve item once with its exact ID and type Preserve. Its content is managed in the editor. Use Hero, Text, and CallToAction for new sections. For a retained ImageText or ContactForm section, keep its type and edit the heading or body as requested. Use plain text. Headings have up to 160 characters and bodies up to 4000.
-            CallToAction requires a button label of up to 80 characters and a link from the draft, another page of this website, or an HTTPS link from the request. Use null for linkLabel and linkUrl on other sections.
-            The editable_fields list contains copy throughout the page, including nested widgets and list items. Propose changes in field_edits using the exact blockId and field path. Include only changed fields. Never edit a field through both sections and field_edits. Existing items and block structure are managed in the editor. Do not invent business claims, contact details, prices, testimonials, or offers. Do not introduce changes unrelated to the request.
+            Return each existing Preserve item once with its exact ID and type Preserve. Its content is managed in the editor. New sections may use any other type in the schema. A retained section keeps its type unless the owner asks to turn a Hero, Text, or CallToAction into another of those three. Use plain text. Headings have up to 160 characters and bodies up to 4000. Every section needs a heading; Image, ButtonGroup, SocialLinks, and Columns do not show it.
+            layout: null keeps the current layout, or uses the usual one for a new section. Hero: split (picture beside the text), centered, image (full-width picture). Text: default, centered, columns. Services: cards, icons, rows. Columns: equal, left (wider left side), right (wider right side). Other types have no layout. To change the layout of a Preserve section, set layout on it; blockType says what it is.
+            items: only for new sections, otherwise an empty list. Use title for the name, question, person, button label, or column heading; text for the description, answer, quote, biography, or column text; detail for a person's role; price for a price; url for a button or profile link. Services up to 12, Pricing up to 8, Faq up to 16, Testimonials up to 12, Team up to 12, ButtonGroup and SocialLinks up to 8, Columns exactly two (left then right). A Faq item needs title and text. A Testimonials item needs title and text, and only a quote and name the owner gave. A Team item needs a name. A ButtonGroup item needs a label and url. Set unused values to null.
+            CallToAction requires a button label of up to 80 characters and a link. A Hero may have one. Video, Booking, and Map take the owner's own link in linkUrl, or null. Use null for linkLabel and linkUrl on other sections. Any link must come from the draft, another page of this website, or an HTTPS link from the request.
+            Pictures, addresses, opening hours, and phone numbers stay empty. Say in reply what the owner still has to fill in.
+            The editable_fields list contains copy throughout the page, including nested widgets and list items. Propose changes in field_edits using the exact blockId and field path. Include only changed fields. Never edit a field through both sections and field_edits. Items in an existing list cannot be added or removed; the owner does that in the editor. Do not invent business claims, contact details, prices, testimonials, or offers. Do not introduce changes unrelated to the request.
 
             Product guide:
 
@@ -85,7 +93,11 @@ class AssistantResponder
 
         $data = Validator::make($result, [
             'sections' => ['present', 'array', 'list', 'max:50'],
-            'sections.*' => ['required', 'array:type,existingId,heading,body,linkLabel,linkUrl'],
+            'sections.*' => ['required', 'array:type,existingId,heading,body,linkLabel,linkUrl,layout,items'],
+            'sections.*.layout' => ['sometimes', 'nullable', 'string'],
+            'sections.*.items' => ['sometimes', 'array', 'list', 'max:24'],
+            'sections.*.items.*' => ['required', 'array:title,text,detail,price,url'],
+            'sections.*.items.*.*' => ['present', 'nullable', 'string'],
             'sections.*.type' => ['required', 'string'],
             'sections.*.heading' => ['required', 'string'],
             'sections.*.existingId' => ['present', 'nullable', 'string'],
@@ -111,18 +123,34 @@ class AssistantResponder
             $type = $section['type'];
             $original = $id === null ? null : $existing[$id];
             $managed = $original !== null && $this->managedInEditor($original);
+            $layout = $section['layout'] ?? null;
             if ($type === 'Preserve' && $managed) {
-                $content[] = $original;
+                $content[] = $this->withLayout($original, $layout);
                 $preserved[] = $id;
 
                 continue;
             }
 
-            if ($managed || $type === 'Preserve') {
+            if ($managed || $type === 'Preserve' || ! in_array($type, AssistantBlocks::TYPES, true)) {
                 throw new RuntimeException('The proposal cannot replace a section managed in the editor.');
             }
+
+            if ($original === null) {
+                $items = array_values(array_map(
+                    fn (array $item) => $item + ['title' => null, 'text' => null, 'detail' => null, 'price' => null, 'url' => null],
+                    $section['items'] ?? [],
+                ));
+                $block = ['type' => $type, 'props' => AssistantBlocks::make($type, (string) Str::uuid(), $section, $items)];
+                $content[] = $this->withLayout($block, $layout);
+
+                continue;
+            }
+
+            if ($type !== $original['type'] && ! in_array($type, self::SWAPPABLE, true)) {
+                throw new RuntimeException('The proposal cannot change a section into another kind of block.');
+            }
             $props = [
-                'id' => $id ?? (string) Str::uuid(),
+                'id' => $id,
                 'heading' => $section['heading'] ?? null,
                 'body' => $section['body'],
             ];
@@ -136,7 +164,7 @@ class AssistantResponder
                 $props['linkUrl'] = $section['linkUrl'];
             }
 
-            if ($type === ($original['type'] ?? null)) {
+            if ($type === $original['type']) {
                 $kept = match ($type) {
                     'CallToAction' => ['linkIcon', 'ctaStyle'],
                     // The owner's email settings are not the provider's to change.
@@ -145,23 +173,15 @@ class AssistantResponder
                     'Text' => ['contentStyle', 'layout'],
                     default => ['contentStyle'],
                 };
-                $props += array_intersect_key($original['props'] ?? [], array_flip($kept));
-            }
-
-            if ($type === 'ContactForm' && ($original['type'] ?? null) !== 'ContactForm') {
-                throw new RuntimeException('A generated edit cannot add a contact form.');
+                $props += array_intersect_key($original['props'], array_flip($kept));
             }
 
             if ($type === 'ImageText') {
-                if (($original['type'] ?? null) !== 'ImageText') {
-                    throw new RuntimeException('A generated edit cannot assign an image.');
-                }
-
                 $props['assetId'] = $original['props']['assetId'] ?? null;
                 $props['alt'] = $original['props']['alt'] ?? null;
             }
 
-            $content[] = ['type' => $type, 'props' => $props];
+            $content[] = $this->withLayout(['type' => $type, 'props' => $props], $layout);
         }
 
         foreach ($existing as $original) {
@@ -201,12 +221,38 @@ class AssistantResponder
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     */
+    private function withLayout(array $block, ?string $layout): array
+    {
+        if ($layout === null) {
+            return $block;
+        }
+        if (! in_array($layout, AssistantBlocks::LAYOUTS[$block['type']] ?? [], true)) {
+            throw new RuntimeException('The proposal chose a layout this block does not have.');
+        }
+        $block['props'][AssistantBlocks::layoutKey($block['type'])] = $layout;
+
+        return $block;
+    }
+
     /** @return array<string, mixed> */
     private function schema(): array
     {
         $nullableString = ['type' => ['string', 'null']];
+        $item = OpenAiProposals::object([
+            'title' => $nullableString,
+            'text' => $nullableString,
+            'detail' => $nullableString,
+            'price' => $nullableString,
+            'url' => $nullableString,
+        ]);
         $section = OpenAiProposals::object([
-            'type' => ['type' => 'string', 'enum' => [...BlockSchema::AI_EDITABLE, 'Preserve']],
+            'type' => ['type' => 'string', 'enum' => [...AssistantBlocks::TYPES, 'Preserve']],
+            'layout' => ['type' => ['string', 'null'], 'enum' => [...array_values(array_unique(array_merge(...array_values(AssistantBlocks::LAYOUTS)))), null]],
+            'items' => ['type' => 'array', 'items' => $item],
             'existingId' => $nullableString,
             'heading' => ['type' => 'string'],
             'body' => $nullableString,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 
 export type ContactTarget = { url: string; publication: number };
@@ -11,6 +11,12 @@ export function ContactForm({
     target?: ContactTarget;
 }) {
     const [sending, setSending] = useState(false);
+    // False in server HTML, where submitting would put the message in the URL.
+    const interactive = useSyncExternalStore(
+        () => () => {},
+        () => true,
+        () => false,
+    );
     const [feedback, setFeedback] = useState<{
         text: string;
         error: boolean;
@@ -73,7 +79,7 @@ export function ContactForm({
 
     return (
         <form className="site-contact-form" onSubmit={send}>
-            <fieldset disabled={!target || sending}>
+            <fieldset disabled={!interactive || !target || sending}>
                 <label>
                     Name
                     <input

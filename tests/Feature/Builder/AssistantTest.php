@@ -4,6 +4,7 @@ use App\Billing\AiAllowance;
 use App\Jobs\GenerateAssistantReply;
 use App\Models\AssistantMessage;
 use App\Models\User;
+use App\SiteGeneration\AssistantBlocks;
 use App\SiteGeneration\AssistantResponder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
@@ -322,7 +323,7 @@ it('edits nested copy while preserving additional blocks and their settings', fu
     Http::assertSent(fn (Request $request) => ! array_key_exists('contentStyle', json_decode($request['input'], true)['saved_sections'][0]['props']));
     Http::assertSent(fn (Request $request) => json_decode($request['input'], true)['saved_sections'][1] === [
         'type' => 'Preserve',
-        'props' => ['id' => 'custom-layout', 'heading' => 'Columns', 'body' => null],
+        'props' => ['id' => 'custom-layout', 'heading' => 'Columns', 'body' => null, 'blockType' => 'Columns', 'layout' => 'right'],
     ]);
     Http::assertSent(fn (Request $request) => array_intersect_key(
         json_decode($request['input'], true)['saved_sections'][2]['props'],
@@ -406,4 +407,61 @@ it('rejects attempts to edit protected fields', function () {
     runTurn($turn);
     expect($turn->refresh()->status)->toBe(AssistantMessage::FAILED)
         ->and($turn->document)->toBeNull();
+});
+
+function section(string $type, array $values = []): array
+{
+    return [...['type' => $type, 'existingId' => null, 'heading' => $type, 'body' => null, 'linkLabel' => null, 'linkUrl' => null, 'layout' => null, 'items' => []], ...$values];
+}
+
+it('adds every kind of block without inventing pictures or contact details', function () {
+    $turn = ask('Add one of everything.');
+    $item = ['title' => 'First', 'text' => 'Details', 'detail' => 'Owner', 'price' => '$20', 'url' => '/classes'];
+    $sections = [section('Hero', ['existingId' => 'hero-1'])];
+    foreach (AssistantBlocks::TYPES as $type) {
+        $sections[] = section($type, [
+            'items' => in_array($type, ['Services', 'Pricing', 'Faq', 'Testimonials', 'Team', 'ButtonGroup', 'SocialLinks', 'Columns'], true) ? [$item, $item] : [],
+            'linkLabel' => $type === 'CallToAction' ? 'Book' : null,
+            'linkUrl' => $type === 'CallToAction' ? '/classes' : null,
+        ]);
+    }
+    fakeReply($sections);
+
+    expect(runTurn($turn)->status)->toBe(AssistantMessage::READY);
+    $blocks = collect($turn->document['content'])->skip(1)->keyBy('type');
+    expect($blocks->keys()->all())->toEqualCanonicalizing(AssistantBlocks::TYPES)
+        ->and($blocks['Team']['props']['items'][0])->toMatchArray(['name' => 'First', 'role' => 'Owner', 'assetId' => null])
+        ->and($blocks['BusinessInfo']['props']['phone'])->toBeNull()
+        ->and($blocks['ClickToCall']['props']['phone'])->toBeNull()
+        ->and($blocks['Columns']['props']['right'][0]['props']['heading'])->toBe('First')
+        ->and($blocks['ContactForm']['props']['confirmation'])->toBeFalse();
+});
+
+it('changes layouts, including on blocks managed in the editor', function () {
+    $this->draft->update(['content' => ['root' => [], 'content' => [
+        ['type' => 'Hero', 'props' => ['id' => 'hero-1', 'heading' => 'Learn ceramics', 'body' => null]],
+        ['type' => 'Services', 'props' => ['id' => 'services', 'heading' => 'Services', 'body' => null, 'items' => []]],
+        ['type' => 'Columns', 'props' => ['id' => 'columns', 'width' => 'equal', 'left' => [], 'right' => []]],
+    ]]]);
+    $turn = ask('Change the layouts.');
+    fakeReply([
+        section('Hero', ['existingId' => 'hero-1', 'heading' => 'Learn ceramics', 'layout' => 'image']),
+        section('Preserve', ['existingId' => 'services', 'layout' => 'rows']),
+        section('Preserve', ['existingId' => 'columns', 'layout' => 'left']),
+    ]);
+    runTurn($turn);
+
+    expect($turn->document['content'][0]['props']['layout'])->toBe('image')
+        ->and($turn->document['content'][1]['props']['layout'])->toBe('rows')
+        ->and($turn->document['content'][2]['props']['width'])->toBe('left');
+});
+
+it('rejects a layout the block does not have and a change of block kind', function () {
+    $turn = ask();
+    fakeReply([section('Hero', ['existingId' => 'hero-1', 'layout' => 'rows'])]);
+    expect(runTurn($turn)->status)->toBe(AssistantMessage::FAILED);
+
+    $turn = ask();
+    fakeReply([section('Faq', ['existingId' => 'hero-1'])]);
+    expect(runTurn($turn)->status)->toBe(AssistantMessage::FAILED);
 });

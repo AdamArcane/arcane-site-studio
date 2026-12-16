@@ -6,7 +6,7 @@ The long-term plan is to release Arcane Sites as open-source software that peopl
 
 ## Local setup
 
-Use PHP 8.3 or later with Laravel’s required extensions, `exif`, `gd` (with JPEG, PNG, and WebP support), and `iconv`, Composer 2, Node.js 24, and npm. The example configuration uses SQLite for local development, which requires `pdo_sqlite`. For MySQL, enable `pdo_mysql`, create an empty `arcane_sites` database, and set the `DB_*` entries in `.env` before migrating.
+Use PHP 8.3 or later with Laravel’s required extensions, `exif`, `gd` (with JPEG, PNG, and WebP support), and `iconv`, Composer 2, Node.js 24, and npm. Node on the running server also renders published pages for search engines; without it they render in the browser. The example configuration uses SQLite for local development, which requires `pdo_sqlite`. For MySQL, enable `pdo_mysql`, create an empty `arcane_sites` database, and set the `DB_*` entries in `.env` before migrating.
 
 ### DDEV
 

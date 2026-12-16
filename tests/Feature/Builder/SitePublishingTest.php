@@ -7,6 +7,9 @@ use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use App\SiteDesign\SiteImageStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Process\Factory;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -418,4 +421,26 @@ it('can choose a homepage before publishing is configured', function () {
         ->where('publication.homepageId', $about->id));
     $this->put(publishingDashboardUrl('pages.archive', [$this->site, $about]), ['archived' => true])->assertRedirect();
     expect($this->site->refresh()->homepage_page_id)->toBeNull();
+});
+
+it('puts server-rendered HTML in a published page and falls back to the browser', function () {
+    $endpoint = publishingDashboardUrl('publications.store', $this->site);
+    $this->post($endpoint, publicationInput($this->site, $this->home))->assertSessionHasNoErrors();
+    auth()->logout();
+
+    // The test environment has no renderer, so the element is left for the browser.
+    $this->get($this->publicRoot)->assertOk()->assertSee('<div id="published-site"></div>', false);
+
+    $bundle = tempnam(sys_get_temp_dir(), 'bundle');
+    config(['publishing.renderer.node' => 'node', 'publishing.renderer.bundle' => $bundle]);
+    Process::fake(['*' => Process::result('<h1>Rendered on the server</h1>')]);
+    $this->get($this->publicRoot)->assertOk()->assertSee('<div id="published-site"><h1>Rendered on the server</h1>', false);
+    $this->get($this->publicRoot)->assertOk()->assertSee('Rendered on the server');
+    Process::assertRanTimes(fn () => true, 1);
+
+    Cache::flush();
+    Process::swap(new Factory);
+    Process::fake(['*' => Process::result('<p>Half a page', 'boom', 1)]);
+    $this->get($this->publicRoot)->assertOk()->assertSee('<div id="published-site"></div>', false)->assertDontSee('Half a page');
+    unlink($bundle);
 });

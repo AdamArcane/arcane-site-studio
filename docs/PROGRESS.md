@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- The editor assistant can now add every block type and change Hero, Rich text, Services, and Columns layouts. It leaves pictures, addresses, hours, and phone numbers empty, and it now may add a contact form. Published pages are rendered on the server ([design](ARCHITECTURE.md)). Fixed the card border width in the Services icon and row layouts, and two related faults where any style change added card padding to them and broke rows into columns. Verified: DDEV `composer ci:check` (297 Pest and 28 Vitest tests), and a throwaway local copy in headless Chromium at 1280px and 390px, with and without JavaScript, with no console errors. Not verified: the assistant with a real OpenAI key, the editor canvas for the style changes, or server rendering on staging. Next: deploy and follow the [staging notes](PILOT-OPERATIONS.md#deployment), then try the assistant with real requests.
+
 - Added icons to the text suggestion menu and removed the remaining-suggestions counter from its panel.
 
 - Moved the assistant message counter from under the chat box to **Plan and billing**, which now lists what each website has left of every AI allowance. The editor shows a short notice only when messages run out.

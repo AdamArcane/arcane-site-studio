@@ -6,6 +6,7 @@ use App\Models\Site;
 use App\Models\SiteDomain;
 use App\Models\SitePublication;
 use App\Publishing\LivePublication;
+use App\Publishing\PageRenderer;
 use App\Publishing\PublicAddress;
 use App\Rules\PuckDocument;
 use App\SiteDesign\SiteDesign;
@@ -85,26 +86,29 @@ class PublishedSiteController extends Controller
             'url' => '/_media/'.$id,
         ], SiteDesign::imageIds($page['document'], $chrome['logoId'] ?? null));
 
+        $payload = [
+            // Read on each visit, so upgrading removes it without republishing.
+            'badge' => $site->hasPlusFeatures() ? null : config('app.url'),
+            'source' => config('app.source_url'),
+            'name' => $snapshot['name'],
+            'navigation' => $navigation,
+            'document' => PuckDocument::forEditor($page['document']),
+            'design' => [
+                'theme' => $snapshot['theme'],
+                'pageLinks' => $links,
+                'chrome' => ['name' => $snapshot['name'], 'settings' => $chrome, 'navigation' => $navigation],
+                'images' => $images,
+                'contact' => ['url' => '/_contact/'.$slug, 'publication' => $publication->id],
+            ],
+        ];
+
         return response()->view('published', [
             'title' => $page['seo_title'] ?? "{$page['title']} · {$snapshot['name']}",
             'description' => $page['seo_description'] ?? null,
             'fonts' => $this->fonts($snapshot['theme']),
             'canonical' => PublicAddress::for($site).($slug === $snapshot['homepage'] ? '' : $slug),
-            'payload' => [
-                // Read on each visit, so upgrading removes it without republishing.
-                'badge' => $site->hasPlusFeatures() ? null : config('app.url'),
-                'source' => config('app.source_url'),
-                'name' => $snapshot['name'],
-                'navigation' => $navigation,
-                'document' => PuckDocument::forEditor($page['document']),
-                'design' => [
-                    'theme' => $snapshot['theme'],
-                    'pageLinks' => $links,
-                    'chrome' => ['name' => $snapshot['name'], 'settings' => $chrome, 'navigation' => $navigation],
-                    'images' => $images,
-                    'contact' => ['url' => '/_contact/'.$slug, 'publication' => $publication->id],
-                ],
-            ],
+            'payload' => $payload,
+            'html' => app(PageRenderer::class)->render($payload),
         ], 200, ['Cache-Control' => 'no-store']);
     }
 

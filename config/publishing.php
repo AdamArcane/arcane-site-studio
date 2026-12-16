@@ -4,6 +4,13 @@ return [
     'domain' => env('PUBLISHING_DOMAIN'),
     'reserved_subdomains' => env('PUBLISHING_RESERVED_SUBDOMAINS', ''),
 
+    // Server HTML for published pages. Without Node or the built bundle, or with
+    // PUBLISHED_RENDERER_NODE left empty, pages render in the visitor's browser.
+    'renderer' => [
+        'node' => env('PUBLISHED_RENDERER_NODE', 'node'),
+        'bundle' => base_path('bootstrap/published/published-server.js'),
+    ],
+
     // Custom domains stay off until owners have a hostname to point their DNS at.
     // Emails telling owners about new contact messages, counted per account.
     // Over a limit, messages still arrive in the inbox.

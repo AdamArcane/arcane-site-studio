@@ -168,6 +168,21 @@
     }
 }
 
+/* Services layouts keep their own column counts. Rows are always one column. */
+.site-presented-block[data-content-style] .site-block-grid[data-layout='rows'] {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@container (width >= 58rem) {
+    .site-presented-block[data-content-style]
+        .site-block-grid[data-layout='icons'] {
+        grid-template-columns: repeat(
+            var(--content-grid-columns, 2),
+            minmax(0, 1fr)
+        );
+    }
+}
+
 .site-presented-block[data-content-style]
     :is(.site-block-card, .site-faq details) {
     background: var(--content-card-background, transparent);
@@ -195,6 +210,15 @@
     & summary {
         font-size: var(--content-card-title-size, inherit);
     }
+}
+
+/* Icon and row layouts have no card box until the owner styles one. */
+.site-presented-block[data-content-style]
+    :is([data-layout='icons'], [data-layout='rows'])
+    .site-block-card {
+    border-style: var(--content-card-border-style, none);
+    border-radius: var(--content-card-radius, 0);
+    padding: var(--content-card-padding, var(--content-card-boxed-padding, 0));
 }
 
 .site-presented-block[data-content-style='Testimonials']

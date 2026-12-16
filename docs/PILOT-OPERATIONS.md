@@ -9,6 +9,8 @@ The existing Ploi deployment is staging. The dashboard is at `https://studio.arc
 - Verify the dashboard and `/up` over HTTPS. Check the configured application URL, publishing domain, wildcard DNS and TLS, proxy headers, and session cookie scope before testing customer subdomains.
 - The existing Ploi site has since deployed successfully, uses MySQL and private R2 media, and has a supervised queue worker and health URL. Its deployment script stops on errors and restarts the worker, but still runs migrations after the frontend build; correct that ordering.
 
+- Published pages are rendered on the server by Node. The deploy script must run `npm run build`, which builds that bundle too. After deploying, view the source of a published page and confirm its text is in the HTML. If only an empty `published-site` element appears, set `PUBLISHED_RENDERER_NODE` to the full path of `node` for the PHP user and check the log.
+
 ## Custom domains
 
 Not yet set up on staging. Each step changes shared infrastructure, so do them in order and check the dashboard and a published site after the web server change.

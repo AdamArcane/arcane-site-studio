@@ -1187,8 +1187,12 @@ a.site-social-link:hover {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
         column-gap: clamp(1.5rem, 5cqi, 3.5rem);
-        padding-top: clamp(1.25rem, 3cqi, 2rem);
-        border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+        padding-top: var(--content-card-padding, clamp(1.25rem, 3cqi, 2rem));
+        border-top: var(--content-card-border-width, 1px) solid
+            var(
+                --content-card-border-color,
+                color-mix(in srgb, currentColor 18%, transparent)
+            );
     }
 
     .site-block-grid[data-layout='rows']
