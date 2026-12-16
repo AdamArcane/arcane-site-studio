@@ -4,6 +4,12 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AiAllowance } from '@/components/ai-allowance';
 import type { Allowance } from '@/components/ai-allowance';
 import { Button } from '@/components/ui/button';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+} from '@/components/ui/select';
 import { store } from '@/routes/field-rewrites';
 import { rewriteKey } from './rewrite-fields';
 
@@ -25,9 +31,10 @@ const actions = [
     ['fix', 'Fix spelling and grammar'],
     ['friendlier', 'Friendlier'],
     ['professional', 'More professional'],
+    ['custom', 'Your own instruction…'],
 ] as const;
 
-type Action = (typeof actions)[number][0] | 'custom';
+type Action = (typeof actions)[number][0];
 
 export function FieldRewrite({
     name,
@@ -75,6 +82,7 @@ function Suggestions({
     onChange: (value: string) => void;
 }) {
     const [open, setOpen] = useState(false);
+    const [custom, setCustom] = useState(false);
     const [instruction, setInstruction] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -85,6 +93,7 @@ function Suggestions({
     } | null>(null);
     const request = useRef<AbortController | null>(null);
     const toggle = useRef<HTMLButtonElement>(null);
+    const instructionBox = useRef<HTMLInputElement>(null);
     // A suggestion for text that has since changed no longer applies.
     const suggestion = result?.source === value ? result : null;
     // The server allows only attribute-free formatting tags in this field.
@@ -97,10 +106,21 @@ function Suggestions({
     function close() {
         request.current?.abort();
         setOpen(false);
+        setCustom(false);
         setBusy(false);
         setError('');
         setResult(null);
         toggle.current?.focus();
+    }
+
+    function choose(action: Action) {
+        setOpen(true);
+        setCustom(action === 'custom');
+        setError('');
+        setResult(null);
+        if (action !== 'custom' && !empty && !spent) {
+            void suggest(action);
+        }
     }
 
     async function suggest(action: Action) {
@@ -160,79 +180,87 @@ function Suggestions({
 
     return (
         <div
-            className="grid min-w-0 grid-cols-1 gap-2 pt-1 text-sm"
+            className="min-w-0 text-sm"
             onKeyDown={(event) => {
-                if (open && event.key === 'Escape') {
+                // Escape in the option list closes only the list.
+                if (
+                    open &&
+                    event.key === 'Escape' &&
+                    event.currentTarget.contains(event.target as Node)
+                ) {
                     event.stopPropagation();
                     close();
                 }
             }}
         >
-            <Button
-                ref={toggle}
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="w-fit"
-                aria-expanded={open}
-                onClick={() => (open ? close() : setOpen(true))}
+            <Select
+                value=""
+                disabled={busy}
+                onValueChange={(action) => choose(action as Action)}
             >
-                <Sparkles size={14} aria-hidden="true" />
-                Improve with AI
-            </Button>
+                {/* Sits at the end of the field's label, above its box. */}
+                <SelectTrigger
+                    ref={toggle}
+                    size="sm"
+                    className="absolute -top-1.5 right-0 w-8 justify-center border-0 p-0 shadow-none [&>svg:last-child]:hidden"
+                    aria-label="Improve with AI"
+                    title="Improve with AI"
+                >
+                    <Sparkles size={16} aria-hidden="true" />
+                </SelectTrigger>
+                <SelectContent
+                    align="end"
+                    avoidCollisions
+                    // The instruction box takes focus instead of the icon.
+                    onCloseAutoFocus={(event) => {
+                        if (instructionBox.current) {
+                            event.preventDefault();
+                            instructionBox.current.focus();
+                        }
+                    }}
+                >
+                    {actions.map(([action, label]) => (
+                        <SelectItem key={action} value={action}>
+                            {label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
             {open && (
-                <div className="grid min-w-0 grid-cols-1 gap-2 rounded-md border p-2">
-                    {empty ? (
-                        <p role="status">Write something first.</p>
-                    ) : (
-                        <>
-                            <div className="flex flex-wrap gap-1">
-                                {actions.map(([action, label]) => (
-                                    <Button
-                                        key={action}
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        disabled={busy || spent}
-                                        onClick={() => void suggest(action)}
-                                    >
-                                        {label}
-                                    </Button>
-                                ))}
-                            </div>
-                            <div className="flex gap-1">
-                                <input
-                                    value={instruction}
-                                    maxLength={300}
-                                    aria-label="Your own instruction"
-                                    placeholder="Or say what to change"
-                                    className="min-w-0 flex-1 rounded-md border bg-background px-2 text-base md:text-sm"
-                                    onChange={(event) =>
-                                        setInstruction(event.target.value)
+                <div className="editor-suggestion mb-3 grid min-w-0 grid-cols-1 gap-2 rounded-md border p-2">
+                    {empty && <p role="status">Write something first.</p>}
+                    {custom && !empty && (
+                        <div className="flex gap-1">
+                            <input
+                                ref={instructionBox}
+                                value={instruction}
+                                maxLength={300}
+                                aria-label="Your own instruction"
+                                placeholder="Say what to change"
+                                className="min-w-0 flex-1 rounded-md border bg-background px-2 text-base md:text-sm"
+                                onChange={(event) =>
+                                    setInstruction(event.target.value)
+                                }
+                                onKeyDown={(event) => {
+                                    if (
+                                        event.key === 'Enter' &&
+                                        instruction.trim() &&
+                                        !spent
+                                    ) {
+                                        event.preventDefault();
+                                        void suggest('custom');
                                     }
-                                    onKeyDown={(event) => {
-                                        if (
-                                            event.key === 'Enter' &&
-                                            instruction.trim() &&
-                                            !spent
-                                        ) {
-                                            event.preventDefault();
-                                            void suggest('custom');
-                                        }
-                                    }}
-                                />
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    disabled={
-                                        busy || spent || !instruction.trim()
-                                    }
-                                    onClick={() => void suggest('custom')}
-                                >
-                                    Suggest
-                                </Button>
-                            </div>
-                        </>
+                                }}
+                            />
+                            <Button
+                                type="button"
+                                size="sm"
+                                disabled={busy || spent || !instruction.trim()}
+                                onClick={() => void suggest('custom')}
+                            >
+                                Suggest
+                            </Button>
+                        </div>
                     )}
                     <div
                         aria-live="polite"
@@ -297,6 +325,17 @@ function Suggestions({
                         unit="AI text suggestion"
                         onNavigate={context.onNavigate}
                     />
+                    {!suggestion && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="w-fit"
+                            onClick={close}
+                        >
+                            Close
+                        </Button>
+                    )}
                 </div>
             )}
         </div>

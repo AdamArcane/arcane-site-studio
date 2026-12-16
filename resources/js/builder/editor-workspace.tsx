@@ -243,22 +243,22 @@ function TapBlockPicker({ onInsert }: { onInsert: (type: string) => void }) {
 export const editorOverrides = {
     fieldTypes: {
         text: ({ children, ...field }) => (
-            <>
+            <div className="editor-field relative">
                 {children}
                 <FieldRewrite {...field} />
-            </>
+            </div>
         ),
         textarea: ({ children, ...field }) => (
-            <>
+            <div className="editor-field relative">
                 {children}
                 <FieldRewrite {...field} />
-            </>
+            </div>
         ),
         richtext: ({ children, ...field }) => (
-            <>
+            <div className="editor-field relative">
                 {children}
                 <FieldRewrite {...field} />
-            </>
+            </div>
         ),
     },
     drawerItem: function BlockDrawerTile({ name }) {
@@ -693,13 +693,17 @@ export function EditorWorkspace({
                                 } else {
                                     showSideTab('assistant');
                                     setPanel('inspector');
-                                    requestAnimationFrame(() =>
-                                        window.document
-                                            .getElementById(
-                                                'editor-assistant-message',
-                                            )
-                                            ?.focus(),
-                                    );
+                                    // On small screens focus would raise the
+                                    // keyboard over the conversation.
+                                    if (!narrow) {
+                                        requestAnimationFrame(() =>
+                                            window.document
+                                                .getElementById(
+                                                    'editor-assistant-message',
+                                                )
+                                                ?.focus(),
+                                        );
+                                    }
                                 }
                             }}
                         >

@@ -23,7 +23,7 @@ page editor returns to Pages.
 - Choose a picture by clicking an image on the page, or from the image field in
   the Edit tab. Pictures come from the Media library, your own uploads, sample
   art, and stock photos where the installation offers them.
-- Improve with AI under a text field suggests new wording for that field.
+- The sparkle button (Improve with AI) at the top right of a text field suggests new wording for that field.
 - Changes save to a private draft automatically. Undo and Redo are at the top.
   Desktop, Tablet, and Phone change the preview width. Preview tries the page
   without editing tools, and the arrow icon opens the saved draft in a new tab.

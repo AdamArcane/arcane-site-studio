@@ -984,3 +984,24 @@ button.site-provider-link {
     color: inherit;
     text-decoration: underline;
 }
+
+/*
+ * An open text suggestion sits between a field's label and its box. Puck nests
+ * both in one element, so they are reordered here rather than in the markup.
+ */
+.editor-field:has(.editor-suggestion) {
+    display: flex;
+    flex-direction: column;
+}
+
+.editor-field:has(.editor-suggestion) > :first-child {
+    display: contents;
+}
+
+.editor-field:has(.editor-suggestion) > :last-child {
+    order: 1;
+}
+
+.editor-field:has(.editor-suggestion) > :first-child > :not(:first-child) {
+    order: 2;
+}
