@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ReadinessList } from '@/builder/readiness';
+import type { Issue } from '@/builder/readiness';
 import type { SavedPage } from '@/builder/types';
 import { Button } from '@/components/ui/button';
 import {
@@ -47,6 +49,9 @@ type Props = {
     open: boolean;
     busy: boolean;
     error?: string;
+    issues?: Issue[];
+    editUrl?: string;
+    onFix?: (blockId: string) => void;
     onOpenChange: (open: boolean) => void;
     onCloseAutoFocus: () => void;
     onSubmit: (setup?: PublishSetup) => void;
@@ -59,6 +64,9 @@ export function PublishPageDialog({
     open,
     busy,
     error,
+    issues = [],
+    editUrl,
+    onFix,
     onOpenChange,
     onCloseAutoFocus,
     onSubmit,
@@ -169,6 +177,13 @@ export function PublishPageDialog({
                             </div>
                         </>
                     )}
+                    {issues.length > 0 && (
+                        <ReadinessList
+                            issues={issues}
+                            editUrl={editUrl}
+                            onFix={onFix}
+                        />
+                    )}
                     {error && (
                         <p role="alert" className="text-sm text-destructive">
                             {error}
@@ -186,9 +201,11 @@ export function PublishPageDialog({
                         <Button type="submit" disabled={busy}>
                             {busy
                                 ? 'Publishing…'
-                                : makeHomepage && !requiresSetup
-                                  ? 'Publish homepage'
-                                  : 'Publish page'}
+                                : issues.length > 0
+                                  ? 'Publish anyway'
+                                  : makeHomepage && !requiresSetup
+                                    ? 'Publish homepage'
+                                    : 'Publish page'}
                         </Button>
                     </DialogFooter>
                 </form>

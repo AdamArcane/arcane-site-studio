@@ -6,6 +6,8 @@ On submission, Laravel validates the title, a URL path that no page (archived pa
 
 ## Runtime
 
+Admins can set both models under **Admin → Settings**: one for page generation and page edits, one for text suggestions. A saved value wins over the environment variable and applies to the next request, with no restart. **Default** uses `OPENAI_SITE_MODEL` (default `gpt-6.1-terra`) or `OPENAI_REWRITE_MODEL` (default `gpt-6-luna`). The dropdowns list `services.openai.models` in `config/services.php`; **Update model list** replaces that list with the text models the configured OpenAI account reports, filtered by name because the provider does not say what each supports. A failed update keeps the current list, and a saved choice stays selected even if it leaves the list. The environment variables accept any model ID.
+
 Configure `OPENAI_API_KEY` and run a supervised queue worker. The default model is `gpt-6.1-terra`. `OPENAI_SITE_MODEL` can select a Responses API model supporting strict structured output and the reasoning effort levels below. The application uses the database queue by default. DDEV starts a supervised worker with the project. In other environments, run `php artisan queue:work --timeout=240` and keep the queue connection's retry-after interval greater than 240 seconds (the defaults are 270). Page generation can make two provider calls and runs up to 240 seconds; a worker still started with `--timeout=75` will stop it and the request will fail. Restart workers after deployment or configuration changes.
 
 Generation statuses are queued, generating, ready, and failed. Duplicate submissions with the same request ID use the original request. A single worker claims each request. The HTTP call times out at 65 seconds (110 for the draft) and the worker makes one attempt per request. A failed request saves nothing, releases its allowance, and lets the owner start again. Logs identify failed requests and exception types without recording the provider output.
@@ -27,6 +29,14 @@ The model writes one page of up to six sections, starting with a Hero. It is ins
 A valid result is saved as a private draft page with the title and path the owner chose, and the progress screen opens it in the editor. There is no separate review or apply step: the owner edits the draft like any other and publishes it when ready. The job checks that the path is still free when it saves; if another page took it in the meantime, the request fails and nothing is overwritten. Publishing remains a separate action. Changing an existing page with AI uses the conversational editing flow below.
 
 The provider contract is `App\SiteGeneration\PageGenerator`. Tests exercise the application workflow with a fake provider and verify the OpenAI request and response shape with Laravel HTTP fakes.
+
+## Field suggestions
+
+In the page editor, **Improve with AI** under an eligible text field offers Shorten, Make longer, Fix spelling and grammar, Friendlier, More professional, or the owner's own instruction. `POST sites/{site}/pages/{page}/field-rewrites` answers within the request, with a 20 second provider timeout and no queue. It holds a PHP worker while it waits. The provider receives the field's text, the instruction, the website name, and the block type and field name, with `store: false`. The text comes from the editor, so unsaved wording can be rewritten. Nothing is saved by the request: **Use** changes the field in the editor, and the normal draft save and undo apply.
+
+`App\SiteGeneration\FieldRewriter::FIELDS` and `resources/js/builder/rewrite-fields.ts` list the eligible fields; keep them in sync with each other and with `BlockSchema` lengths. Links, phone numbers, addresses, opening hours, prices, people's names, testimonial quotes and attributions, and image descriptions are left out. Formatted body text is sent and returned as HTML limited to the tags `RichTextBody` allows; anything else is rejected in both directions. A request takes up to 2000 characters of text and 300 of instruction, and each user is limited to 15 a minute on every installation. Suggestions that are empty or too long for the field are rejected.
+
+The model defaults to `gpt-6-luna`; `OPENAI_REWRITE_MODEL` changes it. Usage is recorded as `arcane_field_rewrite`. While Plus is for sale, suggestions have their own allowance (`AI_FREE_REWRITES`, 20 once per account; `AI_PLUS_REWRITES`, 500 per website each month). Each returned suggestion counts, whether or not the owner uses it. Failed requests do not.
 
 ## Conversational editing
 

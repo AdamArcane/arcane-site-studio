@@ -1,11 +1,11 @@
 # Puck components
 
-| Category | Blocks                                                                                                                                      |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sections | Hero, Rich text, Image and text, Services, Gallery, Testimonials, FAQ accordion, Business info, Pricing, Team, Contact form, Call to action |
-| Widgets  | Image, Button group, Social links, Click to call                                                                                            |
-| Embeds   | Video, Calendly, Map                                                                                                                        |
-| Layout   | Two columns                                                                                                                                 |
+| Category | Blocks                                                                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sections | Hero, Rich text, Image and text, Services, Gallery, Testimonials, FAQ accordion, Contact details (stored as `BusinessInfo`), Pricing, Team, Contact form, Call to action |
+| Widgets  | Image, Button group, Social links, Click to call                                                                                                                         |
+| Embeds   | Video, Calendly, Map                                                                                                                                                     |
+| Layout   | Two columns                                                                                                                                                              |
 
 **Add blocks** shows square icon tiles in collapsible groups for Sections, Widgets, Embeds, and Layout. Tap a tile on a compact screen to add it to the end of the page, or drag a tile from the desktop drawer to the desired position.
 
@@ -58,5 +58,7 @@ The **Style** tab stores block-specific overrides in optional `contentStyle` pro
 **Site theme** offers eight presets (Midnight, Editorial, Garden, Coast, Ember, Noir, Blush, Sand), the brand and background colors, heading and body fonts, and a corner style. A preset only fills the form. The saved theme stores `accent`, `surface`, `headingFont`, `bodyFont`, optional `radius` (`sharp`, `soft`, `round`; missing means soft), and optional `rhythm` (`plain` or `alternate`; missing means plain, and websites that have not saved a theme default to alternate). With `alternate`, every second content section on a page gets the soft accent background. Heroes, calls to action, and widgets are not counted and restart the pattern, and a block's own background choice always wins. The editor, previews, and published pages compute it at render time from the page order; nothing is stored on the blocks. Fonts are `serif`, `sans`, `mono` (system stacks) plus bundled Inter, DM Sans, Manrope, Plus Jakarta Sans, Space Grotesk, Fraunces, Playfair Display, Lora, and DM Serif Display. Each font sets the heading weight so display faces with one weight are never faux-bolded. Published pages request only the font files their theme selects. The key list lives in `SiteDesign::FONTS`, `resources/js/builder/theme.ts`, and `vite.config.ts`; keep them aligned.
 
 The website’s **Header and footer** tool controls its logo, navigation, phone, and footer text and links. Navigation uses the website’s page list when the custom list is empty. These settings follow publication snapshots and rollbacks along with the theme and pages.
+
+**Guided setup** (`app/SiteDesign/GuidedSetup.php`) builds ordinary validated documents from the page templates and the owner’s answers; it adds no block types or props. **Publish checks** (`app/Publishing/PageReadiness.php`) read published-visible blocks only. Template guidance is detected by exact text from `PageTemplates::guidance()`, so new placeholder copy belongs in `PageTemplates`.
 
 The React registry lives in `resources/js/builder`. PHP validation lives in `app/Rules/PuckDocument.php` and `app/Builder/BlockSchema.php`. Keep field keys, defaults, and tests aligned with the stored format. AI page edits can revise allowlisted copy across the library, including column widgets, while preserving other properties and list structure. Owners edit all fields in Puck.

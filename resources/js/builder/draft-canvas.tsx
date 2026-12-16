@@ -2,7 +2,11 @@ import { Head, router } from '@inertiajs/react';
 import { Puck } from '@puckeditor/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BuilderDocument } from '@/builder/components';
+import { RewriteContext } from '@/builder/field-rewrite';
+import type { Rewriting } from '@/builder/field-rewrite';
 import { editorConfig } from '@/builder/inspector-fields';
+import { fetchPageIssues } from '@/builder/readiness';
+import type { Issue } from '@/builder/readiness';
 import { SiteMediaProvider } from '@/builder/site-media';
 import { prepareTextBodies, saveTextBodies } from '@/builder/text-body';
 import type { SiteDesign } from '@/builder/theme';
@@ -26,9 +30,11 @@ type Props = {
     backLabel: string;
     previewUrl?: string;
     aiEditPage?: AiEditPage;
+    rewriting?: Rewriting | null;
     revisionsUrl?: string;
     saveLabel?: string;
     publication?: PagePublication;
+    checksUrl?: string;
 };
 
 export function DraftCanvas({
@@ -44,10 +50,13 @@ export function DraftCanvas({
     backLabel,
     previewUrl,
     aiEditPage,
+    rewriting,
     revisionsUrl,
     saveLabel,
     publication,
+    checksUrl,
 }: Props) {
+    const [allowance, setAllowance] = useState(rewriting?.allowance ?? null);
     const config = useMemo(() => editorConfig(design), [design]);
     const editorData = useMemo(
         () => prepareTextBodies(initialData),
@@ -73,6 +82,8 @@ export function DraftCanvas({
     const [setupOpen, setSetupOpen] = useState(false);
     const [publishError, setPublishError] = useState<string>();
     const publishing = useRef(false);
+    const [issues, setIssues] = useState<Issue[]>([]);
+    const [focusBlock, setFocusBlock] = useState<{ id: string }>();
 
     useEffect(() => {
         if (!publication) {
@@ -181,13 +192,8 @@ export function DraftCanvas({
             return;
         }
 
-        if ((live.requiresSetup || live.makeHomepage) && !confirmed) {
-            setPublishError(undefined);
-            setSetupOpen(true);
-            return;
-        }
-
         publishing.current = true;
+        setFocusBlock(undefined);
         setIsPublishing(true);
         setPublishError(undefined);
 
@@ -197,6 +203,15 @@ export function DraftCanvas({
                     'The latest edits could not be saved. Retry the draft save before publishing.',
                 );
                 return;
+            }
+
+            if (!confirmed) {
+                const found = checksUrl ? await fetchPageIssues(checksUrl) : [];
+                setIssues(found);
+                if (found.length || live.requiresSetup || live.makeHomepage) {
+                    setSetupOpen(true);
+                    return;
+                }
             }
 
             const result = await postJson<{
@@ -264,62 +279,78 @@ export function DraftCanvas({
     return (
         <SiteMediaProvider key={design.siteId} design={design}>
             <Head title={`${title} · ${editorLabel}`} />
-            <Puck
-                config={config}
-                data={editorData}
-                dnd={{ enableDragHandle: true }}
-                overrides={editorOverrides}
-                onChange={changeDraft}
+            <RewriteContext.Provider
+                value={
+                    rewriting && aiEditPage
+                        ? {
+                              page: aiEditPage,
+                              allowance,
+                              setAllowance,
+                              onNavigate: confirmNavigation,
+                          }
+                        : null
+                }
             >
-                <EditorWorkspace
-                    title={title}
-                    editorLabel={editorLabel}
-                    workspaceName={workspaceName}
-                    pages={pages}
-                    backUrl={backUrl}
-                    backLabel={backLabel}
-                    previewUrl={previewUrl}
-                    aiEditPage={aiEditPage}
-                    savedVersion={savedVersion}
-                    revisionsUrl={revisionsUrl}
-                    saveLabel={
-                        live
-                            ? isPublishing
-                                ? 'Publishing…'
-                                : 'Publish page'
-                            : saveLabel
-                    }
-                    publishButton={live ? publishButton : undefined}
-                    liveUrl={live?.url}
-                    livePageLink={livePageLink}
-                    actionDisabled={
-                        live
-                            ? isPublishing ||
-                              (live.publishedVersion === savedVersion &&
-                                  !dirty &&
-                                  !isSaving)
-                            : isSaving
-                    }
-                    onRetrySave={
-                        publication && saveError
-                            ? () => void saveDraft()
-                            : undefined
-                    }
-                    publishError={setupOpen ? undefined : publishError}
-                    onNavigate={confirmNavigation}
-                    onSave={
-                        live ? () => void publishPage() : () => void saveDraft()
-                    }
-                    isSaving={isSaving || (Boolean(publication) && dirty)}
-                    status={
-                        live?.url && !dirty && !isSaving && !saveError
-                            ? live.publishedVersion === savedVersion
-                                ? 'Published'
-                                : 'Draft changes'
-                            : status
-                    }
-                />
-            </Puck>
+                <Puck
+                    config={config}
+                    data={editorData}
+                    dnd={{ enableDragHandle: true }}
+                    overrides={editorOverrides}
+                    onChange={changeDraft}
+                >
+                    <EditorWorkspace
+                        focusBlock={focusBlock}
+                        title={title}
+                        editorLabel={editorLabel}
+                        workspaceName={workspaceName}
+                        pages={pages}
+                        backUrl={backUrl}
+                        backLabel={backLabel}
+                        previewUrl={previewUrl}
+                        aiEditPage={aiEditPage}
+                        savedVersion={savedVersion}
+                        revisionsUrl={revisionsUrl}
+                        saveLabel={
+                            live
+                                ? isPublishing
+                                    ? 'Publishing…'
+                                    : 'Publish page'
+                                : saveLabel
+                        }
+                        publishButton={live ? publishButton : undefined}
+                        liveUrl={live?.url}
+                        livePageLink={livePageLink}
+                        actionDisabled={
+                            live
+                                ? isPublishing ||
+                                  (live.publishedVersion === savedVersion &&
+                                      !dirty &&
+                                      !isSaving)
+                                : isSaving
+                        }
+                        onRetrySave={
+                            publication && saveError
+                                ? () => void saveDraft()
+                                : undefined
+                        }
+                        publishError={setupOpen ? undefined : publishError}
+                        onNavigate={confirmNavigation}
+                        onSave={
+                            live
+                                ? () => void publishPage()
+                                : () => void saveDraft()
+                        }
+                        isSaving={isSaving || (Boolean(publication) && dirty)}
+                        status={
+                            live?.url && !dirty && !isSaving && !saveError
+                                ? live.publishedVersion === savedVersion
+                                    ? 'Published'
+                                    : 'Draft changes'
+                                : status
+                        }
+                    />
+                </Puck>
+            </RewriteContext.Provider>
             {live && (
                 <PublishPageDialog
                     publication={live}
@@ -330,10 +361,19 @@ export function DraftCanvas({
                         if (!publishing.current) setSetupOpen(open);
                     }}
                     busy={isPublishing}
+                    issues={issues}
+                    onFix={(blockId) => {
+                        setSetupOpen(false);
+                        setFocusBlock({ id: blockId });
+                    }}
                     error={publishError && saveError ? status : publishError}
-                    onCloseAutoFocus={() =>
-                        (livePageLink.current ?? publishButton.current)?.focus()
-                    }
+                    onCloseAutoFocus={() => {
+                        if (!focusBlock) {
+                            (
+                                livePageLink.current ?? publishButton.current
+                            )?.focus();
+                        }
+                    }}
                     onSubmit={(setup) => void publishPage(setup, true)}
                 />
             )}

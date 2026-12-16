@@ -26,7 +26,7 @@ export const OpenBlockInspector = createContext<
 const placeholders = {
     Hero: [
         Text,
-        'Introduce your business',
+        'Introduce your website',
         'Write a short introduction for visitors.',
     ],
     Text: [Text, 'Add text', 'Tell visitors more about this topic.'],
@@ -42,8 +42,8 @@ const placeholders = {
     ],
     Services: [
         Wrench,
-        'Add a service',
-        'Give each service a name and a short description.',
+        'Add an item',
+        'Give each one a name and a short description.',
     ],
     Gallery: [
         Images,
@@ -55,19 +55,15 @@ const placeholders = {
         'Choose an image',
         'Select an image from your media library.',
     ],
-    Testimonials: [
-        Quote,
-        'Add a testimonial',
-        'Add a customer quote and who said it.',
-    ],
+    Testimonials: [Quote, 'Add a testimonial', 'Add a quote and who said it.'],
     Faq: [
         CircleHelp,
         'Add a question',
-        'Start with a question customers often ask.',
+        'Start with a question people often ask.',
     ],
     BusinessInfo: [
         MapPin,
-        'Add business details',
+        'Add contact details',
         'Enter an address, opening hours, or a phone number.',
     ],
     Pricing: [

@@ -4,6 +4,7 @@ use App\Models\AiUsageRecord;
 use App\Models\AppSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -131,4 +132,44 @@ it('reads the setting again when the cache store serializes values', function ()
     $this->get(route('login'))->assertOk();
     $this->get(route('login'))->assertOk()
         ->assertInertia(fn (Assert $view) => $view->where('registrationEnabled', false));
+});
+
+it('lets an admin choose the AI models and fall back to the server defaults', function () {
+    config(['services.openai.site_model' => 'server-page-model', 'services.openai.rewrite_model' => 'server-small-model']);
+    $this->actingAs(makeAdmin());
+
+    $this->patch(route('admin.settings.models'), ['page_model' => 'gpt-6.2-sol', 'suggestion_model' => 'gpt-6.1-terra'])
+        ->assertRedirect(route('admin.settings'));
+    expect([AppSetting::pageModel(), AppSetting::suggestionModel()])->toBe(['gpt-6.2-sol', 'gpt-6.1-terra']);
+
+    $this->patch(route('admin.settings.models'), ['page_model' => '', 'suggestion_model' => '']);
+    expect([AppSetting::pageModel(), AppSetting::suggestionModel()])->toBe(['server-page-model', 'server-small-model']);
+
+    $this->patch(route('admin.settings.models'), ['page_model' => 'unlisted-model', 'suggestion_model' => ''])
+        ->assertSessionHasErrors('page_model');
+});
+
+it('keeps AI model settings out of non-admin reach', function () {
+    $this->actingAs(User::factory()->create())
+        ->patch(route('admin.settings.models'), ['page_model' => 'x', 'suggestion_model' => 'y'])
+        ->assertNotFound();
+    $this->post(route('admin.settings.models.refresh'))->assertNotFound();
+});
+
+it('updates the model list from the provider', function () {
+    config(['services.openai.key' => 'fake-test-key']);
+    Http::fake(['https://api.openai.com/v1/models' => Http::sequence()
+        ->push(['data' => array_map(fn (string $id) => ['id' => $id], [
+            'gpt-7-nova', 'gpt-6-luna', 'gpt-6-luna-2026-09-01', 'gpt-realtime-2', 'gpt-image-2', 'text-embedding-4', 'gpt-4o',
+        ])])
+        ->push([], 500)]);
+    $this->actingAs(makeAdmin());
+
+    $this->post(route('admin.settings.models.refresh'))->assertRedirect(route('admin.settings'));
+    expect(AppSetting::availableModels())->toBe(['gpt-7-nova' => 'gpt-7-nova', 'gpt-6-luna' => 'GPT-6 Luna']);
+    $this->patch(route('admin.settings.models'), ['page_model' => 'gpt-7-nova', 'suggestion_model' => ''])
+        ->assertSessionHasNoErrors();
+
+    $this->post(route('admin.settings.models.refresh'));
+    expect(AppSetting::availableModels())->toHaveCount(2);
 });

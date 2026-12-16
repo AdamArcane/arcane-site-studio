@@ -34,7 +34,7 @@ export default function Welcome({ sourceUrl }: { sourceUrl?: string | null }) {
             <section className="mx-auto flex w-full max-w-7xl flex-1 items-start px-5 pb-8 sm:px-8 lg:px-10">
                 <div className="workspace-banner flex min-h-[min(35rem,72svh)] w-full flex-col items-start justify-center gap-6 py-10 sm:gap-7 sm:py-16">
                     <h1 className="max-w-3xl font-serif text-[clamp(3rem,7vw,7rem)] leading-none tracking-[-0.05em]">
-                        Create a website for your business.
+                        Create a website that feels like you.
                     </h1>
                     <p className="workspace-header-detail max-w-xl text-base leading-relaxed sm:text-lg">
                         Arrange sections, write your copy, and preview the site

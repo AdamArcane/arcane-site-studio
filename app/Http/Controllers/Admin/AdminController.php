@@ -10,12 +10,15 @@ use App\Models\Site;
 use App\Models\User;
 use App\Publishing\CustomDomains;
 use App\Publishing\PublishingHost;
+use App\SiteGeneration\ModelCatalogue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /**
  * Views across all accounts, plus operator controls. Select fields explicitly:
@@ -181,6 +184,16 @@ class AdminController extends Controller
     {
         return Inertia::render('admin/settings', [
             'registrationEnabled' => AppSetting::current()->registration_enabled,
+            'models' => [
+                'page_model' => AppSetting::current()->page_model,
+                'suggestion_model' => AppSetting::current()->suggestion_model,
+            ],
+            'availableModels' => AppSetting::availableModels(),
+            'canRefreshModels' => filled(config('services.openai.key')),
+            'defaultModels' => [
+                'page_model' => config('services.openai.site_model'),
+                'suggestion_model' => config('services.openai.rewrite_model'),
+            ],
         ]);
     }
 
@@ -194,6 +207,41 @@ class AdminController extends Controller
             'type' => 'success',
             'message' => $data['registration_enabled'] ? 'Registration is open.' : 'Registration is closed.',
         ]);
+
+        return to_route('admin.settings');
+    }
+
+    public function updateModels(Request $request): RedirectResponse
+    {
+        $settings = AppSetting::current();
+        // A saved model stays valid after it leaves the list.
+        $rules = fn (?string $saved): array => ['present', 'nullable', 'string', Rule::in([
+            ...array_keys(AppSetting::availableModels()),
+            ...array_filter([$saved]),
+        ])];
+        $data = $request->validate([
+            'page_model' => $rules($settings->page_model),
+            'suggestion_model' => $rules($settings->suggestion_model),
+        ]);
+
+        $settings->update($data);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'AI models saved.']);
+
+        return to_route('admin.settings');
+    }
+
+    public function refreshModels(ModelCatalogue $catalogue): RedirectResponse
+    {
+        try {
+            AppSetting::current()->update(['available_models' => $catalogue->fetch()]);
+            $toast = ['type' => 'success', 'message' => 'Model list updated.'];
+        } catch (Throwable $exception) {
+            report($exception);
+            $toast = ['type' => 'error', 'message' => 'Could not read the model list. The current list is unchanged.'];
+        }
+
+        Inertia::flash('toast', $toast);
 
         return to_route('admin.settings');
     }

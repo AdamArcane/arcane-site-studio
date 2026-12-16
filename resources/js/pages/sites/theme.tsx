@@ -61,7 +61,7 @@ export default function Theme({ site, theme }: Props) {
                 props: {
                     id: 'theme-text',
                     heading: 'About us',
-                    body: 'Share what makes your business different.',
+                    body: 'Share what makes you different.',
                 },
             },
             {

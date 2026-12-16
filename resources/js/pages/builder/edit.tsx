@@ -2,8 +2,16 @@ import type { BuilderDocument } from '@/builder/components';
 import type { PagePublication } from '@/builder/publish-page-dialog';
 import type { SiteDesign } from '@/builder/theme';
 import { DraftCanvas } from '@/builder/draft-canvas';
+import type { Rewriting } from '@/builder/field-rewrite';
 import type { SavedPage, SiteSummary } from '@/builder/types';
-import { draft, edit, preview, publish, revisions } from '@/routes/pages';
+import {
+    checks,
+    draft,
+    edit,
+    preview,
+    publish,
+    revisions,
+} from '@/routes/pages';
 import { show } from '@/routes/sites';
 
 type Props = {
@@ -12,6 +20,7 @@ type Props = {
     document: BuilderDocument;
     design: SiteDesign;
     pages: SavedPage[];
+    rewriting: Rewriting | null;
     publication: Omit<PagePublication, 'pageId' | 'pages' | 'publishUrl'>;
 };
 
@@ -22,6 +31,7 @@ export default function Editor({
     design,
     pages,
     publication,
+    rewriting,
 }: Props) {
     const params = { site: site.id, page: page.id };
 
@@ -38,8 +48,10 @@ export default function Editor({
             }))}
             initialData={document}
             design={design}
+            rewriting={rewriting}
             initialVersion={page.draft_version}
             saveUrl={draft.url(params)}
+            checksUrl={checks.url(params)}
             publication={{
                 ...publication,
                 pageId: page.id,

@@ -61,6 +61,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('published-contact', fn (Request $request) => Limit::perMinute(8)
             ->by($request->getHost().'|'.$request->ip()));
 
+        // Plan allowances apply only while Plus is for sale. This applies everywhere.
+        RateLimiter::for('field-rewrite', fn (Request $request) => Limit::perMinute(15)
+            ->by((string) $request->user()?->getAuthIdentifier()));
+
         Event::listen(function (RouteMatched $event): void {
             // With custom domains on, only the dashboard host reaches the dashboard.
             $host = $event->request->getHost();

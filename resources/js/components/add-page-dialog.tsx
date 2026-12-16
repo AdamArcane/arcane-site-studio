@@ -1,4 +1,4 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 import {
     FilePlus2,
     LayoutTemplate,
@@ -26,7 +26,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { store } from '@/routes/pages';
 import { store as generate } from '@/routes/page-generations';
-import { settings } from '@/routes/sites';
 
 export type PageGenerationOptions = {
     available: boolean;
@@ -75,28 +74,13 @@ function suggestedPath(title: string) {
         .replace(/-$/, '');
 }
 
-function generationBlock(
-    options: PageGenerationOptions,
-    settingsUrl: string,
-): ReactNode {
+function generationBlock(options: PageGenerationOptions): ReactNode {
     if (options.suspended) {
         return 'This website is suspended, so AI generation is unavailable.';
     }
 
     if (!options.available) {
         return 'AI generation is unavailable until an OpenAI API key is configured.';
-    }
-
-    if (!options.hasBrief) {
-        return (
-            <>
-                Save your website details in{' '}
-                <Link href={settingsUrl} className="font-medium underline">
-                    Website settings
-                </Link>{' '}
-                so the AI knows what to write about.
-            </>
-        );
     }
 
     if (options.allowance?.remaining === 0) {
@@ -115,7 +99,7 @@ export function AddPageDialog({
     generation: PageGenerationOptions;
     templates: { id: string; label: string; description: string }[];
 }) {
-    const [start, setStart] = useState<Start>('blank');
+    const [start, setStart] = useState<Start>('template');
     const [title, setTitle] = useState('');
     const [selectedTemplate, setSelectedTemplate] = useState('');
     const [customPath, setCustomPath] = useState<string | null>(null);
@@ -126,13 +110,7 @@ export function AddPageDialog({
     const id = useId();
     const path =
         customPath ?? (suggestedPath(title) || (title.trim() ? 'page' : ''));
-    const block =
-        start === 'ai'
-            ? generationBlock(
-                  generation,
-                  `${settings.url(siteId)}#website-brief`,
-              )
-            : null;
+    const block = start === 'ai' ? generationBlock(generation) : null;
     const ai = start === 'ai';
     const template = start === 'template';
 
@@ -159,7 +137,7 @@ export function AddPageDialog({
             onOpenChange={(open) => {
                 setOpen(open);
                 if (open) {
-                    setStart('blank');
+                    setStart('template');
                     setTitle('');
                     setSelectedTemplate('');
                     setCustomPath(null);
@@ -401,6 +379,36 @@ export function AddPageDialog({
                                                 name="request_key"
                                                 value={generation.requestKey}
                                             />
+                                            {!generation.hasBrief && (
+                                                <div className="mb-3 grid gap-2">
+                                                    <Label htmlFor="new-description">
+                                                        What is this website
+                                                        about?
+                                                    </Label>
+                                                    <textarea
+                                                        id="new-description"
+                                                        name="description"
+                                                        rows={4}
+                                                        required
+                                                        minLength={20}
+                                                        maxLength={4000}
+                                                        placeholder="We are a walking group in Leeds that explores local trails at weekends."
+                                                        className="min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm"
+                                                        aria-invalid={Boolean(
+                                                            errors.description,
+                                                        )}
+                                                    />
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Saved to your website
+                                                        settings for next time.
+                                                    </p>
+                                                    <InputError
+                                                        message={
+                                                            errors.description
+                                                        }
+                                                    />
+                                                </div>
+                                            )}
                                             <Label htmlFor="new-instruction">
                                                 What should this page cover?{' '}
                                                 <span className="font-normal text-muted-foreground">

@@ -3,6 +3,7 @@
 namespace App\SiteGeneration;
 
 use App\Models\AiUsageRecord;
+use App\Models\AppSetting;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Http;
@@ -15,9 +16,10 @@ class OpenAiProposals
      * @param  array<string, mixed>  $schema
      * @return array<string, mixed>
      */
-    public function request(string $name, string $instructions, array $input, array $schema, int $maxOutputTokens, string $effort = 'low', int $timeout = 65): array
+    public function request(string $name, string $instructions, array $input, array $schema, int $maxOutputTokens, string $effort = 'low', int $timeout = 65, ?string $model = null): array
     {
         $key = config('services.openai.key');
+        $model ??= AppSetting::pageModel();
 
         if (! is_string($key) || trim($key) === '') {
             throw new RuntimeException('AI generation is missing an OpenAI API key.');
@@ -27,7 +29,7 @@ class OpenAiProposals
             ->connectTimeout(8)
             ->timeout($timeout)
             ->post('https://api.openai.com/v1/responses', [
-                'model' => config('services.openai.site_model'),
+                'model' => $model,
                 'store' => false,
                 'reasoning' => ['effort' => $effort],
                 'max_output_tokens' => $maxOutputTokens,
@@ -42,7 +44,7 @@ class OpenAiProposals
             ]);
 
         // Record first: the provider bills for output that is rejected below.
-        $this->recordUsage($name, $response);
+        $this->recordUsage($name, $model, $response);
 
         if (! $response->successful() || $response->json('status') !== 'completed') {
             throw new RuntimeException('The generation provider did not complete a proposal.');
@@ -67,7 +69,7 @@ class OpenAiProposals
         throw new RuntimeException('The generation provider returned no structured proposal.');
     }
 
-    private function recordUsage(string $operation, Response $response): void
+    private function recordUsage(string $operation, string $model, Response $response): void
     {
         if (! is_int($response->json('usage.input_tokens'))) {
             return;
@@ -77,7 +79,7 @@ class OpenAiProposals
         rescue(fn () => AiUsageRecord::query()->create([
             ...Context::getHidden(AiUsageRecord::CONTEXT) ?? [],
             'operation' => $operation,
-            'model' => (string) ($response->json('model') ?? config('services.openai.site_model')),
+            'model' => (string) ($response->json('model') ?? $model),
             'input_tokens' => $response->json('usage.input_tokens'),
             'cached_input_tokens' => (int) $response->json('usage.input_tokens_details.cached_tokens'),
             'output_tokens' => (int) $response->json('usage.output_tokens'),

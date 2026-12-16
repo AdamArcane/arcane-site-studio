@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ContactInboxController;
 use App\Http\Controllers\ContactNotificationController;
+use App\Http\Controllers\FieldRewriteController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageEditController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SiteDomainController;
 use App\Http\Controllers\SiteImageController;
 use App\Http\Controllers\SitePublicationController;
+use App\Http\Controllers\SiteSetupController;
 use App\Http\Controllers\SiteThemeController;
 use App\Http\Controllers\StockImageController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +35,8 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('dashboard', [SiteController::class, 'index'])->name('dashboard');
     Route::resource('sites', SiteController::class)->only(['store', 'show', 'update', 'destroy']);
     Route::get('sites/{site}/settings', [SiteController::class, 'settings'])->name('sites.settings');
+    Route::get('sites/{site}/setup', [SiteSetupController::class, 'show'])->name('site-setup.show');
+    Route::post('sites/{site}/setup', [SiteSetupController::class, 'store'])->middleware('throttle:10,1')->name('site-setup.store');
 
     Route::get('sites/{site}/publishing', [SitePublicationController::class, 'index'])->name('publications.index');
     Route::post('sites/{site}/publishing', [SitePublicationController::class, 'store'])->name('publications.store');
@@ -72,6 +76,7 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::post('sites/{site}/pages/{page}/publish', [SitePublicationController::class, 'publishPage'])->name('pages.publish');
     Route::get('sites/{site}/pages/{page}/revisions', [PageController::class, 'revisions'])->name('pages.revisions');
     Route::get('sites/{site}/pages/{page}/preview', [PageController::class, 'preview'])->name('pages.preview');
+    Route::get('sites/{site}/pages/{page}/checks', [PageController::class, 'checks'])->name('pages.checks');
 
     Route::prefix('sites/{site}/pages/{page}/ai-edits')->name('page-edits.')->group(function () {
         Route::get('/', [PageEditController::class, 'index'])->name('index');
@@ -84,6 +89,8 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
         Route::post('revisions/{revision}/restore', [PageEditController::class, 'restore'])->name('restore');
     });
 
+    Route::post('sites/{site}/pages/{page}/field-rewrites', [FieldRewriteController::class, 'store'])
+        ->scopeBindings()->middleware('throttle:field-rewrite')->name('field-rewrites.store');
     Route::post('sites/{site}/page-generations', [PageGenerationController::class, 'store'])->middleware('throttle:10,10')->name('page-generations.store');
     Route::get('sites/{site}/page-generations/{pageGeneration}', [PageGenerationController::class, 'show'])->name('page-generations.show');
 });

@@ -13,4 +13,6 @@ Route::middleware(['auth', 'verified', EnsureAdmin::class])->prefix('admin')->na
     Route::patch('websites/{site}/custom-domains', [AdminController::class, 'customDomains'])->name('websites.custom-domains');
     Route::get('settings', [AdminController::class, 'settings'])->name('settings');
     Route::patch('settings', [AdminController::class, 'updateSettings'])->name('settings.update');
+    Route::patch('settings/models', [AdminController::class, 'updateModels'])->name('settings.models');
+    Route::post('settings/models/refresh', [AdminController::class, 'refreshModels'])->middleware('throttle:6,1')->name('settings.models.refresh');
 });

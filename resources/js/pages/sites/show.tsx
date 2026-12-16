@@ -14,6 +14,8 @@ import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Pagination } from '@/builder/pagination';
 import { PublishPageDialog } from '@/builder/publish-page-dialog';
+import { fetchPageIssues } from '@/builder/readiness';
+import type { Issue } from '@/builder/readiness';
 import type {
     PagePublication,
     PublishSetup,
@@ -24,6 +26,7 @@ import type { PageGenerationOptions } from '@/components/add-page-dialog';
 import { confirmVisit } from '@/components/confirm-visit';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { show as setup } from '@/routes/site-setup';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -40,6 +43,7 @@ import './show.css';
 type Props = {
     site: SiteSummary;
     archived: boolean;
+    canSetUp: boolean;
     generation: PageGenerationOptions;
     pageTemplates: { id: string; label: string; description: string }[];
     pages: Paginated<
@@ -94,6 +98,7 @@ function IconAction({
 export default function Site({
     site,
     archived,
+    canSetUp,
     generation,
     pageTemplates,
     pages: pageList,
@@ -105,12 +110,21 @@ export default function Site({
     const [publishing, setPublishing] = useState(false);
     const [publishError, setPublishError] = useState<string>();
     const publishTrigger = useRef<HTMLButtonElement>(null);
+    const [checked, setChecked] = useState<{ id: number; issues: Issue[] }>();
 
     const makeHomepage =
         !publication.requiresSetup &&
         publishTarget?.id === publication.preferredHomepageId &&
         !pageList.data.find((page) => page.id === publishTarget?.id)
             ?.liveHomepage;
+
+    async function checkPage(page: SavedPage) {
+        setChecked(undefined);
+        const issues = await fetchPageIssues(
+            pages.checks.url({ site: site.id, page: page.id }),
+        );
+        setChecked({ id: page.id, issues });
+    }
 
     function setHomepage(page: SavedPage) {
         router.put(
@@ -175,6 +189,22 @@ export default function Site({
                     />
                 )}
             </header>
+            {canSetUp && (
+                <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-5">
+                    <div className="min-w-0">
+                        <h2 className="font-medium">
+                            Build your website in a few minutes
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            Answer a few questions and choose a look. You can
+                            change everything afterwards.
+                        </p>
+                    </div>
+                    <Button asChild>
+                        <Link href={setup(site.id)}>Start guided setup</Link>
+                    </Button>
+                </section>
+            )}
             <nav
                 aria-label="Page filters"
                 className="inline-flex w-fit gap-1 rounded-lg border bg-card p-1"
@@ -306,6 +336,9 @@ export default function Site({
                                                                 publishTrigger.current =
                                                                     event.currentTarget;
                                                                 setPublishTarget(
+                                                                    page,
+                                                                );
+                                                                void checkPage(
                                                                     page,
                                                                 );
                                                                 setPublishError(
@@ -561,6 +594,15 @@ export default function Site({
                     open={publishOpen}
                     busy={publishing}
                     error={publishError}
+                    issues={
+                        checked?.id === publishTarget.id
+                            ? checked.issues
+                            : undefined
+                    }
+                    editUrl={pages.edit.url({
+                        site: site.id,
+                        page: publishTarget.id,
+                    })}
                     onOpenChange={(open) => {
                         if (!publishing) setPublishOpen(open);
                     }}

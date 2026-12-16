@@ -55,6 +55,7 @@ import { OpenBlockInspector } from './block-placeholder';
 import { PreviewScreen, screenOptions } from './block-presentation';
 import type { BuilderDocument } from './components';
 import './editor-workspace.css';
+import { FieldRewrite } from './field-rewrite';
 
 export type EditorPage = {
     title: string;
@@ -64,6 +65,7 @@ export type EditorPage = {
 };
 
 type Props = {
+    focusBlock?: { id: string };
     title: string;
     editorLabel: string;
     workspaceName: string;
@@ -223,6 +225,26 @@ function TapBlockPicker({ onInsert }: { onInsert: (type: string) => void }) {
 }
 
 export const editorOverrides = {
+    fieldTypes: {
+        text: ({ children, ...field }) => (
+            <>
+                {children}
+                <FieldRewrite {...field} />
+            </>
+        ),
+        textarea: ({ children, ...field }) => (
+            <>
+                {children}
+                <FieldRewrite {...field} />
+            </>
+        ),
+        richtext: ({ children, ...field }) => (
+            <>
+                {children}
+                <FieldRewrite {...field} />
+            </>
+        ),
+    },
     drawerItem: function BlockDrawerTile({ name }) {
         const { config, getPermissions } = usePuck();
 
@@ -314,6 +336,7 @@ export const editorOverrides = {
 } satisfies Partial<Overrides>;
 
 export function EditorWorkspace({
+    focusBlock,
     title,
     editorLabel,
     workspaceName,
@@ -440,6 +463,28 @@ export function EditorWorkspace({
         setPanel('inspector');
         requestAnimationFrame(() => inspectorHeading.current?.focus());
     }
+
+    const showBlock = useRef(openBlockInspector);
+    useEffect(() => {
+        showBlock.current = openBlockInspector;
+    });
+    // A publish check, here or on another screen, asked for this block.
+    useEffect(() => {
+        const id =
+            focusBlock?.id ??
+            new URLSearchParams(window.location.search).get('block');
+        if (!id) {
+            return;
+        }
+        const frame = requestAnimationFrame(() => {
+            showBlock.current(id);
+            document
+                .querySelector(`[data-puck-component="${CSS.escape(id)}"]`)
+                ?.scrollIntoView({ block: 'center' });
+        });
+
+        return () => cancelAnimationFrame(frame);
+    }, [focusBlock]);
 
     function openCanvasImage(target: CanvasImageTarget) {
         const item = getItemById(target.blockId);

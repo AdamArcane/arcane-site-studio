@@ -1,6 +1,8 @@
 import { ArrowUpRight, Globe2, History } from 'lucide-react';
 import { Form, Head } from '@inertiajs/react';
 import { Pagination } from '@/builder/pagination';
+import { ReadinessList } from '@/builder/readiness';
+import type { Issue } from '@/builder/readiness';
 import type { Paginated, SavedPage, SiteSummary } from '@/builder/types';
 import { CustomDomainSection } from '@/components/custom-domain';
 import type { CustomDomain } from '@/components/custom-domain';
@@ -9,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { siteToolLayout } from '@/layouts/app/site-tool-layout';
-import { preview } from '@/routes/pages';
+import { edit, preview } from '@/routes/pages';
 import { destroy, restore, settings, store } from '@/routes/publications';
 
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
@@ -25,6 +27,7 @@ type Props = {
         seo_title: string | null;
         seo_description: string | null;
     })[];
+    checks: Record<number, Issue[]>;
     domain: string | null;
     publicUrl: string | null;
     source: string;
@@ -37,6 +40,7 @@ type Props = {
 export default function Publishing({
     site,
     pages,
+    checks,
     domain,
     publicUrl,
     source,
@@ -218,6 +222,17 @@ export default function Publishing({
                                         Preview
                                     </a>
                                 </Button>
+                                {(checks[page.id]?.length ?? 0) > 0 && (
+                                    <div className="w-full">
+                                        <ReadinessList
+                                            issues={checks[page.id]}
+                                            editUrl={edit.url({
+                                                site: site.id,
+                                                page: page.id,
+                                            })}
+                                        />
+                                    </div>
+                                )}
                             </li>
                         ))}
                     </ul>

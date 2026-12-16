@@ -518,7 +518,7 @@ export function extraBlocks(
                 },
             },
             defaultProps: {
-                heading: 'What customers say',
+                heading: 'What people say',
                 body: null,
                 items: [],
             },
@@ -662,7 +662,7 @@ export function extraBlocks(
             ),
         },
         BusinessInfo: {
-            label: 'Business info',
+            label: 'Contact details',
             fields: {
                 ...copyFields,
                 address: textarea('Address'),

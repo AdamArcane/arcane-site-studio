@@ -288,7 +288,7 @@ function WebsiteSettingsForm({
                                         {textField(
                                             errors,
                                             'offerings',
-                                            'Services or products (optional)',
+                                            'What you do or offer (optional)',
                                             'List what you offer, one per line, with a few details about each. The more specific you are, the less generic the copy.',
                                             1200,
                                             true,
@@ -304,7 +304,7 @@ function WebsiteSettingsForm({
                                             errors,
                                             'differentiators',
                                             'What sets you apart? (optional)',
-                                            'Real strengths only, such as years in business, qualifications, or how you work. Nothing is added that you do not write here.',
+                                            'Real strengths only, such as experience, what you care about, or how you do things. Nothing is added that you do not write here.',
                                             800,
                                             true,
                                         )}

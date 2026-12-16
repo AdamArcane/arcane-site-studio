@@ -17,6 +17,16 @@ return [
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
         'site_model' => env('OPENAI_SITE_MODEL', 'gpt-6.1-terra'),
+        // Offered in Admin settings: current models that support the Responses API,
+        // structured output, and low to high reasoning effort.
+        'models' => [
+            'gpt-6.3-astra' => 'GPT-6.3 Astra',
+            'gpt-6.2-sol' => 'GPT-6.2 Sol',
+            'gpt-6.1-terra' => 'GPT-6.1 Terra',
+            'gpt-6-luna' => 'GPT-6 Luna',
+        ],
+        // Single-field suggestions use a cheaper model. Admin settings override both.
+        'rewrite_model' => env('OPENAI_REWRITE_MODEL') ?: 'gpt-6-luna',
         // Reasoning effort for the first draft of a website: low, medium, or high.
         'site_effort' => env('OPENAI_SITE_EFFORT', 'medium'),
         // A second, cheaper pass that edits the draft for filler, repetition, and unsupported claims.

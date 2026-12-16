@@ -23,6 +23,7 @@ const operations: Record<string, string> = {
     arcane_page_generation: 'Page generation',
     arcane_page_critique: 'Page generation edit',
     arcane_page_edit: 'Page edit',
+    arcane_field_rewrite: 'Text suggestion',
 };
 
 export default function AdminUsage({ totals, usage }: Props) {

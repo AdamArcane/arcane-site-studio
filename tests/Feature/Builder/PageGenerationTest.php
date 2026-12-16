@@ -368,3 +368,14 @@ it('puts the richer brief details in the saved brief', function () {
         ->and($brief)->toContain('What sets it apart: Family run since 1998.');
     expect(WebsiteBrief::import($brief))->toMatchArray(['location' => 'Eagle Valley', 'differentiators' => 'Family run since 1998.']);
 });
+
+it('saves a business description given with the request when none exists yet', function () {
+    $this->site->update(['website_brief' => null]);
+
+    $this->actingAs($this->owner)->post(route('page-generations.store', $this->site), pageInput([
+        'description' => 'Ceramics workshops and private lessons.',
+    ]))->assertSessionHasNoErrors();
+
+    expect($this->site->refresh()->website_brief)->toContain('Ceramics workshops')
+        ->and($this->site->pageGenerations()->count())->toBe(1);
+});

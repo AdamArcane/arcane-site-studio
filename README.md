@@ -1,6 +1,6 @@
 # Arcane Sites
 
-Arcane Sites is Arcane Tech’s website builder for small businesses. Create and manage websites, add pages from a template, with AI, or from scratch, request AI edits to saved pages, preview private drafts, publish approved versions, and receive contact messages. The app uses Laravel, React/Inertia, and Puck.
+Arcane Sites is Arcane Tech’s website builder for solo operators, hobbyists, families, and other individuals and small groups. Create and manage websites, add pages from a template, with AI, or from scratch, request AI edits to saved pages, preview private drafts, publish approved versions, and receive contact messages. The app uses Laravel, React/Inertia, and Puck.
 
 The long-term plan is to release Arcane Sites as open-source software that people can self-host and to offer a paid hosted service operated by Arcane Tech. See the [product direction](docs/PRODUCT.md#product-direction).
 

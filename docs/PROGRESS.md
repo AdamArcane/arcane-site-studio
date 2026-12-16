@@ -2,6 +2,16 @@
 
 ## 2026-12-16
 
+- AI suggestions now cover formatted body text in Rich text blocks, keeping bold, italics, underline, and lists.
+
+- Added AI model settings to the admin area: a dropdown each for pages (default `gpt-6.1-terra`) and text suggestions (default `gpt-6-luna`), and **Update model list**, which reads the OpenAI account's models. Run `php artisan migrate` when deploying. Verified: DDEV build and full checks. Not verified: the settings page in a browser, or a live model list request.
+
+- Added AI suggestions for single text fields in the page editor, with their own allowance (20 Free, 500 per Plus website each month) and a 15-a-minute limit. No notice sits beside the control; the privacy policy covers AI processing. Formatted body text followed (above). Verified: DDEV build and full checks (283 Pest, 22 Vitest). Reviewed in headless Chromium at 1280px and 390px with a faked suggestion response. Not verified: a live provider call. Next: try the suggestions with a real key and compare token use in `ai_usage_records` with page edits.
+
+- Reworded the product for solo operators, hobbyists, and families. Guided setup now asks what the website is for and words its questions, headings, and page names to match. Templates, the starter block, block labels, and the sign-in and welcome copy no longer assume a business; the `BusinessInfo` identifier is unchanged and earlier template guidance is still flagged by publish checks.
+
+- Added guided setup after creating a website (`sites/{site}/setup`): three steps collect the business description, offerings, visitor goal, contact details, look, and pages, then build private drafts from the page templates. It works without an AI provider, can be skipped, and runs only while the website still has its untouched starter page. Added publish checks for leftover template text, sample artwork, empty galleries, images and social links, links to missing pages, and missing search descriptions. They appear in the publish dialogs and on Publishing, link to the block, and never block publishing. **Add page** now starts on a template, and AI generation asks for a business description in place when none is saved. The DDEV build and full checks passed (268 Pest and 22 Vitest tests). Reviewed setup, checks, editor jumps, and draft preview in headless Chromium at 1280px and 390px. Next: watch non-technical owners publish a site unaided, and decide whether setup should offer AI-written copy (the Free allowance is one page generation).
+
 - Kept the homepage house icon visible and filled with the primary color on the Pages list. The DDEV build and full checks passed (259 Pest and 22 Vitest tests). Desktop and mobile visual and keyboard review remains open because no browser is connected.
 
 - Added a Pages action to publish a saved draft as the homepage without releasing other drafts or site settings. The DDEV production build and full checks passed (259 Pest and 22 Vitest tests). Desktop and mobile visual and keyboard review remains open because no browser is connected; review the action and first-publish setup next.

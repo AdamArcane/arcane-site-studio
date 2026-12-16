@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Publishing\CustomDomains;
 use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
+use App\SiteDesign\GuidedSetup;
 use App\SiteDesign\PageTemplates;
 use App\SiteDesign\SiteImageStorage;
 use App\SiteGeneration\WebsiteBrief;
@@ -64,7 +65,7 @@ class SiteController extends Controller
                         'props' => [
                             'id' => 'starter-hero',
                             'heading' => $site->name,
-                            'body' => 'Introduce your business and tell visitors what you do.',
+                            'body' => PageTemplates::STARTER_BODY,
                         ],
                     ]],
                 ],
@@ -73,7 +74,7 @@ class SiteController extends Controller
             return $site;
         }, 3);
 
-        return to_route('sites.show', $site);
+        return to_route('site-setup.show', $site);
     }
 
     public function show(Request $request, Site $site): Response|RedirectResponse
@@ -97,6 +98,7 @@ class SiteController extends Controller
 
         return Inertia::render('sites/show', [
             'archived' => $archived,
+            'canSetUp' => ! $archived && GuidedSetup::available($site),
             'pageTemplates' => collect(PageTemplates::TYPES)->map(fn (array $type, string $id) => ['id' => $id] + $type)->values(),
             'generation' => [
                 'available' => filled(config('services.openai.key')),

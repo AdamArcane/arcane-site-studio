@@ -19,6 +19,8 @@ class AiAllowance
 
     public const EDIT = 'edit';
 
+    public const REWRITE = 'rewrite';
+
     private const TABLE = 'ai_allowance_uses';
 
     /**
@@ -58,7 +60,11 @@ class AiAllowance
         $plan = $site->hasPlus() ? 'plus' : 'free';
         // A locking read sees requests committed since this transaction began.
         if (self::counted($site, $plan, $kind)->lockForUpdate()->count() >= (int) config("billing.ai.{$plan}.{$kind}")) {
-            $what = $kind === self::GENERATION ? 'AI page generations' : 'AI page edits';
+            $what = match ($kind) {
+                self::GENERATION => 'AI page generations',
+                self::EDIT => 'AI page edits',
+                default => 'AI text suggestions',
+            };
 
             throw ValidationException::withMessages([$field => $plan === 'plus'
                 ? "This website has used its {$what} for this month."

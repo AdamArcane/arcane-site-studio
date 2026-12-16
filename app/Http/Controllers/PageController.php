@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\AiAllowance;
 use App\Builder\DraftHistory;
 use App\Models\Page;
 use App\Models\PageRevision;
 use App\Models\Site;
+use App\Publishing\PageReadiness;
 use App\Publishing\PublicAddress;
 use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
@@ -52,6 +54,14 @@ class PageController extends Controller
         return to_route('pages.edit', [$site, $page]);
     }
 
+    /** What still looks unfinished in the saved draft. */
+    public function checks(Site $site, Page $page): JsonResponse
+    {
+        Gate::authorize('view', $page);
+
+        return response()->json(['issues' => PageReadiness::forPages($site, $page->newCollection([$page]))[$page->id]]);
+    }
+
     public function edit(Site $site, Page $page): Response
     {
         Gate::authorize('view', $page);
@@ -85,6 +95,9 @@ class PageController extends Controller
                     ? null
                     : $publicUrl.($published['slug'] === $snapshot['homepage'] ? '' : $published['slug']),
             ],
+            'rewriting' => filled(config('services.openai.key')) && ! $site->isSuspended()
+                ? ['allowance' => AiAllowance::for($site, AiAllowance::REWRITE)]
+                : null,
             'design' => SiteDesign::forDocument($site, $page->content, editing: true),
             'document' => PuckDocument::forEditor($page->content),
         ]);

@@ -27,7 +27,7 @@ export default function AuthSimpleLayout({
                 </Link>
                 <div className="arcane-auth-brand-content">
                     <p className="max-w-md font-serif text-[clamp(2.8rem,4.5vw,5rem)] leading-[0.98] tracking-[-0.045em]">
-                        Build a website for your business.
+                        Build a website that feels like you.
                     </p>
                     <div className="arcane-auth-art" aria-hidden="true">
                         <div className="arcane-auth-window">

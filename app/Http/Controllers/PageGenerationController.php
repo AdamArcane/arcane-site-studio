@@ -6,6 +6,7 @@ use App\Billing\AiAllowance;
 use App\Jobs\GeneratePage;
 use App\Models\PageGeneration;
 use App\Models\Site;
+use App\SiteGeneration\WebsiteBrief;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
@@ -31,6 +32,8 @@ class PageGenerationController extends Controller
             ],
             'instruction' => ['nullable', 'string', 'max:1000'],
             'request_key' => ['required', 'uuid'],
+            // Asked for in place when the website has no saved details yet.
+            'description' => ['nullable', 'string', 'min:20', 'max:4000'],
         ], ['slug.unique' => 'This URL path is already in use. Check your archived pages too.'], ['slug' => 'page URL path']);
 
         $generation = DB::transaction(function () use ($site, $input): PageGeneration {
@@ -47,6 +50,14 @@ class PageGenerationController extends Controller
 
             if (blank(config('services.openai.key'))) {
                 throw ValidationException::withMessages(['generation' => 'AI generation is unavailable until an OpenAI API key is configured.']);
+            }
+
+            if (blank($current->website_brief) && filled($input['description'] ?? null)) {
+                $details = ['kind' => 'Other', 'description' => trim($input['description'])] + ($current->website_details ?? []);
+                $current->update([
+                    'website_details' => $details,
+                    'website_brief' => WebsiteBrief::generate($details, $current->name),
+                ]);
             }
 
             if (blank($current->website_brief)) {
