@@ -5,11 +5,11 @@ import { AiAllowance } from '@/components/ai-allowance';
 import type { Allowance } from '@/components/ai-allowance';
 import { Button } from '@/components/ui/button';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-} from '@/components/ui/select';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { store } from '@/routes/field-rewrites';
 import { rewriteKey } from './rewrite-fields';
 
@@ -193,24 +193,25 @@ function Suggestions({
                 }
             }}
         >
-            <Select
-                value=""
-                disabled={busy}
-                onValueChange={(action) => choose(action as Action)}
-            >
+            {/* Not a select: that closes when the keyboard does. */}
+            <DropdownMenu>
                 {/* Sits at the end of the field's label, above its box. */}
-                <SelectTrigger
-                    ref={toggle}
-                    size="sm"
-                    className="absolute -top-1.5 right-0 w-8 justify-center border-0 p-0 shadow-none [&>svg:last-child]:hidden"
-                    aria-label="Improve with AI"
-                    title="Improve with AI"
-                >
-                    <Sparkles size={16} aria-hidden="true" />
-                </SelectTrigger>
-                <SelectContent
+                <DropdownMenuTrigger asChild>
+                    <Button
+                        ref={toggle}
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute -top-1.5 right-0 size-8"
+                        disabled={busy}
+                        aria-label="Improve with AI"
+                        title="Improve with AI"
+                    >
+                        <Sparkles size={16} aria-hidden="true" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
                     align="end"
-                    avoidCollisions
                     // The instruction box takes focus instead of the icon.
                     onCloseAutoFocus={(event) => {
                         if (instructionBox.current) {
@@ -220,12 +221,15 @@ function Suggestions({
                     }}
                 >
                     {actions.map(([action, label]) => (
-                        <SelectItem key={action} value={action}>
+                        <DropdownMenuItem
+                            key={action}
+                            onSelect={() => choose(action)}
+                        >
                             {label}
-                        </SelectItem>
+                        </DropdownMenuItem>
                     ))}
-                </SelectContent>
-            </Select>
+                </DropdownMenuContent>
+            </DropdownMenu>
             {open && (
                 <div className="editor-suggestion mb-3 grid min-w-0 grid-cols-1 gap-2 rounded-md border p-2">
                     {empty && <p role="status">Write something first.</p>}

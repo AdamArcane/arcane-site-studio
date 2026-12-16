@@ -152,6 +152,15 @@ it('keeps billing to the website’s owner', function () {
     expect($this->stripe->sent('post /v1/checkout/sessions'))->toBe([]);
 });
 
+it('shows what AI is left for each website', function () {
+    ($this->as)($this->owner)->get(($this->path)('billing.edit'))->assertInertia(fn (Assert $page) => $page
+        ->where('websites.0.usage.message.plan', 'free')
+        ->where('websites.0.usage.message.remaining', config('billing.ai.free.message'))
+        ->where('websites.0.usage.rewrite.limit', config('billing.ai.free.rewrite'))
+        ->has('websites.0.usage.edit')
+        ->has('websites.0.usage.generation'));
+});
+
 it('does not sell the same website twice', function () {
     // Stripe knows about a payment whose webhook has not arrived.
     $this->stripe->found = [['id' => 'sub_1', 'object' => 'subscription', 'status' => 'active',

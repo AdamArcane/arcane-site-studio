@@ -3,7 +3,6 @@ import { useGetPuck } from '@puckeditor/core';
 import { ArrowUp, Undo2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { AiAllowance } from '@/components/ai-allowance';
 import type { Allowance } from '@/components/ai-allowance';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -561,12 +560,17 @@ export function AssistantPanel({
                         >
                             OpenAI processes your chat and page text.
                         </p>
-                        {conversation && (
-                            <AiAllowance
-                                allowance={conversation.allowance}
-                                unit="AI assistant message"
-                                onNavigate={onNavigate}
-                            />
+                        {conversation?.allowance?.remaining === 0 && (
+                            <p className="text-sm text-muted-foreground">
+                                No AI assistant messages are left.{' '}
+                                <Link
+                                    href="/settings/billing"
+                                    onBefore={onNavigate}
+                                    className="underline"
+                                >
+                                    See your plan
+                                </Link>
+                            </p>
                         )}
                         {conversation?.editAllowance?.remaining === 0 && (
                             <p className="text-sm text-muted-foreground">

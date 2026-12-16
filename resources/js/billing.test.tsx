@@ -26,6 +26,7 @@ const free = {
     suspended: false,
     included: false,
     subscription: null,
+    usage: null,
 };
 const cancelled = {
     ...free,

@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Moved the assistant message counter from under the chat box to **Plan and billing**, which now lists what each website has left of every AI allowance. The editor shows a short notice only when messages run out.
+
 - Text suggestions now open from a sparkle button at the top right of each field, with the choices in a dropdown and the suggestion shown between the label and the box. Opening the assistant on a small screen no longer focuses the message box. Full checks passed (292 Pest and 28 Vitest tests), checked in Chromium at phone and desktop sizes.
 
 - Fixed Style tab settings that had no effect: Hero heading and body settings (editor and published pages), the Image and text side setting while no image is chosen, and the Contact details link color in the editor. Changing any content style no longer drops headings from the theme's weight to regular. Verified: frontend check, types, and Vitest (28), plus a headless Chromium audit that removed each setting and compared computed styles, at a 1600px editor window. Not verified: PHP checks (CSS only), hover states, and settings that need a chosen image or a loaded embed. Still open: the card border width does nothing in the Services icon and row layouts.

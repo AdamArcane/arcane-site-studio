@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\AiAllowance;
 use App\Billing\Billing;
 use App\Models\Site;
 use Illuminate\Http\Request;
@@ -44,6 +45,13 @@ class BillingController extends Controller
                         'pastDue' => $subscription->pastDue(),
                         'endsAt' => $subscription->ends_at?->toIso8601String(),
                     ],
+                    // Null while nothing limits AI requests.
+                    'usage' => Billing::selling() ? [
+                        'message' => AiAllowance::for($site, AiAllowance::MESSAGE),
+                        'edit' => AiAllowance::for($site, AiAllowance::EDIT),
+                        'rewrite' => AiAllowance::for($site, AiAllowance::REWRITE),
+                        'generation' => AiAllowance::for($site, AiAllowance::GENERATION),
+                    ] : null,
                 ];
             }),
         ]);

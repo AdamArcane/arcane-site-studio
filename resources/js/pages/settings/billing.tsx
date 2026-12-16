@@ -19,7 +19,18 @@ type Website = {
         pastDue: boolean;
         endsAt: string | null;
     } | null;
+    usage: Record<
+        keyof typeof usageLabels,
+        { remaining: number; limit: number; resetsAt: string | null }
+    > | null;
 };
+
+const usageLabels = {
+    message: 'Assistant messages',
+    edit: 'Page edits',
+    rewrite: 'Text suggestions',
+    generation: 'Page generations',
+} as const;
 
 type Props = {
     prices: Partial<Record<Interval, { amount: number; currency: string }>>;
@@ -125,6 +136,7 @@ export default function Billing({
                                     </Badge>
                                 </div>
                                 <Plan website={website} offers={offers} />
+                                <Usage usage={website.usage} />
                             </li>
                         ))}
                     </ul>
@@ -238,6 +250,47 @@ function Plan({
                 ))
             }
         </Form>
+    );
+}
+
+function Usage({ usage }: { usage: Website['usage'] }) {
+    if (!usage) {
+        return null;
+    }
+    // Plus resets monthly. A Free allowance is once per account.
+    const resetsAt = usage.message.resetsAt;
+
+    return (
+        <div className="space-y-1 border-t pt-3 text-sm">
+            <p className="font-medium">
+                {resetsAt ? 'AI left this month' : 'Free AI left'}
+            </p>
+            <dl className="space-y-1 text-muted-foreground">
+                {Object.entries(usageLabels).map(([kind, label]) => {
+                    const { remaining, limit } =
+                        usage[kind as keyof typeof usageLabels];
+
+                    return (
+                        <div key={kind} className="flex justify-between gap-3">
+                            <dt>{label}</dt>
+                            <dd className="tabular-nums">
+                                {remaining} of {limit}
+                            </dd>
+                        </div>
+                    );
+                })}
+            </dl>
+            {resetsAt && (
+                <p className="text-muted-foreground">
+                    Resets on{' '}
+                    {new Date(resetsAt).toLocaleDateString(undefined, {
+                        dateStyle: 'long',
+                        timeZone: 'UTC',
+                    })}
+                    .
+                </p>
+            )}
+        </div>
     );
 }
 
