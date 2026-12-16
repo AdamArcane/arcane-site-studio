@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Added icons to the text suggestion menu and removed the remaining-suggestions counter from its panel.
+
 - Moved the assistant message counter from under the chat box to **Plan and billing**, which now lists what each website has left of every AI allowance. The editor shows a short notice only when messages run out.
 
 - Text suggestions now open from a sparkle button at the top right of each field, with the choices in a dropdown and the suggestion shown between the label and the box. Opening the assistant on a small screen no longer focuses the message box. Full checks passed (292 Pest and 28 Vitest tests), checked in Chromium at phone and desktop sizes.

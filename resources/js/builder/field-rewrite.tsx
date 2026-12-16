@@ -1,7 +1,15 @@
+import { Link } from '@inertiajs/react';
 import { createUsePuck } from '@puckeditor/core';
-import { Sparkles } from 'lucide-react';
+import {
+    BriefcaseBusiness,
+    PencilLine,
+    Scissors,
+    Smile,
+    Sparkles,
+    SpellCheck,
+    TextQuote,
+} from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { AiAllowance } from '@/components/ai-allowance';
 import type { Allowance } from '@/components/ai-allowance';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,12 +34,12 @@ export const RewriteContext = createContext<{
 const useFieldPuck = createUsePuck();
 
 const actions = [
-    ['shorten', 'Shorten'],
-    ['lengthen', 'Make longer'],
-    ['fix', 'Fix spelling and grammar'],
-    ['friendlier', 'Friendlier'],
-    ['professional', 'More professional'],
-    ['custom', 'Your own instruction…'],
+    ['shorten', 'Shorten', Scissors],
+    ['lengthen', 'Make longer', TextQuote],
+    ['fix', 'Fix spelling and grammar', SpellCheck],
+    ['friendlier', 'Friendlier', Smile],
+    ['professional', 'More professional', BriefcaseBusiness],
+    ['custom', 'Your own instruction…', PencilLine],
 ] as const;
 
 type Action = (typeof actions)[number][0];
@@ -220,11 +228,12 @@ function Suggestions({
                         }
                     }}
                 >
-                    {actions.map(([action, label]) => (
+                    {actions.map(([action, label, Icon]) => (
                         <DropdownMenuItem
                             key={action}
                             onSelect={() => choose(action)}
                         >
+                            <Icon aria-hidden="true" />
                             {label}
                         </DropdownMenuItem>
                     ))}
@@ -324,11 +333,18 @@ function Suggestions({
                             </>
                         )}
                     </div>
-                    <AiAllowance
-                        allowance={context.allowance}
-                        unit="AI text suggestion"
-                        onNavigate={context.onNavigate}
-                    />
+                    {spent && (
+                        <p className="text-muted-foreground">
+                            No AI text suggestions are left.{' '}
+                            <Link
+                                href="/settings/billing"
+                                onBefore={context.onNavigate}
+                                className="underline"
+                            >
+                                See your plan
+                            </Link>
+                        </p>
+                    )}
                     {!suggestion && (
                         <Button
                             type="button"
