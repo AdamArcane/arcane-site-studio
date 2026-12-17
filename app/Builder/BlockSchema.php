@@ -46,12 +46,13 @@ class BlockSchema
         $rules += BlockAppearance::rules($type, $type === 'CallToAction' ? 'ctaStyle' : 'contentStyle')
             + BlockAppearance::rules('Container', 'presentation.container');
         $rules += [
-            'presentation' => ['sometimes', 'array:tone,alignment,spacing,width,anchor,visibility,container'],
+            'presentation' => ['sometimes', 'array:tone,alignment,spacing,width,anchor,classes,visibility,container'],
             'presentation.tone' => ['sometimes', 'in:default,surface,tint,accent'],
             'presentation.alignment' => ['sometimes', 'in:default,left,center,right'],
             'presentation.spacing' => ['sometimes', 'in:default,compact,spacious'],
             'presentation.width' => ['sometimes', 'in:default,narrow,wide'],
             'presentation.anchor' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D'],
+            'presentation.classes' => ['nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9 -]*$/D'],
             'presentation.visibility' => ['sometimes', 'in:all,mobile,desktop,hidden,desktop-only,tablet,mobile-tablet,mobile-desktop'],
         ];
 

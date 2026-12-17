@@ -11,6 +11,7 @@ use App\Http\Controllers\PageGenerationController;
 use App\Http\Controllers\SampleImageController;
 use App\Http\Controllers\SiteChromeController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\SiteCssController;
 use App\Http\Controllers\SiteDomainController;
 use App\Http\Controllers\SiteImageController;
 use App\Http\Controllers\SitePublicationController;
@@ -55,6 +56,9 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
     Route::get('sites/{site}/header-footer', [SiteChromeController::class, 'edit'])->name('site-chrome.edit');
     Route::put('sites/{site}/header-footer', [SiteChromeController::class, 'update'])->name('site-chrome.update');
 
+    Route::get('sites/{site}/custom-css', [SiteCssController::class, 'edit'])->name('site-css.edit');
+    Route::put('sites/{site}/custom-css', [SiteCssController::class, 'update'])->name('site-css.update');
+    Route::get('sites/{site}/custom-css/preview/{page}', [SiteCssController::class, 'preview'])->name('site-css.preview');
     Route::get('sites/{site}/theme', [SiteThemeController::class, 'edit'])->name('site-theme.edit');
     Route::put('sites/{site}/theme', [SiteThemeController::class, 'update'])->name('site-theme.update');
     Route::get('sites/{site}/sample-images/{style}', [SampleImageController::class, 'show'])->name('sample-images.show');

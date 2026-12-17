@@ -1,5 +1,6 @@
 import type { Config, Slot } from '@puckeditor/core';
-import type { StyledBlocks } from './block-presentation';
+import { blockRoot } from './block-presentation';
+import type { BlockRoot, StyledBlocks } from './block-presentation';
 import { registerOverlayPortal, usePuck } from '@puckeditor/core';
 import { Check } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -107,17 +108,28 @@ const widgetLabels = {
     ClickToCall: 'Click to call',
 };
 
+/** `withPresentation` passes this to every block's render. */
+function rootOf(props: object): BlockRoot | undefined {
+    return (props as { root?: BlockRoot }).root;
+}
+
 function Section({
+    root,
     id,
     heading,
     body,
     editing,
     children,
-}: Copy & { id: string; editing: boolean; children: ReactNode }) {
+}: Copy & {
+    id: string;
+    editing: boolean;
+    root?: BlockRoot;
+    children: ReactNode;
+}) {
     return (
-        <section className="site-section">
+        <section {...blockRoot(root, 'site-section')}>
             <div className="site-section-inner">
-                <h2>
+                <h2 data-part="heading">
                     <CanvasText
                         blockId={id}
                         path="heading"
@@ -194,6 +206,7 @@ function FeedLink({
         return (
             <CanvasAction
                 blockId={id}
+                data-part={button ? 'button' : undefined}
                 itemIndex={itemIndex}
                 className={button ? 'site-button' : 'editor-canvas-text-action'}
                 editLabel={`Edit ${button ? 'button' : 'link'}: ${label || 'Untitled'}`}
@@ -204,7 +217,11 @@ function FeedLink({
     }
 
     return href ? (
-        <a className={button ? 'site-button' : undefined} href={href}>
+        <a
+            className={button ? 'site-button' : undefined}
+            data-part={button ? 'button' : undefined}
+            href={href}
+        >
             {label}
         </a>
     ) : null;
@@ -234,7 +251,11 @@ function OfferGrid({
             layout={layout}
         >
             {items.map((item, index) => (
-                <article className="site-block-card" key={index}>
+                <article
+                    className="site-block-card"
+                    data-part="card"
+                    key={index}
+                >
                     {layout === 'icons' && (
                         <span className="site-offer-marker" aria-hidden="true">
                             <Check size={18} strokeWidth={3} />
@@ -365,8 +386,9 @@ export function extraBlocks(
         label,
         fields: { ...copyFields, url: text(linkLabel) },
         defaultProps: { heading: label, body: null, url: null },
-        render: ({ id, heading, body, url, puck }) => (
+        render: ({ id, heading, body, url, puck, ...shared }) => (
             <Section
+                root={rootOf(shared)}
                 id={id}
                 heading={heading}
                 body={body}
@@ -416,8 +438,9 @@ export function extraBlocks(
                 layout: 'cards',
                 items: [],
             },
-            render: ({ id, heading, body, items, layout, puck }) => (
+            render: ({ id, heading, body, items, layout, puck, ...shared }) => (
                 <Section
+                    root={rootOf(shared)}
                     id={id}
                     heading={heading}
                     body={body}
@@ -449,8 +472,9 @@ export function extraBlocks(
                 },
             },
             defaultProps: { heading: 'Gallery', body: null, items: [] },
-            render: ({ id, heading, body, items, puck }) => (
+            render: ({ id, heading, body, items, puck, ...shared }) => (
                 <Section
+                    root={rootOf(shared)}
                     id={id}
                     heading={heading}
                     body={body}
@@ -522,8 +546,9 @@ export function extraBlocks(
                 body: null,
                 items: [],
             },
-            render: ({ id, heading, body, items, puck }) => (
+            render: ({ id, heading, body, items, puck, ...shared }) => (
                 <Section
+                    root={rootOf(shared)}
                     id={id}
                     heading={heading}
                     body={body}
@@ -540,7 +565,11 @@ export function extraBlocks(
                         editing={puck.isEditing}
                     >
                         {items.map((item, index) => (
-                            <figure className="site-block-card" key={index}>
+                            <figure
+                                className="site-block-card"
+                                data-part="card"
+                                key={index}
+                            >
                                 <blockquote>
                                     <CanvasText
                                         blockId={id}
@@ -605,8 +634,9 @@ export function extraBlocks(
                 body: null,
                 items: [],
             },
-            render: ({ id, heading, body, items, puck }) => (
+            render: ({ id, heading, body, items, puck, ...shared }) => (
                 <Section
+                    root={rootOf(shared)}
                     id={id}
                     heading={heading}
                     body={body}
@@ -627,6 +657,7 @@ export function extraBlocks(
                     >
                         {items.map((item, index) => (
                             <details
+                                data-part="card"
                                 key={index}
                                 open={puck.isEditing || undefined}
                             >
@@ -687,8 +718,10 @@ export function extraBlocks(
                 phone,
                 directions,
                 puck,
+                ...shared
             }) => (
                 <Section
+                    root={rootOf(shared)}
                     id={id}
                     heading={heading}
                     body={body}
@@ -707,7 +740,7 @@ export function extraBlocks(
                     >
                         {(showCanvasCopy(address, puck.isEditing) ||
                             directions) && (
-                            <div className="site-block-card">
+                            <div className="site-block-card" data-part="card">
                                 <h3>Location</h3>
                                 {showCanvasCopy(address, puck.isEditing) && (
                                     <address>
@@ -732,7 +765,7 @@ export function extraBlocks(
                             </div>
                         )}
                         {showCanvasCopy(hours, puck.isEditing) && (
-                            <div className="site-block-card">
+                            <div className="site-block-card" data-part="card">
                                 <h3>Opening hours</h3>
                                 <p>
                                     <CanvasText
@@ -747,7 +780,7 @@ export function extraBlocks(
                             </div>
                         )}
                         {phone && (
-                            <div className="site-block-card">
+                            <div className="site-block-card" data-part="card">
                                 <h3>Phone</h3>
                                 <FeedLink
                                     id={id}
@@ -775,8 +808,9 @@ export function extraBlocks(
                 },
             },
             defaultProps: { heading: 'Pricing', body: null, items: [] },
-            render: ({ id, heading, body, items, puck }) => (
+            render: ({ id, heading, body, items, puck, ...shared }) => (
                 <Section
+                    root={rootOf(shared)}
                     id={id}
                     heading={heading}
                     body={body}
@@ -816,8 +850,9 @@ export function extraBlocks(
                 },
             },
             defaultProps: { heading: 'Meet the team', body: null, items: [] },
-            render: ({ id, heading, body, items, puck }) => (
+            render: ({ id, heading, body, items, puck, ...shared }) => (
                 <Section
+                    root={rootOf(shared)}
                     id={id}
                     heading={heading}
                     body={body}
@@ -840,7 +875,11 @@ export function extraBlocks(
                         editing={puck.isEditing}
                     >
                         {items.map((item, index) => (
-                            <article className="site-block-card" key={index}>
+                            <article
+                                className="site-block-card"
+                                data-part="card"
+                                key={index}
+                            >
                                 <SitePicture
                                     {...item}
                                     design={design}
@@ -895,8 +934,13 @@ export function extraBlocks(
             label: 'Image',
             fields: caption,
             defaultProps: { ...emptyPicture, caption: null },
-            render: ({ id, assetId, alt, caption, puck }) => (
-                <figure className="site-widget site-widget-image">
+            render: ({ id, assetId, alt, caption, puck, ...shared }) => (
+                <figure
+                    {...blockRoot(
+                        rootOf(shared),
+                        'site-widget site-widget-image',
+                    )}
+                >
                     <SitePicture
                         assetId={assetId}
                         alt={alt}
@@ -925,8 +969,13 @@ export function extraBlocks(
             label: 'Button group',
             fields: { items: links },
             defaultProps: { items: [] },
-            render: ({ id, items, puck }) => (
-                <div className="site-widget site-widget-links">
+            render: ({ id, items, puck, ...shared }) => (
+                <div
+                    {...blockRoot(
+                        rootOf(shared),
+                        'site-widget site-widget-links',
+                    )}
+                >
                     {items.map((item, index) => (
                         <FeedLink
                             id={id}
@@ -967,6 +1016,7 @@ export function extraBlocks(
             render: ({ id, puck, ...props }) => (
                 <SocialLinks
                     {...props}
+                    root={rootOf(props)}
                     blockId={id}
                     design={design}
                     editing={puck.isEditing}
@@ -977,8 +1027,8 @@ export function extraBlocks(
             label: 'Click to call',
             fields: { phone: text('Phone'), label: text('Button label') },
             defaultProps: { phone: null, label: 'Call us' },
-            render: ({ id, phone, label, puck }) => (
-                <div className="site-widget">
+            render: ({ id, phone, label, puck, ...shared }) => (
+                <div {...blockRoot(rootOf(shared), 'site-widget')}>
                     {puck.isEditing && !phoneLink(phone) ? (
                         <BlockPlaceholder kind="ClickToCall" blockId={id} />
                     ) : (
@@ -1009,8 +1059,11 @@ export function extraBlocks(
                 left: Left,
                 right: Right,
                 puck,
+                ...shared
             }) => (
-                <section className="site-section site-columns">
+                <section
+                    {...blockRoot(rootOf(shared), 'site-section site-columns')}
+                >
                     <div
                         className="site-section-inner site-column-grid"
                         data-width={width}

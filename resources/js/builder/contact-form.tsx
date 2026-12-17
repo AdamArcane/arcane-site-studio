@@ -112,7 +112,11 @@ export function ContactForm({
                     Website
                     <input name="website" tabIndex={-1} autoComplete="off" />
                 </label>
-                <button className="site-button" type="submit">
+                <button
+                    className="site-button"
+                    data-part="button"
+                    type="submit"
+                >
                     {sending ? 'Sending…' : 'Send message'}
                 </button>
             </fieldset>

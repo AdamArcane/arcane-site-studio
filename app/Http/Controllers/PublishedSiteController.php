@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Site;
 use App\Models\SiteDomain;
 use App\Models\SitePublication;
+use App\Publishing\CustomCss;
 use App\Publishing\LivePublication;
 use App\Publishing\PageRenderer;
 use App\Publishing\PublicAddress;
@@ -107,6 +108,8 @@ class PublishedSiteController extends Controller
             'description' => $page['seo_description'] ?? null,
             'fonts' => $this->fonts($snapshot['theme']),
             'canonical' => PublicAddress::for($site).($slug === $snapshot['homepage'] ? '' : $slug),
+            // Kept out of the payload: only the page's style element needs it.
+            'css' => $site->hasPlusFeatures() ? CustomCss::forStyleElement($snapshot['css'] ?? null) : null,
             'payload' => $payload,
             'html' => app(PageRenderer::class)->render($payload),
         ], 200, ['Cache-Control' => 'no-store']);

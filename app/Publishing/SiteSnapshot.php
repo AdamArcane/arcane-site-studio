@@ -39,7 +39,7 @@ class SiteSnapshot
 
     public static function settingsFingerprint(Site $site): string
     {
-        return hash('sha256', json_encode([$site->name, $site->theme, $site->chrome], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([$site->name, $site->theme, $site->chrome, $site->custom_css], JSON_THROW_ON_ERROR));
     }
 
     /** @param Collection<int, Page> $pages */
@@ -49,6 +49,7 @@ class SiteSnapshot
             $site->name,
             $site->theme ?? SiteDesign::DEFAULT_THEME,
             $site->chrome,
+            $site->custom_css,
             $site->homepage_page_id,
             $pages->map(fn (Page $page) => $page->only('id', 'slug', 'title', 'draft_version', 'seo_title', 'seo_description'))->all(),
         ], JSON_THROW_ON_ERROR));
@@ -71,6 +72,7 @@ class SiteSnapshot
             'name' => $site->name,
             'theme' => $site->theme ?? SiteDesign::DEFAULT_THEME,
             'chrome' => $site->chrome,
+            'css' => $site->custom_css,
             'homepage' => $homepage->slug,
             'pages' => $publicPages,
             'images' => self::images($site, self::imageIds($publicPages, $site->chrome['logoId'] ?? null)),
@@ -165,6 +167,7 @@ class SiteSnapshot
         $snapshot['name'] = $site->name;
         $snapshot['theme'] = $site->theme ?? SiteDesign::DEFAULT_THEME;
         $snapshot['chrome'] = $site->chrome;
+        $snapshot['css'] = $site->custom_css;
         $snapshot['images'] = array_intersect_key(
             $images + $snapshot['images'],
             array_flip(self::imageIds($snapshot['pages'], $logo)),

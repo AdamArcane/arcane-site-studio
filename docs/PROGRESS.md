@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Built site-wide custom CSS for Plus, with a draft preview, per-block `custom-` class names, and stable `data-block` and `data-part` selectors. It publishes and rolls back with site settings and is not served without Plus where Plus is sold. Adds a migration. 306 Pest tests (MySQL), 29 Vitest tests, PHPStan, Pint, types, lint and the build passed in DDEV. A desktop and 390px browser check covered the CSS page, preview, and class field; a published page with CSS is covered by tests only. Not yet deployed or tried on staging. Next, try it on staging and decide on integrations.
+
 - The editor assistant can now add every block type and change Hero, Rich text, Services, and Columns layouts. It leaves pictures, addresses, hours, and phone numbers empty, and it now may add a contact form. Published pages are rendered on the server ([design](ARCHITECTURE.md)). Fixed the card border width in the Services icon and row layouts, and two related faults where any style change added card padding to them and broke rows into columns. Verified: DDEV `composer ci:check` (297 Pest and 28 Vitest tests), and a throwaway local copy in headless Chromium at 1280px and 390px, with and without JavaScript, with no console errors. Not verified: the assistant with a real OpenAI key, the editor canvas for the style changes, or server rendering on staging. Next: deploy and follow the [staging notes](PILOT-OPERATIONS.md#deployment), then try the assistant with real requests.
 
 - Added icons to the text suggestion menu and removed the remaining-suggestions counter from its panel.

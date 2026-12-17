@@ -14,8 +14,17 @@ import {
     pictureFields,
     SitePicture,
 } from './block-fields';
-import { PresentedBlock, RhythmContext } from './block-presentation';
-import type { BlockPresentation, StyledBlocks } from './block-presentation';
+import {
+    blockNames,
+    blockRoot,
+    PresentedBlock,
+    RhythmContext,
+} from './block-presentation';
+import type {
+    BlockPresentation,
+    BlockRoot,
+    StyledBlocks,
+} from './block-presentation';
 import type { Copy, Picture } from './block-fields';
 import { extraBlocks } from './extra-blocks';
 import type { ExtraBlocks } from './extra-blocks';
@@ -303,6 +312,7 @@ export function builderConfig(
                     secondaryLabel,
                     secondaryUrl,
                     puck,
+                    ...shared
                 }) => {
                     const mode: HeroLayout =
                         layout === 'split' || layout === 'image'
@@ -322,7 +332,10 @@ export function builderConfig(
 
                     return (
                         <section
-                            className="site-section site-hero"
+                            {...blockRoot(
+                                rootOf(shared),
+                                'site-section site-hero',
+                            )}
                             data-hero-layout={mode}
                         >
                             {mode === 'image' && (
@@ -345,7 +358,7 @@ export function builderConfig(
                                             />
                                         </p>
                                     )}
-                                    <h1>
+                                    <h1 data-part="heading">
                                         <CanvasText
                                             blockId={id}
                                             path="heading"
@@ -380,6 +393,7 @@ export function builderConfig(
                                                     puck.isEditing ? (
                                                         <CanvasAction
                                                             key={className}
+                                                            data-part="button"
                                                             blockId={id}
                                                             className={
                                                                 className
@@ -391,6 +405,7 @@ export function builderConfig(
                                                     ) : (
                                                         <a
                                                             key={className}
+                                                            data-part="button"
                                                             className={
                                                                 className
                                                             }
@@ -462,15 +477,23 @@ export function builderConfig(
                     body: null,
                     bodyHtml: null,
                 },
-                render: ({ id, layout, heading, body, bodyHtml, puck }) => (
+                render: ({
+                    id,
+                    layout,
+                    heading,
+                    body,
+                    bodyHtml,
+                    puck,
+                    ...shared
+                }) => (
                     <section
-                        className="site-section"
+                        {...blockRoot(rootOf(shared), 'site-section')}
                         data-text-layout={
                             layout && layout !== 'default' ? layout : undefined
                         }
                     >
                         <div className="site-section-inner">
-                            <h2>
+                            <h2 data-part="heading">
                                 <CanvasText
                                     blockId={id}
                                     path="heading"
@@ -533,10 +556,10 @@ export function builderConfig(
                     body: null,
                     confirmation: false,
                 },
-                render: ({ id, heading, body, puck }) => (
-                    <section className="site-section">
+                render: ({ id, heading, body, puck, ...shared }) => (
+                    <section {...blockRoot(rootOf(shared), 'site-section')}>
                         <div className="site-section-inner">
-                            <h2>
+                            <h2 data-part="heading">
                                 <CanvasText
                                     blockId={id}
                                     path="heading"
@@ -581,11 +604,24 @@ export function builderConfig(
                     assetId: null,
                     alt: null,
                 },
-                render: ({ id, heading, body, assetId, alt, puck }) => (
-                    <section className="site-section site-image-text">
+                render: ({
+                    id,
+                    heading,
+                    body,
+                    assetId,
+                    alt,
+                    puck,
+                    ...shared
+                }) => (
+                    <section
+                        {...blockRoot(
+                            rootOf(shared),
+                            'site-section site-image-text',
+                        )}
+                    >
                         <div className="site-section-inner">
                             <div className="site-image-text-copy">
-                                <h2>
+                                <h2 data-part="heading">
                                     <CanvasText
                                         blockId={id}
                                         path="heading"
@@ -650,6 +686,7 @@ export function builderConfig(
                     linkIcon,
                     ctaStyle,
                     puck,
+                    ...shared
                 }) => {
                     const buttonContent = (
                         <>
@@ -664,14 +701,17 @@ export function builderConfig(
 
                     return (
                         <section
-                            className="site-section site-cta"
+                            {...blockRoot(
+                                rootOf(shared),
+                                'site-section site-cta',
+                            )}
                             style={appearanceVariables(
                                 'CallToAction',
                                 ctaStyle,
                             )}
                         >
                             <div className="site-section-inner">
-                                <h2>
+                                <h2 data-part="heading">
                                     <CanvasText
                                         blockId={id}
                                         path="heading"
@@ -702,6 +742,7 @@ export function builderConfig(
                                 <div className="site-cta-action">
                                     {puck.isEditing ? (
                                         <CanvasAction
+                                            data-part="button"
                                             blockId={id}
                                             className="site-button"
                                             editLabel={`Edit button: ${linkLabel}`}
@@ -711,6 +752,7 @@ export function builderConfig(
                                     ) : (
                                         <a
                                             className="site-button"
+                                            data-part="button"
                                             href={pageLink(linkUrl, design)}
                                         >
                                             {buttonContent}
@@ -736,8 +778,14 @@ type SharedRenderProps = {
     id: string;
     presentation?: BlockPresentation;
     contentStyle?: Appearance | null;
+    root?: BlockRoot;
     puck: { isEditing: boolean };
 };
+
+/** `withPresentation` passes this to every block's render. */
+function rootOf(props: object): BlockRoot | undefined {
+    return (props as { root?: BlockRoot }).root;
+}
 
 function withPresentation<T extends { render: (props: never) => ReactNode }>(
     type: keyof Sections,
@@ -750,7 +798,13 @@ function withPresentation<T extends { render: (props: never) => ReactNode }>(
         ...component,
         render: (props: SharedRenderProps) => (
             <RhythmBlock type={type} props={props}>
-                {render(props)}
+                {render({
+                    ...props,
+                    root: {
+                        name: blockNames[type],
+                        classes: props.presentation?.classes,
+                    },
+                })}
             </RhythmBlock>
         ),
     };

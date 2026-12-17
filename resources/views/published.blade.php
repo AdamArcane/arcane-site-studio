@@ -15,5 +15,9 @@
     <body class="published-body">
         <div id="published-site">{!! $html !!}</div>
         <script type="application/json" id="published-data">{!! Illuminate\Support\Js::encode($payload) !!}</script>
+        @if ($css !== null)
+            {{-- Last, so an owner's rules win over the site's own at equal weight. --}}
+            <style id="custom-css">{!! $css !!}</style>
+        @endif
     </body>
 </html>

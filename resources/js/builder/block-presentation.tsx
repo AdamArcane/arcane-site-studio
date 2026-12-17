@@ -82,9 +82,53 @@ export type BlockPresentation = {
     [K in keyof StyleOptions]?: keyof StyleOptions[K];
 } & {
     anchor?: string | null;
+    /** Space-separated names, rendered with a `custom-` prefix. */
+    classes?: string | null;
     visibility?: Visibility;
     container?: Appearance | null;
 };
+
+/**
+ * Names that website owners target from their custom CSS. Published sites
+ * depend on them, so never rename one.
+ */
+export const blockNames: Record<string, string> = {
+    Hero: 'hero',
+    Text: 'rich-text',
+    ImageText: 'image-and-text',
+    Services: 'services',
+    Gallery: 'gallery',
+    Testimonials: 'testimonials',
+    Faq: 'faq',
+    BusinessInfo: 'contact-details',
+    Pricing: 'pricing',
+    Team: 'team',
+    ContactForm: 'contact-form',
+    CallToAction: 'call-to-action',
+    Image: 'image',
+    ButtonGroup: 'button-group',
+    SocialLinks: 'social-links',
+    ClickToCall: 'click-to-call',
+    Video: 'video',
+    Booking: 'calendly',
+    Map: 'map',
+    Columns: 'columns',
+};
+
+export type BlockRoot = { name: string; classes?: string | null };
+
+/** Attributes for a block's own outermost element. */
+export function blockRoot(root: BlockRoot | undefined, className: string) {
+    const custom = (root?.classes ?? '')
+        .split(/\s+/)
+        .filter((name) => /^[A-Za-z0-9-]+$/.test(name))
+        .map((name) => `custom-${name}`);
+
+    return {
+        className: [className, ...custom].join(' '),
+        'data-block': root?.name,
+    };
+}
 
 export type StyledBlocks<Blocks> = {
     [K in keyof Blocks]: Blocks[K] & {

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @phpstan-import-type Chrome from Site
  *
- * @phpstan-type Snapshot array{name: string, theme: array<string, string>, chrome?: Chrome|null, homepage: string, pages: list<PublishedPage>, images: array<string, string>}
+ * @phpstan-type Snapshot array{name: string, theme: array<string, string>, chrome?: Chrome|null, css?: string|null, homepage: string, pages: list<PublishedPage>, images: array<string, string>}
  *
  * @property int $id
  * @property Snapshot $snapshot

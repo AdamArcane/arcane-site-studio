@@ -195,7 +195,7 @@ describe('website rendering', () => {
         const html = await new Response(stream).text();
 
         expect(html.replaceAll(/<!--.*?-->/g, '')).toMatch(
-            /<a class="site-button" href="#section-booking">\s*<svg[^>]*class="lucide lucide-calendar"[^>]*aria-hidden="true"[^>]*>.*<\/svg><span>Book now<\/span><\/a>/,
+            /<a class="site-button" data-part="button" href="#section-booking">\s*<svg[^>]*class="lucide lucide-calendar"[^>]*aria-hidden="true"[^>]*>.*<\/svg><span>Book now<\/span><\/a>/,
         );
         expect(html).toContain('--cta-heading-font:ui-monospace, monospace');
         expect(html).toContain('--cta-heading-line-height:140%');
@@ -726,5 +726,59 @@ describe('section layouts and alternating backgrounds', () => {
         expect(html).toContain('site-offer-marker');
         expect(html).toContain('data-text-layout="columns"');
         expect(html).not.toContain('data-text-layout="default"');
+    });
+});
+
+describe('custom CSS hooks', () => {
+    const document: BuilderDocument = {
+        root: { props: {} },
+        content: [
+            {
+                type: 'Hero',
+                props: {
+                    id: 'hero',
+                    heading: 'Hello',
+                    body: null,
+                    linkLabel: 'Go',
+                    linkUrl: '#section-a',
+                    presentation: { classes: 'highlight  big' },
+                },
+            },
+            {
+                type: 'Columns',
+                props: {
+                    id: 'columns',
+                    width: 'equal',
+                    left: [
+                        {
+                            type: 'ClickToCall',
+                            props: {
+                                id: 'call',
+                                label: 'Call',
+                                phone: '555 0100',
+                            },
+                        },
+                    ],
+                    right: [],
+                },
+            },
+        ],
+    };
+
+    it('names each block and its parts, and prefixes owner classes', () => {
+        const html = renderToStaticMarkup(
+            <Render
+                config={builderConfig(undefined, document)}
+                data={document}
+            />,
+        );
+
+        expect(html).toContain(
+            'class="site-section site-hero custom-highlight custom-big" data-block="hero"',
+        );
+        expect(html).toContain('data-part="heading"');
+        expect(html).toContain('data-part="button"');
+        expect(html).toContain('data-block="columns"');
+        expect(html).toContain('data-block="click-to-call"');
     });
 });

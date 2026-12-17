@@ -134,8 +134,8 @@ export default function Publishing({
                         Site settings
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Apply the saved website name, theme, header, and footer
-                        to the live pages.
+                        Apply the saved website name, theme, header, footer, and
+                        custom CSS to the live pages.
                     </p>
                     <Form
                         {...settings.form(site.id)}

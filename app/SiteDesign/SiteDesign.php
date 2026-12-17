@@ -46,7 +46,7 @@ class SiteDesign
 
     /**
      * @param  array<string, mixed>  $document
-     * @return array{siteId: int, stockImages: bool, theme: array<string, string>, images: list<array{id: string, name: string, archived: bool, url: string}>, pageLinks: array<string, string>, confirmationsNeedPlus: bool, chrome: array{name: string, settings: Chrome, navigation: list<array{title: string, url: string}>}|null}
+     * @return array{siteId: int, stockImages: bool, theme: array<string, string>, images: list<array{id: string, name: string, archived: bool, url: string}>, pageLinks: array<string, string>, confirmationsNeedPlus: bool, customCss: bool, chrome: array{name: string, settings: Chrome, navigation: list<array{title: string, url: string}>}|null}
      */
     public static function forDocument(Site $site, array $document, bool $editing = false): array
     {
@@ -79,6 +79,7 @@ class SiteDesign
             'siteId' => $site->id,
             'stockImages' => $editing && StockImages::enabled(),
             'confirmationsNeedPlus' => Billing::selling() && ! $site->hasPlus(),
+            'customCss' => $site->hasPlusFeatures(),
             'pageLinks' => $links,
             'chrome' => $site->chrome === null ? null : [
                 'name' => $site->name,

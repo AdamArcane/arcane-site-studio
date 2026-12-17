@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { edit as billing } from '@/routes/billing';
+import { edit as editCss } from '@/routes/site-css';
 import * as sites from '@/routes/sites';
 
 type TextField =
@@ -424,6 +425,13 @@ function WebsiteSettingsForm({
                         </Button>
                     )}
                 </Form>
+            </section>
+            <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
+                <h2 className="font-serif text-2xl tracking-tight">Advanced</h2>
+                <p className="text-sm">Style your website with your own CSS.</p>
+                <Button asChild variant="outline">
+                    <Link href={editCss(site.id)}>Custom CSS</Link>
+                </Button>
             </section>
             <PlanSummary />
         </WorkspacePage>

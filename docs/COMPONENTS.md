@@ -44,6 +44,15 @@ A block may store optional `presentation` props. **Block Style** controls the wh
 
 Puck renders **Content**, **Style**, **Block Style**, and **Settings** as native field tabs. The controls use the existing block props and share Puck’s editing history.
 
+### Custom CSS hooks
+
+Owners' custom CSS depends on these names, so treat them as a stored contract: never rename or remove one.
+
+- `data-block` is on each block's own outermost element: `hero`, `rich-text`, `image-and-text`, `services`, `gallery`, `testimonials`, `faq`, `contact-details`, `pricing`, `team`, `contact-form`, `call-to-action`, `image`, `button-group`, `social-links`, `click-to-call`, `video`, `calendly`, `map`, and `columns` (`blockNames` in `block-presentation.tsx`).
+- `data-part` marks `heading` (the block's main heading), `button`, `card`, and `image`. New blocks should use the same parts.
+- `presentation.classes` is an optional string of up to 200 letters, numbers, hyphens, and spaces, edited under **Settings** for websites with custom CSS. Each name renders on the block's element with a `custom-` prefix.
+- The anchor's `#section-…` ID is on a wrapper around the block, so style its contents with `#section-faq h2` or `#section-faq [data-block]`.
+
 The **Style** tab stores block-specific overrides in optional `contentStyle` props. CTA keeps its `ctaStyle` prop, and Social links and Two columns retain their existing appearance and width props. The shared style registry defines the field types and which controls each block offers. Missing or null overrides use the original defaults.
 
 | Block contents            | Style controls                                                                                                                     |

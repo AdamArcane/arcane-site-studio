@@ -104,6 +104,14 @@ Before starting a checkout the application asks Stripe for an existing subscript
 
 `Billing::offersUpgrade()` decides whether to suggest Plus for a website: Plus is for sale and the website is neither allowed custom domains nor suspended. It drives the sidebar link, the Website settings summary, and the card on Publishing, so self-hosted installations show none of them. `resources/js/components/plus-benefits.tsx` holds the benefits the prompts list.
 
+### Custom CSS
+
+`sites.custom_css` holds one site-wide stylesheet of up to 20,000 characters, edited from **Website settings → Custom CSS**. Publications copy it as `snapshot.css`, so it goes live with **Publish site settings** (or a first or full publish) and rolls back with the publication. Publishing a single page keeps the live CSS.
+
+Published pages write it into a style element after the site's own styles, and only while `Site::hasPlusFeatures()` is true, so losing Plus needs no republishing and keeps the saved text. `CustomCss::forStyleElement()` escapes `</` so CSS cannot close the element and add scripts. External URLs and `@import` are allowed. The editor canvas does not apply custom CSS; the preview on the CSS page renders a draft page with the published page's markup in a frame, away from the dashboard's interface.
+
+Custom JavaScript is deliberately absent. Customer sites share the dashboard's registrable domain (see [Roadmap](ROADMAP.md#free-and-plus)).
+
 ### What Plus changes
 
 `Site::hasPlus()` is a subscription or an admin grant (`sites.custom_domains_enabled`, shown to admins as **Grant Plus**). `Site::hasPlusFeatures()` is also true wherever Plus is not for sale, so an installation without billing has unlimited AI, no badge, and confirmations for every website. Custom domains still need the grant.

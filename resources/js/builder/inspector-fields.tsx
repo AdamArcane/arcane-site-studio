@@ -193,10 +193,14 @@ function ContentAppearance({
 
 function PresentationControls({
     theme,
+    customCss,
     value: saved,
     onChange,
     readOnly = false,
-}: Parameters<PresentationField['render']>[0] & { theme: SiteTheme }) {
+}: Parameters<PresentationField['render']>[0] & {
+    theme: SiteTheme;
+    customCss: boolean;
+}) {
     const settings = useContext(PresentationSettings);
     const helpId = useId();
     const value = saved ?? {};
@@ -248,6 +252,39 @@ function PresentationControls({
                     </code>
                     .
                 </p>
+                {customCss && (
+                    <>
+                        <label className="editor-inspector-field">
+                            <span>CSS class names</span>
+                            <span className="editor-class-input">
+                                <span aria-hidden="true">custom-</span>
+                                <input
+                                    value={value.classes ?? ''}
+                                    maxLength={200}
+                                    placeholder="highlight"
+                                    disabled={readOnly}
+                                    aria-describedby={`${helpId}-classes`}
+                                    onChange={(event) =>
+                                        update({
+                                            classes:
+                                                event.target.value.replace(
+                                                    /[^A-Za-z0-9 -]/g,
+                                                    '',
+                                                ) || null,
+                                        })
+                                    }
+                                />
+                            </span>
+                        </label>
+                        <p
+                            className="editor-anchor-help"
+                            id={`${helpId}-classes`}
+                        >
+                            For your custom CSS. Separate names with spaces.
+                            Each one gets the <code>custom-</code> prefix.
+                        </p>
+                    </>
+                )}
             </div>
         );
     }
@@ -321,6 +358,7 @@ function withInspectorFields<T extends { fields?: object }>(
     type: string,
     component: T,
     theme: SiteTheme,
+    customCss: boolean,
 ): T {
     const appearanceKey = type === 'CallToAction' ? 'ctaStyle' : 'contentStyle';
     const appearance: AppearanceField = {
@@ -331,7 +369,13 @@ function withInspectorFields<T extends { fields?: object }>(
     };
     const presentation: PresentationField = {
         type: 'custom',
-        render: (props) => <PresentationControls {...props} theme={theme} />,
+        render: (props) => (
+            <PresentationControls
+                {...props}
+                theme={theme}
+                customCss={customCss}
+            />
+        ),
     };
     const social = type === 'SocialLinks' ? socialAppearanceFields : {};
     const widths = type === 'Columns' ? { width: columnWidthField } : {};
@@ -387,6 +431,7 @@ export function editorConfig(design: RenderDesign) {
             type,
             config.components[type],
             design.theme,
+            design.customCss ?? false,
         );
     }
 

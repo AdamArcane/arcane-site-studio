@@ -1005,3 +1005,14 @@ button.site-provider-link {
 .editor-field:has(.editor-suggestion) > :first-child > :not(:first-child) {
     order: 2;
 }
+
+.editor-class-input {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.editor-class-input > input {
+    flex: 1;
+    min-width: 0;
+}

@@ -96,6 +96,7 @@ export function SitePicture({
     const picture = image && (
         <img
             src={image.url}
+            data-part="image"
             alt={alt ?? ''}
             loading={eager ? 'eager' : 'lazy'}
             decoding="async"

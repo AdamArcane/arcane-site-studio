@@ -169,6 +169,8 @@ export type RenderDesign = {
     theme: SiteTheme;
     contact?: ContactTarget;
     confirmationsNeedPlus?: boolean;
+    /** Whether this website can use custom CSS, so blocks offer class names. */
+    customCss?: boolean;
     pageLinks?: Record<string, string>;
     chrome?: ChromeDesign | null;
     images: SiteImage[];

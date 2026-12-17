@@ -106,6 +106,7 @@ export function ProviderEmbed({
             ) : (
                 <button
                     className="site-button"
+                    data-part="button"
                     type="button"
                     onClick={() => setConsentedSource(source)}
                 >

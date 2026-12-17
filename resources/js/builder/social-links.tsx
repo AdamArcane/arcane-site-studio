@@ -1,3 +1,5 @@
+import { blockRoot } from './block-presentation';
+import type { BlockRoot } from './block-presentation';
 import type { CustomField } from '@puckeditor/core';
 import {
     Circle,
@@ -363,7 +365,9 @@ export function SocialLinks({
     design,
     editing,
     blockId,
+    root,
 }: SocialLinksProps & {
+    root?: BlockRoot;
     blockId?: string;
     design?: RenderDesign;
     editing: boolean;
@@ -383,7 +387,10 @@ export function SocialLinks({
 
     return (
         <nav
-            className="site-widget site-widget-links site-social-links"
+            {...blockRoot(
+                root,
+                'site-widget site-widget-links site-social-links',
+            )}
             aria-label="Social links"
             data-button-style={buttonStyle}
             data-button-layout={buttonLayout}
@@ -427,6 +434,7 @@ export function SocialLinks({
                         blockId={blockId}
                         itemIndex={index}
                         className="site-social-link"
+                        data-part="button"
                         editLabel={`Edit social link: ${label}${!href ? ', no link added' : ''}`}
                         data-icon={key}
                         data-configured={Boolean(href)}
@@ -437,6 +445,7 @@ export function SocialLinks({
                     <a
                         key={index}
                         className="site-social-link"
+                        data-part="button"
                         href={href}
                         aria-label={iconOnly ? label : undefined}
                         title={iconOnly ? label : undefined}
