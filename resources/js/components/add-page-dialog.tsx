@@ -33,6 +33,7 @@ export type PageGenerationOptions = {
     suspended: boolean;
     allowance: Allowance;
     requestKey: string;
+    stockPhotos: boolean;
 };
 
 type Start = 'template' | 'ai' | 'blank';
@@ -455,6 +456,8 @@ export function AddPageDialog({
                                                     OpenAI. The result is a
                                                     private draft you can edit
                                                     before publishing.
+                                                    {generation.stockPhotos &&
+                                                        ' Pictures come from Pexels, which receives a short search phrase for each. Check they suit your page.'}
                                                 </p>
                                             </div>
                                         </div>

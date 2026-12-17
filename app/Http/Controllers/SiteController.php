@@ -15,6 +15,7 @@ use App\Publishing\SiteSnapshot;
 use App\SiteDesign\GuidedSetup;
 use App\SiteDesign\PageTemplates;
 use App\SiteDesign\SiteImageStorage;
+use App\SiteDesign\StockImages;
 use App\SiteGeneration\WebsiteBrief;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -121,6 +122,7 @@ class SiteController extends Controller
                 'suspended' => $site->isSuspended(),
                 'allowance' => AiAllowance::for($site, AiAllowance::GENERATION),
                 'requestKey' => (string) Str::uuid(),
+                'stockPhotos' => StockImages::enabled(),
             ],
             'site' => $site->only('id', 'name'),
             'publication' => [

@@ -33,7 +33,7 @@ return [
         'site_critique' => (bool) env('OPENAI_SITE_CRITIQUE', true),
     ],
 
-    // Optional. Enables stock photo search in the image picker; photos are copied into the website's media library.
+    // Optional. Enables stock photos in the image picker and generated pages; photos are copied into the website's media library.
     'pexels' => [
         'key' => env('PEXELS_API_KEY'),
     ],

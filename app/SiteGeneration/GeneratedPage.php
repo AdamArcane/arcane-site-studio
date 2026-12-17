@@ -5,6 +5,8 @@ namespace App\SiteGeneration;
 use App\Models\Site;
 use App\Rules\PuckDocument;
 use App\SiteDesign\SampleImages;
+use App\SiteDesign\StockImages;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Throwable;
@@ -19,8 +21,8 @@ class GeneratedPage
     ];
 
     /**
-     * Blocks that may take sample art. With a site, art is added to its media
-     * library; without one, image slots stay empty.
+     * Blocks that may take a picture. With a site, a stock photo or sample art is
+     * added to its media library; without one, image slots stay empty.
      */
     private const IMAGE_BLOCKS = ['Hero', 'ImageText'];
 
@@ -29,16 +31,18 @@ class GeneratedPage
      *
      * @param  array<string, mixed>  $output
      * @param  list<string>  $slugs  Paths a button may point at: the site's pages and this one.
+     * @param  int|null  $photoDeadline  Unix time after which no more stock photos are fetched.
      * @return array<string, mixed>
      */
-    public static function document(array $output, array $slugs, ?Site $site = null): array
+    public static function document(array $output, array $slugs, ?Site $site = null, ?int $photoDeadline = null): array
     {
         $data = Validator::make($output, [
             'sections' => ['required', 'array', 'list', 'min:1', 'max:6'],
-            'sections.*' => ['required', 'array:type,heading,body,linkLabel,linkUrl,items,layout,eyebrow,image,secondaryLabel,secondaryUrl'],
+            'sections.*' => ['required', 'array:type,heading,body,linkLabel,linkUrl,items,layout,eyebrow,image,imageQuery,secondaryLabel,secondaryUrl'],
             'sections.*.layout' => ['sometimes', 'nullable', 'string', 'max:20'],
             'sections.*.eyebrow' => ['sometimes', 'nullable', 'string', 'max:80'],
             'sections.*.image' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'sections.*.imageQuery' => ['sometimes', 'nullable', 'string', 'max:500'],
             'sections.*.secondaryLabel' => ['sometimes', 'nullable', 'string', 'max:80'],
             'sections.*.secondaryUrl' => ['sometimes', 'nullable', 'string', 'max:2048'],
             'sections.*.items' => ['sometimes', 'array', 'list', 'max:16'],
@@ -70,19 +74,6 @@ class GeneratedPage
                 $props += self::heroExtras($section, $slugs);
             }
 
-            if (in_array($type, self::IMAGE_BLOCKS, true) && $site !== null) {
-                $assetId = self::sampleImage($site, $section['image'] ?? null);
-                if ($assetId !== null) {
-                    $props['assetId'] = $assetId;
-                    $props['alt'] = null;
-                } elseif (($props['layout'] ?? null) === 'split') {
-                    // A split Hero needs a picture; without one, centre the copy.
-                    $props['layout'] = 'centered';
-                }
-            } elseif (($props['layout'] ?? null) === 'split') {
-                $props['layout'] = 'centered';
-            }
-
             if ($type === 'Services') {
                 $props['items'] = $section['items'] ?? [];
             } elseif ($type === 'Faq') {
@@ -111,9 +102,38 @@ class GeneratedPage
         }
 
         $document = ['root' => [], 'content' => $sections];
-        Validator::make(['document' => $document], ['document' => [new PuckDocument($site)]])->validate();
+        $rules = ['document' => [new PuckDocument($site)]];
+        // Reject unusable output before adding anything to the media library.
+        Validator::make(['document' => $document], $rules)->validate();
+
+        $document['content'] = self::withPictures($sections, $data['sections'], $site, $photoDeadline);
+        Validator::make(['document' => $document], $rules)->validate();
 
         return PuckDocument::forEditor($document);
+    }
+
+    /**
+     * @param  list<array{type: mixed, props: array<string, mixed>}>  $sections
+     * @param  array<int, array<string, mixed>>  $requested  Provider sections, in the same order.
+     * @return list<array{type: mixed, props: array<string, mixed>}>
+     */
+    private static function withPictures(array $sections, array $requested, ?Site $site, ?int $photoDeadline): array
+    {
+        foreach ($sections as $index => $section) {
+            $picture = $site !== null && in_array($section['type'], self::IMAGE_BLOCKS, true)
+                ? self::stockPhoto($site, $requested[$index]['imageQuery'] ?? null, $photoDeadline)
+                    ?? self::sampleImage($site, $requested[$index]['image'] ?? null)
+                : null;
+
+            if ($picture !== null) {
+                $sections[$index]['props'] += $picture;
+            } elseif (($section['props']['layout'] ?? null) === 'split') {
+                // A split Hero needs a picture; without one, centre the copy.
+                $sections[$index]['props']['layout'] = 'centered';
+            }
+        }
+
+        return $sections;
     }
 
     /**
@@ -152,14 +172,34 @@ class GeneratedPage
         return str_starts_with($url, '/') && in_array(trim($url, '/'), ['', ...$slugs], true);
     }
 
-    private static function sampleImage(Site $site, mixed $style): ?string
+    /** @return array{assetId: string, alt: string|null}|null */
+    private static function stockPhoto(Site $site, mixed $query, ?int $deadline): ?array
+    {
+        $query = is_string($query) ? trim(mb_substr($query, 0, 100)) : '';
+        if ($query === '' || ! StockImages::enabled() || ($deadline !== null && now()->getTimestamp() >= $deadline)) {
+            return null;
+        }
+
+        try {
+            $photo = StockImages::add($site, $query);
+        } catch (Throwable $exception) {
+            Log::warning('A stock photo could not be added to a generated page.', ['exception_type' => $exception::class]);
+
+            return null;
+        }
+
+        return $photo === null ? null : ['assetId' => $photo['image']->id, 'alt' => $photo['alt'] ?: null];
+    }
+
+    /** @return array{assetId: string, alt: null}|null */
+    private static function sampleImage(Site $site, mixed $style): ?array
     {
         if (! is_string($style) || ! array_key_exists($style, SampleImages::STYLES)) {
             return null;
         }
 
         try {
-            return SampleImages::ensure($site, $style)->id;
+            return ['assetId' => SampleImages::ensure($site, $style)->id, 'alt' => null];
         } catch (Throwable) {
             // The art is a nicety: a page is still useful without it.
             return null;

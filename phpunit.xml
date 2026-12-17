@@ -19,6 +19,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="PEXELS_API_KEY" value="" force="true"/>
         <env name="PUBLISHED_RENDERER_NODE" value=""/>
         <env name="APP_URL" value="http://studio.sites.example.test" force="true"/>
         <env name="PUBLISHING_DOMAIN" value="sites.example.test" force="true"/>

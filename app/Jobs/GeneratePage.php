@@ -44,12 +44,15 @@ class GeneratePage implements ShouldQueue
             return;
         }
 
+        // Leaves time inside the job's limit to save the page after the last photo.
+        $photoDeadline = now()->getTimestamp() + $this->timeout - 60;
+
         try {
             $existing = array_values($site->pages()->oldest('id')->limit(30)->get(['title', 'slug'])
                 ->map(fn ($page): array => ['title' => $page->title, 'slug' => $page->slug])->all());
             $slugs = [...array_column($existing, 'slug'), $generation->slug];
 
-            $document = Context::scope(function () use ($generator, $generation, $site, $existing, $slugs): array {
+            $document = Context::scope(function () use ($generator, $generation, $site, $existing, $slugs, $photoDeadline): array {
                 $output = $generator->generate(
                     $site->name,
                     (string) $site->website_brief,
@@ -59,7 +62,7 @@ class GeneratePage implements ShouldQueue
                     $existing,
                 );
 
-                return GeneratedPage::document($output, $slugs, $site);
+                return GeneratedPage::document($output, $slugs, $site, $photoDeadline);
             }, hidden: [AiUsageRecord::CONTEXT => [
                 'user_id' => $site->user_id,
                 'site_id' => $site->id,

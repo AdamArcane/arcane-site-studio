@@ -3,11 +3,14 @@
 namespace App\SiteGeneration;
 
 use App\SiteDesign\SampleImages;
+use App\SiteDesign\StockImages;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class OpenAiPageGenerator implements PageGenerator
 {
+    private const PHOTO_PROMPT = 'Also give every Hero and ImageText an imageQuery: 2 to 6 English words to search free stock photos with, describing objects, a place, or an activity that fits the section, such as "sourdough bread on wooden table". The photo must not appear to show this business\'s own staff, customers, premises, or past work. Never include names of people or businesses, addresses, or contact details. Use null for imageQuery on every other type. Still choose an image style, which is used when no photo is found.';
+
     public function __construct(private OpenAiProposals $provider) {}
 
     public function generate(string $siteName, string $brief, string $title, string $slug, ?string $instruction, array $existingPages): array
@@ -36,6 +39,7 @@ class OpenAiPageGenerator implements PageGenerator
                 'type' => 'SocialLinks', 'heading' => 'Social links', 'body' => null,
                 'linkLabel' => null, 'linkUrl' => null, 'secondaryLabel' => null,
                 'secondaryUrl' => null, 'eyebrow' => null, 'layout' => null, 'image' => null,
+                ...(StockImages::enabled() ? ['imageQuery' => null] : []),
                 'items' => array_map(fn ($label) => ['title' => $label, 'body' => ''],
                     ['Instagram', 'Facebook', 'TikTok', 'YouTube', 'LinkedIn']),
             ];
@@ -100,7 +104,7 @@ class OpenAiPageGenerator implements PageGenerator
             Keep headings under 160 characters, section bodies under 4000 characters, service titles under 120 characters, service descriptions under 1200 characters, FAQ questions under 160 characters, FAQ answers under 1600 characters, and button labels under 80 characters.
             Write natural, specific copy relevant to this page. Each section must add distinct information supported by the brief or owner notes. Do not write generic explanations of the person's profession, a guide to the website, or a call to action simply to return to the homepage. Do not repeat a link or its message in multiple sections. A link-in-bio page should focus on the owner's requested or supplied links, without adding unrelated site navigation.
             When the brief is sparse, use the facts available and keep the page short; do not fill the space with broad observations or invented details. Never invent services, qualifications, experience, service areas, pricing, guarantees, customer reviews, contact information, personal details, or other specific claims. Do not fabricate testimonials. Do not imply a specific service process or promise when it is not in the brief. Avoid placeholders presented as facts.
-            PROMPT,
+            PROMPT.(StockImages::enabled() ? "\n".self::PHOTO_PROMPT : ''),
             $input,
             $this->schema(),
             8000,
@@ -129,6 +133,7 @@ class OpenAiPageGenerator implements PageGenerator
                 'title' => $string,
                 'body' => $string,
             ])],
+            ...(StockImages::enabled() ? ['imageQuery' => $nullableString] : []),
         ]);
 
         return OpenAiProposals::object(['sections' => ['type' => 'array', 'items' => $section]]);

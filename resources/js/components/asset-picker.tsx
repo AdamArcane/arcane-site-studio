@@ -534,6 +534,9 @@ export function AssetPicker({
                                         className="flex items-center gap-2"
                                         onSubmit={(event) => {
                                             event.preventDefault();
+                                            // The picker can sit inside a page's form, which
+                                            // React would otherwise submit too.
+                                            event.stopPropagation();
                                             void searchStockPhotos();
                                         }}
                                     >

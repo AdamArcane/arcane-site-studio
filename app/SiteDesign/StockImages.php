@@ -33,12 +33,13 @@ class StockImages
      *
      * @throws ValidationException
      */
-    public static function search(string $query, int $page = 1): array
+    public static function search(string $query, int $page = 1, ?string $orientation = null): array
     {
         $response = self::request()->get(self::API.'/search', [
             'query' => $query,
             'page' => max(1, $page),
             'per_page' => self::PER_PAGE,
+            ...($orientation === null ? [] : ['orientation' => $orientation]),
         ]);
 
         if (! $response->successful()) {
@@ -104,9 +105,34 @@ class StockImages
         }
 
         $photographer = trim((string) $response->json('photographer'));
-        $name = 'Photo'.($photographer !== '' ? ' by '.$photographer : '').' (Pexels)';
+        $name = 'Photo'.($photographer !== '' ? ' by '.$photographer : '').' '.self::reference($photoId);
 
         return SiteImageStore::add($site, $name, $mimeType, $sanitized);
+    }
+
+    /**
+     * Copy the best landscape match the website's library does not already hold,
+     * so pages do not repeat a photo or bring back one the owner archived.
+     *
+     * @return array{image: SiteImage, alt: string}|null
+     *
+     * @throws ValidationException
+     */
+    public static function add(Site $site, string $query): ?array
+    {
+        foreach (self::search($query, orientation: 'landscape')['photos'] as $photo) {
+            if (! $site->images()->where('name', 'like', '%'.self::reference($photo['id']))->exists()) {
+                return ['image' => self::import($site, $photo['id']), 'alt' => $photo['alt']];
+            }
+        }
+
+        return null;
+    }
+
+    /** Ends a library image's name, identifying which Pexels photo it copies. */
+    private static function reference(int $photoId): string
+    {
+        return '(Pexels '.$photoId.')';
     }
 
     private static function request(): PendingRequest

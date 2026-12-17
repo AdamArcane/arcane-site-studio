@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\SiteDesign\SiteImageStorage;
+use App\SiteGeneration\GeneratedPage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -52,7 +53,7 @@ it('copies a chosen photo into the media library', function () {
     $this->postJson(route('stock-images.store', $this->site), ['photo' => 7])->assertCreated();
 
     $image = $this->site->images()->sole();
-    expect($image->name)->toBe('Photo by Ada (Pexels)')->and($image->mime_type)->toBe('image/jpeg');
+    expect($image->name)->toBe('Photo by Ada (Pexels 7)')->and($image->mime_type)->toBe('image/jpeg');
     Storage::disk('site-media')->assertExists(SiteImageStorage::path($this->site, $image->id));
 });
 
@@ -87,3 +88,36 @@ it('keeps stock search private to the website owner', function () {
     $this->actingAs($stranger)->postJson(route('stock-images.store', $this->site), ['photo' => 7])->assertNotFound();
     Http::assertNothingSent();
 });
+
+it('gives generated pages stock photos the library does not already hold', function () {
+    Http::fake([
+        'api.pexels.com/v1/search*' => Http::response(['photos' => array_map(fn (int $id) => [
+            'id' => $id, 'alt' => "Bread {$id}", 'src' => ['medium' => "https://images.pexels.com/photos/{$id}/m.jpeg"],
+        ], [7, 8])]),
+        'api.pexels.com/v1/photos/*' => Http::response(['photographer' => 'Ada', 'src' => ['large2x' => 'https://images.pexels.com/photos/7/l.jpeg']]),
+        'images.pexels.com/*' => Http::response(stockJpeg()),
+    ]);
+    $section = ['type' => 'Hero', 'heading' => 'Bread', 'body' => null, 'layout' => 'split', 'image' => 'waves', 'imageQuery' => 'sourdough loaf'];
+
+    $content = GeneratedPage::document(['sections' => [$section, ['type' => 'ImageText', 'body' => 'Baked daily.'] + $section]], ['home'], $this->site)['content'];
+
+    expect($content[0]['props'])->toMatchArray(['alt' => 'Bread 7', 'layout' => 'split'])
+        ->and($content[1]['props']['alt'])->toBe('Bread 8')
+        ->and($this->site->images()->pluck('name')->sort()->values()->all())->toBe(['Photo by Ada (Pexels 7)', 'Photo by Ada (Pexels 8)']);
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/search') && $request['orientation'] === 'landscape');
+});
+
+it('falls back to sample art when a photo cannot be fetched', function (int $status, ?int $deadline) {
+    Http::fake(['api.pexels.com/*' => Http::response(['photos' => []], $status)]);
+
+    $props = GeneratedPage::document(['sections' => [
+        ['type' => 'Hero', 'heading' => 'Bread', 'body' => null, 'image' => 'waves', 'imageQuery' => 'sourdough loaf'],
+    ]], ['home'], $this->site, $deadline)['content'][0]['props'];
+
+    expect($this->site->images()->sole()->name)->toBe('Waves')
+        ->and($props['assetId'])->toBe($this->site->images()->sole()->id);
+})->with([
+    'Pexels is down' => [500, null],
+    'nothing matches' => [200, null],
+    'out of time' => [200, 1],
+]);
