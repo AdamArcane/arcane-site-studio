@@ -16,7 +16,10 @@ import { show } from '@/routes/sites';
 
 type Props = {
     site: SiteSummary;
-    page: SavedPage;
+    page: SavedPage & {
+        seo_title: string | null;
+        seo_description: string | null;
+    };
     document: BuilderDocument;
     design: SiteDesign;
     pages: SavedPage[];
@@ -58,6 +61,7 @@ export default function Editor({
                 pages,
                 publishUrl: publish.url(params),
             }}
+            pageSettings={{ siteId: site.id, siteName: site.name, page }}
             backUrl={show.url(site.id)}
             backLabel="Back to website pages"
             previewUrl={preview.url(params)}

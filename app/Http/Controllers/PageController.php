@@ -80,7 +80,7 @@ class PageController extends Controller
 
         return Inertia::render('builder/edit', [
             'site' => $site->only('id', 'name'),
-            'page' => $page->only('id', 'title', 'slug', 'draft_version'),
+            'page' => $page->only('id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description'),
             'pages' => $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'draft_version']),
             'publication' => [
                 'domain' => PublishingHost::domain(),
@@ -133,7 +133,7 @@ class PageController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Page settings saved.']);
 
-        return to_route('sites.show', $site);
+        return back(fallback: route('sites.show', $site));
     }
 
     public function saveDraft(Request $request, Site $site, Page $page): JsonResponse

@@ -175,13 +175,16 @@
     box-shadow: 0 1px 2px #31233018;
 }
 
-.editor-mobile-toggle {
-    display: none;
-}
-
 .editor-body {
     display: grid;
-    grid-template-columns: 15.5rem minmax(0, 1fr) 21rem;
+    /* The middle term keeps room for the canvas on narrower windows. */
+    grid-template-columns:
+        clamp(
+            16rem,
+            var(--editor-tools-width, 20rem),
+            max(16rem, 100vw - 44rem)
+        )
+        minmax(0, 1fr) 21rem;
     min-height: 0;
 }
 
@@ -194,7 +197,42 @@
     display: none;
 }
 
+/* Hiding a side only applies where the sidebars sit beside the canvas. */
+@media (min-width: 1051px) {
+    .editor-workspace[data-hide-tools='true']
+        :is(.editor-tool-panel, .editor-tools-resizer),
+    .editor-workspace[data-hide-inspector='true'] .editor-inspector {
+        display: none;
+    }
+
+    .editor-workspace[data-preview='false'][data-hide-tools='true']
+        .editor-body {
+        grid-template-columns: auto minmax(0, 1fr) 21rem;
+    }
+
+    .editor-workspace[data-hide-tools='true'] .editor-sidebar {
+        grid-template-columns: 3.65rem;
+    }
+
+    .editor-workspace[data-preview='false'][data-hide-inspector='true']
+        .editor-body {
+        grid-template-columns:
+            clamp(
+                16rem,
+                var(--editor-tools-width, 20rem),
+                max(16rem, 100vw - 44rem)
+            )
+            minmax(0, 1fr);
+    }
+
+    .editor-workspace[data-preview='false'][data-hide-tools='true'][data-hide-inspector='true']
+        .editor-body {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+}
+
 .editor-sidebar {
+    position: relative;
     display: grid;
     grid-template-columns: 3.65rem minmax(0, 1fr);
     min-height: 0;
@@ -624,10 +662,6 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .editor-mobile-toggle {
-        display: inline-grid;
-    }
-
     .editor-sidebar,
     .editor-inspector,
     .editor-canvas {
@@ -715,7 +749,7 @@
 
 .editor-draggable-blocks [data-puck-drawer] {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
     gap: 0.3rem;
     margin-inline: 0.35rem;
 }
@@ -1015,4 +1049,53 @@ button.site-provider-link {
 .editor-class-input > input {
     flex: 1;
     min-width: 0;
+}
+
+.editor-tools-resizer {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    right: -0.25rem;
+    width: 0.5rem;
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.editor-tools-resizer:hover,
+.editor-tools-resizer:focus-visible {
+    background: var(--editor-accent);
+    opacity: 0.5;
+    outline: none;
+}
+
+@media (max-width: 1050px) {
+    .editor-tools-resizer {
+        display: none;
+    }
+}
+
+.editor-page-settings:not([hidden]) {
+    display: grid;
+    gap: 0.9rem;
+    padding: 0.75rem;
+}
+
+.editor-page-settings > div {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.editor-page-settings textarea {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    resize: vertical;
+    border: 1px solid var(--editor-line);
+    border-radius: 0.45rem;
+    font-size: 0.875rem;
+}
+
+.editor-page-settings-note {
+    color: var(--editor-muted);
+    font-size: 0.75rem;
 }

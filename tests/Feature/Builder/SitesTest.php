@@ -41,7 +41,12 @@ it('manages websites and pages through the authenticated dashboard', function ()
         ->component('builder/edit')
         ->where('page.title', 'About')
         ->where('document.content', []));
-    $this->put(route('pages.update', [$site, $page]), ['title' => 'Our story', 'slug' => 'our-story'])
+    // Saving settings returns to wherever they were saved from.
+    $this->from(route('pages.edit', [$site, $page]))
+        ->put(route('pages.update', [$site, $page]), ['title' => 'Our story', 'slug' => 'our-story'])
+        ->assertRedirect(route('pages.edit', [$site, $page]));
+    $this->from(route('sites.show', $site))
+        ->put(route('pages.update', [$site, $page]), ['title' => 'Our story', 'slug' => 'our-story'])
         ->assertRedirect(route('sites.show', $site));
     expect($site->refresh()->name)->toBe('Studio South')
         ->and($page->refresh()->slug)->toBe('our-story');

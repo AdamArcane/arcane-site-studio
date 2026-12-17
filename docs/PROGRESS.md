@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-17
+
+- Added Page settings to the editor's left rail (title, URL path, search title, search description), saved without leaving the editor. The left panel is now 320px by default and resizable from 256 to 512px by drag or arrow keys, remembered per browser; small screens keep the full-width panel. Toolbar buttons now hide and show the left and right sidebars, also remembered; the left rail stays, and clicking it reopens the panel. On desktop the toolbar's Assistant button is gone in favour of the sidebar tab; small screens keep it. DDEV `composer ci:check` passed (307 Pest, 29 Vitest); saving, resizing and the 390px layout were checked in a throwaway SQLite copy in headless Chromium. Not checked: saving settings on an already published page, a screen reader, or the dark theme.
+
 ## 2026-12-16
 
 - Built site-wide custom CSS for Plus, with a draft preview, per-block `custom-` class names, and stable `data-block` and `data-part` selectors. It publishes and rolls back with site settings and is not served without Plus where Plus is sold. Adds a migration. 306 Pest tests (MySQL), 29 Vitest tests, PHPStan, Pint, types, lint and the build passed in DDEV. A desktop and 390px browser check covered the CSS page, preview, and class field; a published page with CSS is covered by tests only. Not yet deployed or tried on staging. Next, try it on staging and decide on integrations.

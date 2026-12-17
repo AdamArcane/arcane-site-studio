@@ -5,6 +5,7 @@ import type { BuilderDocument } from '@/builder/components';
 import { RewriteContext } from '@/builder/field-rewrite';
 import type { Rewriting } from '@/builder/field-rewrite';
 import { editorConfig } from '@/builder/inspector-fields';
+import type { PageSettingsValues } from '@/builder/page-settings';
 import { fetchPageIssues } from '@/builder/readiness';
 import type { Issue } from '@/builder/readiness';
 import { SiteMediaProvider } from '@/builder/site-media';
@@ -35,6 +36,7 @@ type Props = {
     revisionsUrl?: string;
     saveLabel?: string;
     publication?: PagePublication;
+    pageSettings?: PageSettingsValues;
     checksUrl?: string;
 };
 
@@ -55,6 +57,7 @@ export function DraftCanvas({
     revisionsUrl,
     saveLabel,
     publication,
+    pageSettings,
     checksUrl,
 }: Props) {
     const [allowance, setAllowance] = useState(rewriting?.allowance ?? null);
@@ -330,6 +333,16 @@ export function DraftCanvas({
                             assistantPage && {
                                 page: assistantPage,
                                 draft: assistantDraft,
+                            }
+                        }
+                        pageSettings={
+                            pageSettings && {
+                                ...pageSettings,
+                                onSaved: (saved) =>
+                                    setLive(
+                                        (current) =>
+                                            current && { ...current, ...saved },
+                                    ),
                             }
                         }
                         revisionsUrl={revisionsUrl}

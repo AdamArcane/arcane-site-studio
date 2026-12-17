@@ -24,6 +24,7 @@ import {
     MapPin,
     MousePointer2,
     PanelLeft,
+    PanelRight,
     PanelsTopLeft,
     Pencil,
     Phone,
@@ -33,6 +34,7 @@ import {
     RectangleEllipsis,
     Redo2,
     Search,
+    Settings,
     SlidersHorizontal,
     Sparkles,
     Tags,
@@ -49,7 +51,7 @@ import {
     useState,
     useSyncExternalStore,
 } from 'react';
-import type { Ref } from 'react';
+import type { CSSProperties, Ref } from 'react';
 import { AssetPicker } from '@/components/asset-picker';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -62,6 +64,11 @@ import { PreviewScreen, screenOptions } from './block-presentation';
 import type { BuilderDocument } from './components';
 import './editor-workspace.css';
 import { FieldRewrite } from './field-rewrite';
+import { PageSettings } from './page-settings';
+import { useHiddenSidebars } from './sidebar-visibility';
+import { ToolPanelResizer, useToolPanelWidth } from './tool-panel-width';
+import type { PageSettingsValues } from './page-settings';
+import type { PagePublication } from './publish-page-dialog';
 
 export type EditorPage = {
     title: string;
@@ -80,6 +87,9 @@ type Props = {
     backLabel: string;
     previewUrl?: string;
     assistant?: { page: AssistantPage; draft: AssistantDraft };
+    pageSettings?: PageSettingsValues & {
+        onSaved: (publication: Partial<PagePublication>) => void;
+    };
     revisionsUrl?: string;
     saveLabel?: string;
     publishButton?: Ref<HTMLButtonElement>;
@@ -109,6 +119,7 @@ const rail = [
     { name: 'Pages', icon: FileText },
     { name: 'Layers', icon: Layers3 },
     { name: 'Add', icon: Plus },
+    { name: 'Settings', icon: Settings },
 ] as const;
 
 const devices = [
@@ -361,6 +372,7 @@ export function EditorWorkspace({
     backLabel,
     previewUrl,
     assistant,
+    pageSettings,
     revisionsUrl,
     saveLabel = 'Save draft',
     publishButton,
@@ -377,6 +389,8 @@ export function EditorWorkspace({
     const [device, setDevice] =
         useState<(typeof devices)[number]['name']>('Desktop');
     const isMobile = useIsMobile();
+    const [toolsWidth, setToolsWidth] = useToolPanelWidth();
+    const [hidden, setSidebarHidden] = useHiddenSidebars();
     const previewScreen = isMobile
         ? 'mobile'
         : (devices.find(({ name }) => name === device)?.key ?? null);
@@ -415,7 +429,13 @@ export function EditorWorkspace({
         () => false,
     );
     // Beside the canvas the tab is enough; on small screens it must be open.
-    const assistantShown = assisting && (!narrow || panel === 'inspector');
+    const assistantShown =
+        assisting && (narrow ? panel === 'inspector' : !hidden.inspector);
+    // Small screens show one panel at a time; wider ones can hide either side.
+    const toolsShown = narrow ? panel === 'tools' : !hidden.tools;
+    const inspectorShown = narrow
+        ? panel === 'inspector' && !assisting
+        : !hidden.inspector;
     const emptyDraft = !previewing && appState.data.content.length === 0;
     const selection =
         selectedItem &&
@@ -505,6 +525,7 @@ export function EditorWorkspace({
             });
         }
         showSideTab('edit');
+        setSidebarHidden('inspector', false);
         setPanel('inspector');
         requestAnimationFrame(() => inspectorHeading.current?.focus());
     }
@@ -560,6 +581,8 @@ export function EditorWorkspace({
             className="editor-workspace"
             data-panel={panel}
             data-preview={previewing}
+            data-hide-tools={hidden.tools}
+            data-hide-inspector={hidden.inspector}
         >
             <header className="editor-top">
                 <div className="editor-identity">
@@ -628,10 +651,17 @@ export function EditorWorkspace({
                         type="button"
                         className="editor-icon editor-mobile-toggle"
                         aria-label="Toggle page tools"
-                        aria-pressed={panel === 'tools'}
-                        onClick={() =>
-                            setPanel(panel === 'tools' ? 'canvas' : 'tools')
+                        title={
+                            toolsShown ? 'Hide page tools' : 'Show page tools'
                         }
+                        aria-pressed={toolsShown}
+                        onClick={() => {
+                            if (narrow) {
+                                setPanel(toolsShown ? 'canvas' : 'tools');
+                            } else {
+                                setSidebarHidden('tools', toolsShown);
+                            }
+                        }}
                     >
                         <PanelLeft size={16} />
                     </button>
@@ -676,7 +706,8 @@ export function EditorWorkspace({
                             <Globe2 size={16} />
                         </a>
                     )}
-                    {assistant && !previewing && (
+                    {/* Wider screens use the right sidebar's Assistant tab. */}
+                    {assistant && !previewing && narrow && (
                         <Button
                             ref={assistantToggle}
                             type="button"
@@ -693,17 +724,6 @@ export function EditorWorkspace({
                                 } else {
                                     showSideTab('assistant');
                                     setPanel('inspector');
-                                    // On small screens focus would raise the
-                                    // keyboard over the conversation.
-                                    if (!narrow) {
-                                        requestAnimationFrame(() =>
-                                            window.document
-                                                .getElementById(
-                                                    'editor-assistant-message',
-                                                )
-                                                ?.focus(),
-                                        );
-                                    }
                                 }
                             }}
                         >
@@ -759,35 +779,64 @@ export function EditorWorkspace({
                         type="button"
                         className="editor-icon editor-mobile-toggle"
                         aria-label="Toggle inspector"
-                        aria-pressed={panel === 'inspector' && !assisting}
+                        title={
+                            inspectorShown ? 'Hide inspector' : 'Show inspector'
+                        }
+                        aria-pressed={inspectorShown}
                         onClick={() => {
-                            const open = panel === 'inspector' && !assisting;
+                            // The wide-screen button hides whichever tab is up.
+                            if (!narrow) {
+                                setSidebarHidden('inspector', inspectorShown);
+                                return;
+                            }
                             showSideTab('edit');
-                            setPanel(open ? 'canvas' : 'inspector');
+                            setPanel(inspectorShown ? 'canvas' : 'inspector');
                         }}
                     >
-                        <SlidersHorizontal size={16} />
+                        {narrow ? (
+                            <SlidersHorizontal size={16} />
+                        ) : (
+                            <PanelRight size={16} />
+                        )}
                     </button>
                 </div>
             </div>
 
-            <div className="editor-body">
+            <div
+                className="editor-body"
+                style={
+                    {
+                        '--editor-tools-width': `${toolsWidth}px`,
+                    } as CSSProperties
+                }
+            >
                 <aside
                     className="editor-sidebar"
                     aria-label="Page editing tools"
                 >
                     <nav className="editor-rail" aria-label="Page tools">
-                        {rail.map(({ name, icon: Icon }) => (
-                            <button
-                                type="button"
-                                key={name}
-                                aria-pressed={tool === name}
-                                onClick={() => setTool(name)}
-                            >
-                                <Icon size={18} />
-                                {name}
-                            </button>
-                        ))}
+                        {rail
+                            .filter(
+                                ({ name }) =>
+                                    name !== 'Settings' || pageSettings,
+                            )
+                            .map(({ name, icon: Icon }) => (
+                                <button
+                                    type="button"
+                                    key={name}
+                                    aria-pressed={
+                                        tool === name &&
+                                        (narrow || !hidden.tools)
+                                    }
+                                    onClick={() => {
+                                        setTool(name);
+                                        setSidebarHidden('tools', false);
+                                    }}
+                                >
+                                    <Icon size={18} />
+                                    {name}
+                                </button>
+                            ))}
                     </nav>
                     <section
                         className="editor-tool-panel"
@@ -803,7 +852,9 @@ export function EditorWorkspace({
                                     ? 'Add blocks'
                                     : tool === 'Pages'
                                       ? 'Switch page'
-                                      : tool}
+                                      : tool === 'Settings'
+                                        ? 'Page settings'
+                                        : tool}
                             </h2>
                         </div>
                         {tool === 'Pages' && (
@@ -829,7 +880,17 @@ export function EditorWorkspace({
                                 <TapBlockPicker onInsert={appendSection} />
                             </>
                         )}
+                        {pageSettings && (
+                            <PageSettings
+                                {...pageSettings}
+                                hidden={tool !== 'Settings'}
+                            />
+                        )}
                     </section>
+                    <ToolPanelResizer
+                        width={toolsWidth}
+                        onResize={setToolsWidth}
+                    />
                 </aside>
 
                 <main
@@ -853,6 +914,7 @@ export function EditorWorkspace({
                                     size="sm"
                                     onClick={() => {
                                         setTool('Add');
+                                        setSidebarHidden('tools', false);
                                         setPanel('tools');
                                         requestAnimationFrame(() =>
                                             toolHeading.current?.focus(),
