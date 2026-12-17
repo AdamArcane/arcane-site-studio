@@ -444,3 +444,33 @@ it('puts server-rendered HTML in a published page and falls back to the browser'
     $this->get($this->publicRoot)->assertOk()->assertSee('<div id="published-site"></div>', false)->assertDontSee('Half a page');
     unlink($bundle);
 });
+
+it('tells the pages screen what publishing the website would change', function () {
+    $screen = publishingDashboardUrl('sites.show', $this->site);
+    $publish = publishingDashboardUrl('publications.store', $this->site);
+    $this->get($screen)->assertInertia(fn (Assert $view) => $view
+        ->where('publishStatus.live', false)
+        ->where('publishStatus.changes', []));
+
+    $about = addPublishedPage($this->site, 'Our studio', 'about');
+    $this->from($screen)->post($publish, publicationInput($this->site, $this->home))->assertRedirect($screen);
+    $this->get($screen)->assertInertia(fn (Assert $view) => $view
+        ->where('publishStatus.live', true)
+        ->where('publishStatus.changes', []));
+
+    // Saving a draft again without altering it leaves nothing to publish.
+    $about->refresh()->forceFill(['draft_version' => $about->draft_version + 1])->save();
+    $this->get($screen)->assertInertia(fn (Assert $view) => $view->where('publishStatus.changes', []));
+
+    $this->put(publishingDashboardUrl('pages.update', [$this->site, $about]), ['title' => 'About us', 'slug' => 'about'])->assertRedirect();
+    addPublishedPage($this->site, 'Visit', 'visit');
+    $this->site->refresh()->forceFill(['name' => 'Studio South', 'homepage_page_id' => $about->id])->save();
+    $this->get($screen)->assertInertia(fn (Assert $view) => $view->where('publishStatus.changes', [
+        'Updated page: About us', 'New page: Visit', 'Homepage: About us', 'Website name',
+    ]));
+
+    $this->from($screen)->post($publish, publicationInput($this->site, $about))->assertRedirect($screen);
+    $this->get($screen)->assertInertia(fn (Assert $view) => $view->where('publishStatus.changes', []));
+
+    $this->actingAs(User::factory()->create())->get($screen)->assertNotFound();
+});

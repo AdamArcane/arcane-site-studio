@@ -20,6 +20,8 @@ import type {
     PagePublication,
     PublishSetup,
 } from '@/builder/publish-page-dialog';
+import { SitePublishPanel } from '@/builder/site-publish';
+import type { SitePublish } from '@/builder/site-publish';
 import type { Paginated, SavedPage, SiteSummary } from '@/builder/types';
 import { AddPageDialog } from '@/components/add-page-dialog';
 import type { PageGenerationOptions } from '@/components/add-page-dialog';
@@ -44,6 +46,7 @@ type Props = {
     site: SiteSummary;
     archived: boolean;
     canSetUp: boolean;
+    publishStatus: SitePublish | null;
     generation: PageGenerationOptions;
     pageTemplates: { id: string; label: string; description: string }[];
     pages: Paginated<
@@ -99,6 +102,7 @@ export default function Site({
     site,
     archived,
     canSetUp,
+    publishStatus,
     generation,
     pageTemplates,
     pages: pageList,
@@ -189,6 +193,18 @@ export default function Site({
                     />
                 )}
             </header>
+            {publication.domain === null && (
+                <p className="text-sm text-muted-foreground">
+                    A hosting domain must be configured to publish.
+                </p>
+            )}
+            {publishStatus && (
+                <SitePublishPanel
+                    siteId={site.id}
+                    publication={publication}
+                    status={publishStatus}
+                />
+            )}
             {canSetUp && (
                 <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-5">
                     <div className="min-w-0">

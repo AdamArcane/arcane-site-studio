@@ -48,6 +48,7 @@ The authenticated site layout uses the authorized site summary to display websit
 
 - Deleting a page also removes it from the live snapshot in the same transaction, as a new publication, so rollback can still restore it. The live homepage cannot be deleted until another homepage is published or the website is unpublished.
 
+- **Pages** reports unpublished changes by comparing the live snapshot with a fresh reading of the saved pages and settings, ignoring key order and draft version numbers. Its publish button is the same whole-site publish, guarded by the same fingerprint and version. It stores no extra state.
 - The publication fingerprint includes search metadata. The customer HTML head uses the active snapshot for the title and description and generates the canonical URL from the configured customer host and snapshot homepage. Earlier snapshots use their saved page and site names if they lack search metadata.
 
 - Public contact submissions resolve against the named contact section in the active snapshot. An origin check, request rate limit, and honeypot guard the stateless JSON route. The submission is stored under the owning site while holding the publication lock. Owners read messages through a separate authenticated inbox.

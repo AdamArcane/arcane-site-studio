@@ -8,6 +8,8 @@ use App\Models\Page;
 use App\Models\Site;
 use App\Models\User;
 use App\Publishing\CustomDomains;
+use App\Publishing\PageReadiness;
+use App\Publishing\PublicAddress;
 use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use App\SiteDesign\GuidedSetup;
@@ -96,7 +98,20 @@ class SiteController extends Controller
             return redirect($pages->url($pages->lastPage()));
         }
 
+        // Publishing releases every saved page, so the status looks past this list.
+        $allPages = $domain === null ? null : $site->pages()->oldest('id')
+            ->get(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description', 'content']);
+
         return Inertia::render('sites/show', [
+            'publishStatus' => $allPages === null || $allPages->isEmpty() ? null : [
+                'live' => $snapshot !== null,
+                'suspended' => $site->isSuspended(),
+                'url' => PublicAddress::for($site),
+                'source' => SiteSnapshot::fingerprint($site, $allPages),
+                'changes' => $snapshot === null ? [] : SiteSnapshot::changes($site, $snapshot, $allPages, $homepageId),
+                'checks' => PageReadiness::forPages($site, $allPages),
+                'pages' => $allPages->map->only('id', 'title'),
+            ],
             'archived' => $archived,
             'canSetUp' => ! $archived && GuidedSetup::available($site),
             'pageTemplates' => collect(PageTemplates::TYPES)->map(fn (array $type, string $id) => ['id' => $id] + $type)->values(),

@@ -56,6 +56,81 @@ class SiteSnapshot
     }
 
     /**
+     * What publishing the whole website would change for visitors.
+     *
+     * @param  Snapshot  $live
+     * @param  Collection<int, Page>  $pages
+     * @return list<string>
+     */
+    public static function changes(Site $site, array $live, Collection $pages, ?int $homepageId): array
+    {
+        $changes = [];
+        $matched = [];
+        foreach ($pages as $page) {
+            $index = self::pageIndex($live, $page);
+            if ($index === null) {
+                $changes[] = "New page: {$page->title}";
+
+                continue;
+            }
+
+            $matched[] = $index;
+            if (self::comparable(self::page($page)) !== self::comparable($live['pages'][$index])) {
+                $changes[] = "Updated page: {$page->title}";
+            }
+        }
+
+        foreach (array_diff_key($live['pages'], array_flip($matched)) as $entry) {
+            $changes[] = "Removed page: {$entry['title']}";
+        }
+
+        $homepage = $pages->find($homepageId);
+        $index = $homepage === null ? null : self::pageIndex($live, $homepage);
+        if ($homepage !== null && ($index === null || $live['pages'][$index]['slug'] !== $live['homepage'])) {
+            $changes[] = "Homepage: {$homepage->title}";
+        }
+
+        $settings = [
+            'Website name' => [$live['name'], $site->name],
+            'Theme' => [$live['theme'], $site->theme ?? SiteDesign::DEFAULT_THEME],
+            'Header and footer' => [$live['chrome'] ?? null, $site->chrome],
+            'Custom CSS' => [$live['css'] ?? null, $site->custom_css],
+        ];
+        foreach ($settings as $label => [$before, $after]) {
+            if (self::comparable($before) !== self::comparable($after)) {
+                $changes[] = $label;
+            }
+        }
+
+        return $changes;
+    }
+
+    /** Ignores key order and draft numbering, which visitors never see. */
+    private static function comparable(mixed $value): mixed
+    {
+        if (is_array($value) && array_key_exists('document', $value)) {
+            $value = [
+                'title' => $value['title'],
+                'slug' => $value['slug'],
+                'seo_title' => $value['seo_title'] ?? null,
+                'seo_description' => $value['seo_description'] ?? null,
+                'document' => $value['document'],
+            ];
+        }
+
+        $sort = function (mixed $item) use (&$sort): mixed {
+            if (! is_array($item)) {
+                return $item;
+            }
+            ksort($item);
+
+            return array_map($sort, $item);
+        };
+
+        return $sort(json_decode(json_encode($value, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /**
      * @param  Collection<int, Page>  $pages
      * @return Snapshot
      */

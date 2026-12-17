@@ -38,8 +38,10 @@ be restored.
 
 ## Publishing
 
-Visitors see only published content. Publish page at the top of the editor
-publishes this page. Publishing also has Publish site settings, which applies the
+Visitors see only published content. The top of the Pages screen shows whether
+there are unpublished changes. Publish website or Publish changes there lists
+what will go live and publishes every saved page and site setting together.
+Publish page at the top of the editor publishes only this page. Publishing also has Publish site settings, which applies the
 saved website name, theme, header, and footer. Unpublishing and publication
 history are on the Publishing screen. A custom domain is connected there where
 the installation offers it.

@@ -114,7 +114,7 @@ class SitePublicationController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Website published.']);
 
-        return to_route('publications.index', $site);
+        return back(fallback: route('publications.index', $site));
     }
 
     public function destroy(Request $request, Site $site): RedirectResponse
