@@ -11,6 +11,7 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -465,3 +466,71 @@ it('rejects a layout the block does not have and a change of block kind', functi
     fakeReply([section('Faq', ['existingId' => 'hero-1'])]);
     expect(runTurn($turn)->status)->toBe(AssistantMessage::FAILED);
 });
+
+it('adds a stock photo to an empty picture and tells the editor about it', function () {
+    Storage::fake('site-media');
+    config(['services.pexels.key' => 'test-key']);
+    fakeReply([[
+        'type' => 'Hero', 'existingId' => 'hero-1', 'heading' => 'Learn ceramics with us', 'body' => 'Local workshops.',
+        'linkLabel' => null, 'linkUrl' => null, 'layout' => 'split', 'imageQuery' => 'pottery wheel',
+    ]]);
+    fakePexels();
+
+    $message = ask('Add a photo to the top.');
+    app()->call([new GenerateAssistantReply($message->id), 'handle']);
+
+    $image = $this->site->images()->sole();
+    expect($message->refresh()->document['content'][0]['props'])
+        ->toMatchArray(['assetId' => $image->id, 'alt' => 'A wheel', 'layout' => 'split']);
+    $this->getJson($this->url)->assertJsonPath('messages.0.change.images.0.id', $image->id);
+});
+
+it('leaves the page alone and says so when a lone photo cannot be fetched', function () {
+    config(['services.pexels.key' => 'test-key']);
+    fakeReply([[
+        'type' => 'Hero', 'existingId' => 'hero-1', 'heading' => 'Learn ceramics with us', 'body' => 'Local workshops.',
+        'linkLabel' => null, 'linkUrl' => null, 'layout' => 'split', 'imageQuery' => 'pottery wheel',
+    ]]);
+    Http::fake(['api.pexels.com/*' => Http::response([], 500)]);
+
+    $message = ask('Add a photo to the top.');
+    app()->call([new GenerateAssistantReply($message->id), 'handle']);
+
+    expect($message->refresh()->status)->toBe(AssistantMessage::READY)
+        ->and($message->document)->toBeNull()
+        ->and($message->reply)->toContain('stock photo');
+});
+
+it('never replaces a picture that is already there', function () {
+    config(['services.pexels.key' => 'test-key']);
+    $image = $this->site->images()->create(['name' => 'Mine', 'mime_type' => 'image/jpeg']);
+    $this->draft->update(['content' => ['root' => [], 'content' => [
+        ['type' => 'Hero', 'props' => ['id' => 'hero-1', 'heading' => 'Learn ceramics with us', 'body' => 'Local workshops.', 'layout' => 'split', 'assetId' => $image->id, 'alt' => 'Mine']],
+    ]]]);
+    fakeReply([[
+        'type' => 'Hero', 'existingId' => 'hero-1', 'heading' => 'Learn ceramics', 'body' => 'Local workshops.',
+        'linkLabel' => null, 'linkUrl' => null, 'imageQuery' => 'pottery wheel',
+    ]]);
+
+    $message = ask('Use a different photo.');
+    app()->call([new GenerateAssistantReply($message->id), 'handle']);
+
+    expect($message->refresh()->document['content'][0]['props']['assetId'])->toBe($image->id);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'pexels'));
+});
+
+function fakePexels(): void
+{
+    $picture = imagecreatetruecolor(40, 30);
+    ob_start();
+    imagejpeg($picture);
+    $jpeg = (string) ob_get_clean();
+
+    Http::fake([
+        'api.pexels.com/v1/search*' => Http::response(['photos' => [
+            ['id' => 7, 'alt' => 'A wheel', 'src' => ['medium' => 'https://images.pexels.com/photos/7/m.jpeg']],
+        ]]),
+        'api.pexels.com/v1/photos/7' => Http::response(['photographer' => 'Ada', 'src' => ['large' => 'https://images.pexels.com/photos/7/l.jpeg']]),
+        'images.pexels.com/*' => Http::response($jpeg),
+    ]);
+}

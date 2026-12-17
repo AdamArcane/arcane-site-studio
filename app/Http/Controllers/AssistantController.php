@@ -7,7 +7,9 @@ use App\Jobs\GenerateAssistantReply;
 use App\Models\AssistantMessage;
 use App\Models\Page;
 use App\Models\Site;
+use App\Models\SiteImage;
 use App\Rules\PuckDocument;
+use App\SiteDesign\SiteDesign;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
@@ -159,6 +161,18 @@ class AssistantController extends Controller
             'change' => $pending ? [
                 'base' => PuckDocument::forEditor((array) $message->source_document),
                 'result' => PuckDocument::forEditor((array) $message->document),
+                // Photos added with the change, which the open editor has not seen.
+                'images' => $message->site->images()
+                    ->whereIn('id', array_values(array_diff(
+                        SiteDesign::imageIds((array) $message->document),
+                        SiteDesign::imageIds((array) $message->source_document),
+                    )))
+                    ->get()->map(fn (SiteImage $image) => [
+                        'id' => $image->id,
+                        'name' => $image->name,
+                        'archived' => $image->archived_at !== null,
+                        'url' => route('site-media.show', [$message->site_id, $image], absolute: false),
+                    ])->values(),
             ] : null,
         ];
     }

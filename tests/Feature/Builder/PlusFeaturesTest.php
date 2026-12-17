@@ -50,7 +50,7 @@ beforeEach(function () {
         $responder = Mockery::mock(AssistantResponder::class);
         $expectation = $responder->shouldReceive('respond');
         $succeeds
-            ? $expectation->andReturn(['reply' => 'Done.', 'document' => $turn->can_edit ? ['root' => [], 'content' => []] : null])
+            ? $expectation->andReturn(['reply' => 'Done.', 'document' => $turn->can_edit ? ['root' => [], 'content' => []] : null, 'pictures' => []])
             : $expectation->andThrow(new RuntimeException('Provider failed.'));
         (new GenerateAssistantReply($turn->id))->handle($responder);
     };

@@ -62,8 +62,11 @@ the installation offers it.
   icon list, alternating rows), and Columns (equal, wider left, wider right).
 - It can remove Hero, Rich text, Image and text, Contact form, and Call to
   action blocks. Other blocks are removed by hand.
-- Blocks it adds have no pictures, addresses, opening hours, or phone numbers.
-  Fill those in on the Edit tab.
-- It cannot change colors, fonts, or pictures, add or remove items in an existing
+- Where the installation offers stock photos, it can put one in an empty
+  picture of a Hero (split or full-width layout), Image and text, or Image
+  block. It cannot replace or remove a picture.
+- Blocks it adds have no addresses, opening hours, or phone numbers, and no
+  pictures beyond those stock photos. Fill those in on the Edit tab.
+- It cannot change colors or fonts, add or remove items in an existing
   list, edit links or contact details in existing lists, or change other pages,
   the theme, the header and footer, or settings. It cannot publish.

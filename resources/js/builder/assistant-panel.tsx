@@ -13,7 +13,9 @@ import { mergeBlocks } from './assistant-merge';
 import type { Change } from './assistant-merge';
 import type { BuilderDocument } from './components';
 import { sendJson } from './send-json';
+import { useSiteMedia } from './site-media';
 import { prepareTextBodies, saveTextBodies } from './text-body';
+import type { SiteImage } from './theme';
 
 export type AssistantPage = { site: number; page: number };
 
@@ -40,7 +42,11 @@ type Message = {
     createdAt: string;
     applied: boolean;
     outcome: Outcome | null;
-    change: { base: BuilderDocument; result: BuilderDocument } | null;
+    change: {
+        base: BuilderDocument;
+        result: BuilderDocument;
+        images: SiteImage[];
+    } | null;
 };
 
 type Conversation = {
@@ -99,6 +105,7 @@ export function AssistantPanel({
     const [sending, setSending] = useState(false);
     const [error, setError] = useState('');
     const [applyError, setApplyError] = useState('');
+    const media = useSiteMedia();
     // Snapshots for Undo and View, kept while this editor is open.
     const [applied, setApplied] = useState<
         Record<
@@ -194,6 +201,7 @@ export function AssistantPanel({
             if ((await draft.save()) === null) {
                 throw new Error('Save failed');
             }
+            change.images.forEach((image) => media?.addImage(image));
             const current = normalize(
                 getPuck().appState.data as BuilderDocument,
             );
@@ -377,6 +385,8 @@ export function AssistantPanel({
                             Ask how something works, or ask for a change to this
                             page. Changes appear in the editor, and you can undo
                             them.
+                            {media?.stockImages &&
+                                ' Photos it adds are stock photos from Pexels.'}
                         </p>
                         {conversation.available && (
                             <ul className="space-y-2">

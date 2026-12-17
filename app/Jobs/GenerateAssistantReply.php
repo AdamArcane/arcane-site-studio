@@ -5,11 +5,15 @@ namespace App\Jobs;
 use App\Billing\AiAllowance;
 use App\Models\AiUsageRecord;
 use App\Models\AssistantMessage;
+use App\Models\Site;
+use App\Rules\PuckDocument;
+use App\SiteDesign\StockImages;
 use App\SiteGeneration\AssistantResponder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Throwable;
 
 class GenerateAssistantReply implements ShouldQueue
@@ -21,7 +25,7 @@ class GenerateAssistantReply implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 75;
+    public int $timeout = 150;
 
     public bool $failOnTimeout = true;
 
@@ -35,6 +39,9 @@ class GenerateAssistantReply implements ShouldQueue
             ->update(['status' => AssistantMessage::GENERATING])) {
             return;
         }
+
+        // The provider may take 65 seconds; no photo starts after 90.
+        $photoDeadline = now()->getTimestamp() + 90;
 
         try {
             $site = $message->site;
@@ -71,6 +78,10 @@ class GenerateAssistantReply implements ShouldQueue
                 ]],
             );
 
+            if ($result['pictures'] !== []) {
+                $result = self::withPictures($result, $site, (array) $message->source_document, $photoDeadline);
+            }
+
             $changed = $result['document'] !== null;
             $message->update([
                 'status' => AssistantMessage::READY,
@@ -90,6 +101,56 @@ class GenerateAssistantReply implements ShouldQueue
                 'exception_type' => $exception::class,
             ]);
         }
+    }
+
+    /**
+     * @param  array{reply: string, document: array<string, mixed>|null, pictures: array<array-key, string>}  $result
+     * @param  array<string, mixed>  $source
+     * @return array{reply: string, document: array<string, mixed>|null, pictures: array<array-key, string>}
+     */
+    private static function withPictures(array $result, Site $site, array $source, int $deadline): array
+    {
+        $content = (array) ($result['document']['content'] ?? []);
+        $before = array_column(array_column((array) $source['content'], 'props'), null, 'id');
+        $missing = false;
+        foreach ($content as &$block) {
+            $query = $result['pictures'][$block['props']['id']] ?? null;
+            if ($query === null) {
+                continue;
+            }
+            $picture = StockImages::pictureFor($site, $query, $deadline);
+            if ($picture !== null) {
+                $block['props'] = [...$block['props'], ...$picture];
+            } else {
+                $missing = true;
+                // A split Hero needs a picture. Put an existing one back as it
+                // was, and centre a new one.
+                if (($block['props']['layout'] ?? null) === 'split') {
+                    $original = $before[$block['props']['id']] ?? null;
+                    if ($original === null) {
+                        $block['props']['layout'] = 'centered';
+                    } elseif (isset($original['layout'])) {
+                        $block['props']['layout'] = $original['layout'];
+                    } else {
+                        unset($block['props']['layout']);
+                    }
+                }
+            }
+        }
+        unset($block);
+
+        if ($missing) {
+            $result['reply'] .= "\n\nI couldn’t get a stock photo for every picture, so you’ll need to choose the rest yourself.";
+        }
+        // Loose comparison: stored JSON does not keep key order.
+        if ($content == $source['content']) {
+            $result['document'] = null;
+        } else {
+            $result['document']['content'] = $content;
+            Validator::make(['document' => ['root' => [], 'content' => $content]], ['document' => [new PuckDocument($site)]])->validate();
+        }
+
+        return $result;
     }
 
     public function failed(?Throwable $exception): void

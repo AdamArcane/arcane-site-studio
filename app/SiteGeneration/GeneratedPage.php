@@ -6,7 +6,6 @@ use App\Models\Site;
 use App\Rules\PuckDocument;
 use App\SiteDesign\SampleImages;
 use App\SiteDesign\StockImages;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Throwable;
@@ -121,7 +120,7 @@ class GeneratedPage
     {
         foreach ($sections as $index => $section) {
             $picture = $site !== null && in_array($section['type'], self::IMAGE_BLOCKS, true)
-                ? self::stockPhoto($site, $requested[$index]['imageQuery'] ?? null, $photoDeadline)
+                ? StockImages::pictureFor($site, $requested[$index]['imageQuery'] ?? null, $photoDeadline)
                     ?? self::sampleImage($site, $requested[$index]['image'] ?? null)
                 : null;
 
@@ -170,25 +169,6 @@ class GeneratedPage
         }
 
         return str_starts_with($url, '/') && in_array(trim($url, '/'), ['', ...$slugs], true);
-    }
-
-    /** @return array{assetId: string, alt: string|null}|null */
-    private static function stockPhoto(Site $site, mixed $query, ?int $deadline): ?array
-    {
-        $query = is_string($query) ? trim(mb_substr($query, 0, 100)) : '';
-        if ($query === '' || ! StockImages::enabled() || ($deadline !== null && now()->getTimestamp() >= $deadline)) {
-            return null;
-        }
-
-        try {
-            $photo = StockImages::add($site, $query);
-        } catch (Throwable $exception) {
-            Log::warning('A stock photo could not be added to a generated page.', ['exception_type' => $exception::class]);
-
-            return null;
-        }
-
-        return $photo === null ? null : ['assetId' => $photo['image']->id, 'alt' => $photo['alt'] ?: null];
     }
 
     /** @return array{assetId: string, alt: null}|null */

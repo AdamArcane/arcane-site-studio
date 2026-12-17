@@ -31,7 +31,10 @@ export function SiteMediaProvider({
                 siteId: design.siteId,
                 stockImages: design.stockImages ?? false,
                 addImage: (image) =>
-                    setUploads((current) => [image, ...current]),
+                    setUploads((current) => [
+                        image,
+                        ...current.filter(({ id }) => id !== image.id),
+                    ]),
             }}
         >
             {children}

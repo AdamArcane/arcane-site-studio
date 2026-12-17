@@ -4,6 +4,7 @@ namespace App\SiteGeneration;
 
 use App\Builder\BlockSchema;
 use App\Rules\PuckDocument;
+use App\SiteDesign\StockImages;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -18,12 +19,19 @@ class AssistantResponder
     /** Kinds that share their copy fields, so one can become another. */
     private const SWAPPABLE = ['Hero', 'Text', 'CallToAction'];
 
+    /** Blocks whose empty picture the assistant may fill with a stock photo. */
+    private const PICTURE_BLOCKS = ['Hero', 'ImageText', 'Image'];
+
+    private const PHOTO_RULES = 'Stock photos: you may fill an empty picture in a Hero, ImageText, or Image section by setting imageQuery to 2 to 6 English words to search with, describing objects, a place, or an activity, such as "sourdough bread on wooden table". Do this for new sections of those types, and for existing ones with has_picture false only when the owner asks for a picture. A centered Hero shows no picture, so also set its layout to split or image. The photo must not appear to show this business\'s own staff, customers, premises, or past work. Never put names of people or businesses, addresses, or contact details in imageQuery. Use null otherwise. You cannot replace or remove a picture. Other pictures, addresses, opening hours, and phone numbers stay empty. Say in reply that added photos are stock photos from Pexels to check, and what the owner still has to fill in.';
+
+    private const NO_PHOTO_RULES = 'Pictures, addresses, opening hours, and phone numbers stay empty. Say in reply what the owner still has to fill in.';
+
     public function __construct(private OpenAiProposals $provider) {}
 
     /**
      * @param  array<string, mixed>  $source
      * @param  array<string, mixed>  $context
-     * @return array{reply: string, document: array<string, mixed>|null}
+     * @return array{reply: string, document: array<string, mixed>|null, pictures: array<array-key, string>}
      */
     public function respond(string $message, array $source, array $context): array
     {
@@ -37,11 +45,18 @@ class AssistantResponder
                     $props['blockType'] = $section['type'];
                     $props['layout'] = $section['props'][AssistantBlocks::layoutKey($section['type'])] ?? null;
                 }
+                if (StockImages::enabled() && $section['type'] === 'Image') {
+                    $props['blockType'] = 'Image';
+                    $props['has_picture'] = isset($section['props']['assetId']);
+                }
                 $savedSections[] = ['type' => 'Preserve', 'props' => $props];
 
                 continue;
             }
 
+            if (StockImages::enabled() && in_array($section['type'], self::PICTURE_BLOCKS, true)) {
+                $section['props']['has_picture'] = isset($section['props']['assetId']);
+            }
             unset($section['props']['assetId'], $section['props']['alt'], $section['props']['presentation'], $section['props']['linkIcon'], $section['props']['ctaStyle'], $section['props']['contentStyle'], $section['props']['confirmation'], $section['props']['confirmationMessage'], $section['props']['confirmationSignOff']);
             $savedSections[] = $section;
         }
@@ -72,12 +87,11 @@ class AssistantResponder
             layout: null keeps the current layout, or uses the usual one for a new section. Hero: split (picture beside the text), centered, image (full-width picture). Text: default, centered, columns. Services: cards, icons, rows. Columns: equal, left (wider left side), right (wider right side). Other types have no layout. To change the layout of a Preserve section, set layout on it; blockType says what it is.
             items: only for new sections, otherwise an empty list. Use title for the name, question, person, button label, or column heading; text for the description, answer, quote, biography, or column text; detail for a person's role; price for a price; url for a button or profile link. Services up to 12, Pricing up to 8, Faq up to 16, Testimonials up to 12, Team up to 12, ButtonGroup and SocialLinks up to 8, Columns exactly two (left then right). A Faq item needs title and text. A Testimonials item needs title and text, and only a quote and name the owner gave. A Team item needs a name. A ButtonGroup item needs a label and url. Set unused values to null.
             CallToAction requires a button label of up to 80 characters and a link. A Hero may have one. Video, Booking, and Map take the owner's own link in linkUrl, or null. Use null for linkLabel and linkUrl on other sections. Any link must come from the draft, another page of this website, or an HTTPS link from the request.
-            Pictures, addresses, opening hours, and phone numbers stay empty. Say in reply what the owner still has to fill in.
             The editable_fields list contains copy throughout the page, including nested widgets and list items. Propose changes in field_edits using the exact blockId and field path. Include only changed fields. Never edit a field through both sections and field_edits. Items in an existing list cannot be added or removed; the owner does that in the editor. Do not invent business claims, contact details, prices, testimonials, or offers. Do not introduce changes unrelated to the request.
 
             Product guide:
 
-            PROMPT."\n".$guide,
+            PROMPT."\n".$guide."\n\n".(StockImages::enabled() ? self::PHOTO_RULES : self::NO_PHOTO_RULES),
             [...$context, 'owner_message' => $message, 'saved_sections' => $savedSections, 'editable_fields' => $fields],
             $this->schema(),
             32768,
@@ -88,12 +102,13 @@ class AssistantResponder
             throw new RuntimeException('The assistant returned no reply.');
         }
         if (($result['change_page'] ?? null) !== true || $context['can_edit'] !== true) {
-            return ['reply' => $reply, 'document' => null];
+            return ['reply' => $reply, 'document' => null, 'pictures' => []];
         }
 
         $data = Validator::make($result, [
             'sections' => ['present', 'array', 'list', 'max:50'],
-            'sections.*' => ['required', 'array:type,existingId,heading,body,linkLabel,linkUrl,layout,items'],
+            'sections.*' => ['required', 'array:type,existingId,heading,body,linkLabel,linkUrl,layout,items,imageQuery'],
+            'sections.*.imageQuery' => ['sometimes', 'nullable', 'string'],
             'sections.*.layout' => ['sometimes', 'nullable', 'string'],
             'sections.*.items' => ['sometimes', 'array', 'list', 'max:24'],
             'sections.*.items.*' => ['required', 'array:title,text,detail,price,url'],
@@ -113,6 +128,7 @@ class AssistantResponder
 
         $content = [];
         $preserved = [];
+        $pictures = [];
 
         foreach ($data['sections'] as $section) {
             $id = $section['existingId'];
@@ -125,8 +141,10 @@ class AssistantResponder
             $managed = $original !== null && $this->managedInEditor($original);
             $layout = $section['layout'] ?? null;
             if ($type === 'Preserve' && $managed) {
-                $content[] = $this->withLayout($original, $layout);
+                $block = $this->withLayout($original, $layout);
+                $content[] = $block;
                 $preserved[] = $id;
+                $this->wantPicture($pictures, $block, $section);
 
                 continue;
             }
@@ -141,7 +159,9 @@ class AssistantResponder
                     $section['items'] ?? [],
                 ));
                 $block = ['type' => $type, 'props' => AssistantBlocks::make($type, (string) Str::uuid(), $section, $items)];
-                $content[] = $this->withLayout($block, $layout);
+                $block = $this->withLayout($block, $layout);
+                $content[] = $block;
+                $this->wantPicture($pictures, $block, $section);
 
                 continue;
             }
@@ -181,7 +201,9 @@ class AssistantResponder
                 $props['alt'] = $original['props']['alt'] ?? null;
             }
 
-            $content[] = $this->withLayout(['type' => $type, 'props' => $props], $layout);
+            $block = $this->withLayout(['type' => $type, 'props' => $props], $layout);
+            $content[] = $block;
+            $this->wantPicture($pictures, $block, $section);
         }
 
         foreach ($existing as $original) {
@@ -217,8 +239,29 @@ class AssistantResponder
         return [
             'reply' => $reply,
             // Loose comparison: stored JSON does not keep key order.
-            'document' => $content == $source['content'] ? null : PuckDocument::forEditor($document),
+            // A photo alone is a change, though the document does not show it yet.
+            'document' => $pictures === [] && $content == $source['content'] ? null : PuckDocument::forEditor($document),
+            'pictures' => $pictures,
         ];
+    }
+
+    /**
+     * Notes the search for a block whose empty picture should be filled.
+     *
+     * @param  array<array-key, string>  $pictures  Keyed by block ID.
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>  $section
+     */
+    private function wantPicture(array &$pictures, array $block, array $section): void
+    {
+        $query = trim((string) ($section['imageQuery'] ?? ''));
+        if ($query === '' || ! StockImages::enabled()
+            || ! in_array($block['type'], self::PICTURE_BLOCKS, true)
+            || isset($block['props']['assetId'])
+            || ($block['type'] === 'Hero' && ($block['props']['layout'] ?? 'centered') === 'centered')) {
+            return;
+        }
+        $pictures[$block['props']['id']] = $query;
     }
 
     /**
@@ -253,6 +296,7 @@ class AssistantResponder
             'type' => ['type' => 'string', 'enum' => [...AssistantBlocks::TYPES, 'Preserve']],
             'layout' => ['type' => ['string', 'null'], 'enum' => [...array_values(array_unique(array_merge(...array_values(AssistantBlocks::LAYOUTS)))), null]],
             'items' => ['type' => 'array', 'items' => $item],
+            ...(StockImages::enabled() ? ['imageQuery' => $nullableString] : []),
             'existingId' => $nullableString,
             'heading' => ['type' => 'string'],
             'body' => $nullableString,

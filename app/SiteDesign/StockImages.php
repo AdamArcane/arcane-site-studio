@@ -7,8 +7,10 @@ use App\Models\SiteImage;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Throwable;
 
 /**
  * Searches Pexels and copies a chosen photo into a website's own media library.
@@ -127,6 +129,31 @@ class StockImages
         }
 
         return null;
+    }
+
+    /**
+     * A photo for a block the AI is filling. Null when there is no query, key,
+     * time, or match, or Pexels fails: a picture is never worth losing the work.
+     *
+     * @param  int|null  $deadline  Unix time after which nothing more is fetched.
+     * @return array{assetId: string, alt: string|null}|null
+     */
+    public static function pictureFor(Site $site, mixed $query, ?int $deadline): ?array
+    {
+        $query = is_string($query) ? trim(mb_substr($query, 0, 100)) : '';
+        if ($query === '' || ! self::enabled() || ($deadline !== null && now()->getTimestamp() >= $deadline)) {
+            return null;
+        }
+
+        try {
+            $photo = self::add($site, $query);
+        } catch (Throwable $exception) {
+            Log::warning('A stock photo could not be added for the AI.', ['exception_type' => $exception::class]);
+
+            return null;
+        }
+
+        return $photo === null ? null : ['assetId' => $photo['image']->id, 'alt' => $photo['alt'] ?: null];
     }
 
     /** Ends a library image's name, identifying which Pexels photo it copies. */
