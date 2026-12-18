@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/** @phpstan-import-type Snapshot from SitePublication */
 class PublishedSiteController extends Controller
 {
     // These read route parameters by name because custom domains have no subdomain.
@@ -105,16 +106,44 @@ class PublishedSiteController extends Controller
             ],
         ];
 
+        $title = $page['seo_title'] ?? "{$page['title']} · {$snapshot['name']}";
+        // A page's own search description wins; the website's covers pages without one.
+        $description = filled($page['seo_description'] ?? null) ? $page['seo_description'] : ($snapshot['seo']['description'] ?? null);
+        $address = PublicAddress::for($site);
+        $canonical = $address.($slug === $snapshot['homepage'] ? '' : $slug);
+        $hidden = (bool) ($snapshot['seo']['hideFromSearch'] ?? false);
+        $shareImage = $this->publishedImage($snapshot, $snapshot['seo']['shareImageId'] ?? null);
+
         return response()->view('published', [
-            'title' => $page['seo_title'] ?? "{$page['title']} · {$snapshot['name']}",
-            'description' => $page['seo_description'] ?? null,
+            'title' => $title,
+            'description' => $description,
+            'hidden' => $hidden,
+            'favicon' => $this->publishedImage($snapshot, $snapshot['seo']['faviconId'] ?? null),
+            // Link previews fetch from outside, so the image needs a full address.
+            'share' => $address !== null && $shareImage !== null ? [
+                'image' => $address.ltrim($shareImage['url'], '/'),
+                'siteName' => $snapshot['name'],
+            ] : null,
             'fonts' => $this->fonts($snapshot['theme'], $page['document']),
-            'canonical' => PublicAddress::for($site).($slug === $snapshot['homepage'] ? '' : $slug),
+            'canonical' => $canonical,
             // Kept out of the payload: only the page's style element needs it.
             'css' => $site->hasPlusFeatures() ? CustomCss::forStyleElement($snapshot['css'] ?? null) : null,
             'payload' => $payload,
             'html' => app(PageRenderer::class)->render($payload),
-        ], 200, ['Cache-Control' => 'no-store']);
+        ], 200, ['Cache-Control' => 'no-store'] + ($hidden ? ['X-Robots-Tag' => 'noindex, nofollow'] : []));
+    }
+
+    /**
+     * A settings image that this publication still holds, or null when none is chosen.
+     *
+     * @param  Snapshot  $snapshot
+     * @return array{url: string, type: string}|null
+     */
+    private function publishedImage(array $snapshot, ?string $id): ?array
+    {
+        $type = $id === null ? null : ($snapshot['images'][$id] ?? null);
+
+        return $type === null ? null : ['url' => '/_media/'.$id, 'type' => $type];
     }
 
     /**

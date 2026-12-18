@@ -15,6 +15,12 @@ class SiteImageUsage
         if (($site->chrome['logoId'] ?? null) === $imageId) {
             $uses[] = 'the header logo';
         }
+        if (($site->seo['faviconId'] ?? null) === $imageId) {
+            $uses[] = 'the favicon';
+        }
+        if (($site->seo['shareImageId'] ?? null) === $imageId) {
+            $uses[] = 'the default share image';
+        }
 
         // Archived pages count: restoring one must bring its images back too.
         foreach ($site->pages()->withTrashed()->oldest('id')->get(['id', 'title', 'content', 'archived_at']) as $page) {

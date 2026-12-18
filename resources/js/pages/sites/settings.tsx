@@ -11,6 +11,7 @@ import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 import { siteToolLayout } from '@/layouts/app/site-tool-layout';
 import { edit as billing } from '@/routes/billing';
 import { edit as editCss } from '@/routes/site-css';
+import { edit as editSeo } from '@/routes/site-seo';
 import * as sites from '@/routes/sites';
 
 type TextField =
@@ -425,6 +426,18 @@ function WebsiteSettingsForm({
                         </Button>
                     )}
                 </Form>
+            </section>
+            <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
+                <h2 className="font-serif text-2xl tracking-tight">
+                    Search and sharing
+                </h2>
+                <p className="text-sm">
+                    Set your favicon, search description, and the image shown
+                    when your website is shared.
+                </p>
+                <Button asChild variant="outline">
+                    <Link href={editSeo(site.id)}>Search and sharing</Link>
+                </Button>
             </section>
             <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
                 <h2 className="font-serif text-2xl tracking-tight">Advanced</h2>

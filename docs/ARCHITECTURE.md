@@ -105,6 +105,10 @@ Before starting a checkout the application asks Stripe for an existing subscript
 
 `Billing::offersUpgrade()` decides whether to suggest Plus for a website: Plus is for sale and the website is neither allowed custom domains nor suspended. It drives the sidebar link, the Website settings summary, and the card on Publishing, so self-hosted installations show none of them. `resources/js/components/plus-benefits.tsx` holds the benefits the prompts list.
 
+### Search and sharing
+
+`sites.seo` (JSON) holds `faviconId`, `description`, `shareImageId`, and `hideFromSearch`, edited from **Search and sharing** in the site navigation (also linked from Website settings). Both image IDs are checked against the website's own media library, and the snapshot's image list includes them so `/_media/{id}` serves them. Publications copy the object as `snapshot.seo`, so it goes live with **Publish site settings** or a full publish and rolls back with the publication; publishing one page keeps the live value. Published pages add a favicon link, `og:` and `twitter:` tags, and use the website description when a page has no search description of its own. The share image URL is absolute, built from the website's public address. When `hideFromSearch` is set, published pages send a `robots` noindex meta tag and an `X-Robots-Tag` header; draft previews are always noindex. Without a chosen favicon, browsers get `public/favicon.*`, the Arcane Sites icon. The image has no dimension checks; the form advises a square favicon and a 1200 × 630 share image.
+
 ### Custom CSS
 
 `sites.custom_css` holds one site-wide stylesheet of up to 20,000 characters, edited from **Website settings → Custom CSS**. Publications copy it as `snapshot.css`, so it goes live with **Publish site settings** (or a first or full publish) and rolls back with the publication. Publishing a single page keeps the live CSS.

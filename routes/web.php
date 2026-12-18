@@ -15,6 +15,7 @@ use App\Http\Controllers\SiteCssController;
 use App\Http\Controllers\SiteDomainController;
 use App\Http\Controllers\SiteImageController;
 use App\Http\Controllers\SitePublicationController;
+use App\Http\Controllers\SiteSeoController;
 use App\Http\Controllers\SiteSetupController;
 use App\Http\Controllers\SiteThemeController;
 use App\Http\Controllers\StockImageController;
@@ -55,6 +56,9 @@ Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
 
     Route::get('sites/{site}/header-footer', [SiteChromeController::class, 'edit'])->name('site-chrome.edit');
     Route::put('sites/{site}/header-footer', [SiteChromeController::class, 'update'])->name('site-chrome.update');
+
+    Route::get('sites/{site}/search-and-sharing', [SiteSeoController::class, 'edit'])->name('site-seo.edit');
+    Route::put('sites/{site}/search-and-sharing', [SiteSeoController::class, 'update'])->name('site-seo.update');
 
     Route::get('sites/{site}/custom-css', [SiteCssController::class, 'edit'])->name('site-css.edit');
     Route::put('sites/{site}/custom-css', [SiteCssController::class, 'update'])->name('site-css.update');

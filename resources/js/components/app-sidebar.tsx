@@ -12,6 +12,7 @@ import {
     PanelsTopLeft,
     Palette,
     Rocket,
+    Search,
     Settings,
     Users,
 } from 'lucide-react';
@@ -38,6 +39,7 @@ import { edit as billing } from '@/routes/billing';
 import { index as inbox } from '@/routes/contact-inbox';
 import { index as publishing } from '@/routes/publications';
 import { edit as chrome } from '@/routes/site-chrome';
+import { edit as seo } from '@/routes/site-seo';
 import { index as media } from '@/routes/site-media';
 import { edit as theme } from '@/routes/site-theme';
 import { settings, show } from '@/routes/sites';
@@ -188,6 +190,7 @@ function WebsiteNavigation({
             href: chrome(site.id),
             icon: PanelsTopLeft,
         },
+        { title: 'Search and sharing', href: seo(site.id), icon: Search },
         { title: 'Media library', href: media(site.id), icon: Image },
         { title: 'Publishing', href: publishing(site.id), icon: Rocket },
         { title: 'Contact inbox', href: inbox(site.id), icon: Inbox },

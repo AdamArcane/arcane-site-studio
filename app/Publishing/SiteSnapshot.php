@@ -14,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * @phpstan-import-type Snapshot from SitePublication
+ * @phpstan-import-type Chrome from Site
+ * @phpstan-import-type Seo from Site
  * @phpstan-import-type PublishedPage from SitePublication
  */
 class SiteSnapshot
@@ -39,7 +41,7 @@ class SiteSnapshot
 
     public static function settingsFingerprint(Site $site): string
     {
-        return hash('sha256', json_encode([$site->name, $site->theme, $site->chrome, $site->custom_css], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([$site->name, $site->theme, $site->chrome, $site->seo, $site->custom_css], JSON_THROW_ON_ERROR));
     }
 
     /** @param Collection<int, Page> $pages */
@@ -49,6 +51,7 @@ class SiteSnapshot
             $site->name,
             $site->theme ?? SiteDesign::DEFAULT_THEME,
             $site->chrome,
+            $site->seo,
             $site->custom_css,
             $site->homepage_page_id,
             $pages->map(fn (Page $page) => $page->only('id', 'slug', 'title', 'draft_version', 'seo_title', 'seo_description', 'show_in_header', 'show_in_footer'))->all(),
@@ -94,6 +97,7 @@ class SiteSnapshot
             'Website name' => [$live['name'], $site->name],
             'Theme' => [$live['theme'], $site->theme ?? SiteDesign::DEFAULT_THEME],
             'Header and footer' => [$live['chrome'] ?? null, $site->chrome],
+            'Search and sharing' => [$live['seo'] ?? null, $site->seo],
             'Custom CSS' => [$live['css'] ?? null, $site->custom_css],
         ];
         foreach ($settings as $label => [$before, $after]) {
@@ -149,10 +153,11 @@ class SiteSnapshot
             'name' => $site->name,
             'theme' => $site->theme ?? SiteDesign::DEFAULT_THEME,
             'chrome' => $site->chrome,
+            'seo' => $site->seo,
             'css' => $site->custom_css,
             'homepage' => $homepage->slug,
             'pages' => $publicPages,
-            'images' => self::images($site, self::imageIds($publicPages, $site->chrome['logoId'] ?? null)),
+            'images' => self::images($site, self::imageIds($publicPages, self::settingsImageIds($site->chrome, $site->seo))),
         ];
     }
 
@@ -213,7 +218,7 @@ class SiteSnapshot
             $snapshot['pages'][$index] = $entry;
         }
 
-        $visibleIds = self::imageIds($snapshot['pages'], $snapshot['chrome']['logoId'] ?? null);
+        $visibleIds = self::imageIds($snapshot['pages'], self::settingsImageIds($snapshot['chrome'] ?? null, $snapshot['seo'] ?? null));
         $snapshot['images'] = array_intersect_key($images + $snapshot['images'], array_flip($visibleIds));
 
         return $snapshot;
@@ -229,7 +234,7 @@ class SiteSnapshot
         $snapshot['pages'] = array_values($snapshot['pages']);
         $snapshot['images'] = array_intersect_key(
             $snapshot['images'],
-            array_flip(self::imageIds($snapshot['pages'], $snapshot['chrome']['logoId'] ?? null)),
+            array_flip(self::imageIds($snapshot['pages'], self::settingsImageIds($snapshot['chrome'] ?? null, $snapshot['seo'] ?? null))),
         );
 
         return $snapshot;
@@ -241,28 +246,45 @@ class SiteSnapshot
      */
     public static function replaceSettings(Site $site, array $snapshot): array
     {
-        $logo = $site->chrome['logoId'] ?? null;
-        $images = self::images($site, $logo === null ? [] : [$logo]);
+        $settingsImages = self::settingsImageIds($site->chrome, $site->seo);
+        $images = self::images($site, $settingsImages);
         $snapshot['name'] = $site->name;
         $snapshot['theme'] = $site->theme ?? SiteDesign::DEFAULT_THEME;
         $snapshot['chrome'] = $site->chrome;
+        $snapshot['seo'] = $site->seo;
         $snapshot['css'] = $site->custom_css;
         $snapshot['images'] = array_intersect_key(
             $images + $snapshot['images'],
-            array_flip(self::imageIds($snapshot['pages'], $logo)),
+            array_flip(self::imageIds($snapshot['pages'], $settingsImages)),
         );
 
         return $snapshot;
     }
 
     /**
-     * @param  list<PublishedPage>  $pages
+     * Images that settings show on every page or in search results and shares.
+     *
+     * @param  Chrome|null  $chrome
+     * @param  Seo|null  $seo
      * @return list<string>
      */
-    private static function imageIds(array $pages, ?string $logo): array
+    public static function settingsImageIds(?array $chrome, ?array $seo): array
     {
-        return array_values(collect($pages)->flatMap(fn (array $page) => SiteDesign::imageIds($page['document'], $logo))
-            ->unique()->all());
+        return array_values(array_unique(array_filter(
+            [$chrome['logoId'] ?? null, $seo['faviconId'] ?? null, $seo['shareImageId'] ?? null],
+            is_string(...),
+        )));
+    }
+
+    /**
+     * @param  list<PublishedPage>  $pages
+     * @param  list<string>  $settingsImages
+     * @return list<string>
+     */
+    private static function imageIds(array $pages, array $settingsImages): array
+    {
+        return array_values(collect($pages)->flatMap(fn (array $page) => SiteDesign::imageIds($page['document']))
+            ->merge($settingsImages)->unique()->all());
     }
 
     /**
