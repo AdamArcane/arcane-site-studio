@@ -25,9 +25,12 @@ Free supports building, publishing, and maintaining a complete website. Plus cha
 | Publishing      | Arcane-hosted subdomain, SEO settings, republishing, and rollback                                                 | Connect a domain the owner already owns and serve it over HTTPS |
 | Contact forms   | Collect submissions in the site inbox, with email notifications to the owner                                      | Optional visitor confirmation emails per form                   |
 | AI              | Starter allowance, per account, for a full website generation and a few page edits                                | Larger monthly allowance for the subscribed website             |
+| Image storage   | 500 MB per website                                                                                                | 5 GB per website                                                |
 | Account emails  | Email verification and password reset                                                                             | Same account emails                                             |
 
 Plus also includes site-wide custom CSS, built December 16, 2026.
+
+Image storage allowances, built December 18, 2026: Free 500 MB and Plus 5 GB per website (`STORAGE_FREE_MB`, `STORAGE_PLUS_MB`; 0 means no limit). They are provisional until storage costs are measured. They apply only while Plus is for sale, so a self-hosted installation gets the Plus value. An upload, sample, or stock image that would pass the allowance is refused, and existing images are never removed. Archived images count until deleted.
 
 Free hosted sites carry a small “Made with Arcane Sites” badge, which Plus removes. Self-hosted sites do not carry it.
 

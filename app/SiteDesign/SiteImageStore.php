@@ -22,9 +22,13 @@ class SiteImageStore
         try {
             return DB::transaction(function () use ($site, $name, $mimeType, $contents, $disk, &$path): SiteImage {
                 $current = Site::query()->lockForUpdate()->findOrFail($site->id);
+                if (! SiteImageQuota::allows($current, strlen($contents))) {
+                    throw new StorageFullException;
+                }
                 $image = $current->images()->create([
                     'name' => mb_substr($name, 0, 255),
                     'mime_type' => $mimeType,
+                    'bytes' => strlen($contents),
                 ]);
                 $path = SiteImageStorage::path($current, $image->id);
 
@@ -34,6 +38,8 @@ class SiteImageStore
 
                 return $image;
             });
+        } catch (StorageFullException) {
+            throw ValidationException::withMessages(['image' => 'This website has used all of its image storage. Delete images you no longer need'.($site->hasPlusFeatures() ? '.' : ', or upgrade to Plus for more space.')]);
         } catch (Throwable $exception) {
             if ($path === null) {
                 throw $exception;

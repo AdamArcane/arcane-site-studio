@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Site;
 use App\Models\SiteImage;
 use App\SiteDesign\SampleImages;
+use App\SiteDesign\SiteImageQuota;
 use App\SiteDesign\SiteImageSanitizer;
 use App\SiteDesign\SiteImageStorage;
 use App\SiteDesign\SiteImageStore;
@@ -43,6 +44,7 @@ class SiteImageController extends Controller
         return Inertia::render('sites/media', [
             'site' => $site->only('id', 'name'),
             'archived' => $archived,
+            'storage' => SiteImageQuota::summary($site),
             'images' => $page,
             'samples' => array_map(fn (string $id, string $label) => ['id' => $id, 'label' => $label], array_keys(SampleImages::STYLES), SampleImages::STYLES),
         ]);

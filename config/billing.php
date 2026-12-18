@@ -36,6 +36,13 @@ return [
         ],
     ],
 
+    // Image storage per website, in megabytes. Free and Plus differ only while
+    // Plus is for sale; otherwise the Plus value applies. 0 means no limit.
+    'storage' => [
+        'free' => (int) env('STORAGE_FREE_MB', 500),
+        'plus' => (int) env('STORAGE_PLUS_MB', 5000),
+    ],
+
     // Confirmation emails to visitors, counted per account. Anyone can type any
     // address into a form, so these stay low.
     'confirmations' => [

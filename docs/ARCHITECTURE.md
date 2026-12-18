@@ -105,6 +105,10 @@ Before starting a checkout the application asks Stripe for an existing subscript
 
 `Billing::offersUpgrade()` decides whether to suggest Plus for a website: Plus is for sale and the website is neither allowed custom domains nor suspended. It drives the sidebar link, the Website settings summary, and the card on Publishing, so self-hosted installations show none of them. `resources/js/components/plus-benefits.tsx` holds the benefits the prompts list.
 
+### Image storage
+
+`SiteImageQuota` compares a website's stored image bytes with `billing.storage.free` or `billing.storage.plus` (megabytes, 0 for unlimited), chosen by `Site::hasPlusFeatures()`, so an installation that does not sell Plus applies the Plus value. `SiteImageStore::add` is the only way images are written and checks the allowance under the site row lock, which covers uploads, sample art, and stock photos. A refusal never removes existing images.
+
 ### Archiving a website
 
 `sites.archived_at` marks an archived website. It goes offline (`LivePublication` skips it) but keeps `live_publication_id`, so restoring brings back the last published version without republishing. Archived websites do not count toward the Free-website limit in `Billing::websitesBlockingAnother`; restoring a non-Plus website is refused while another active non-Plus website exists. Archiving does not cancel a Plus subscription (the confirmation says so); deleting still does. `EnsureSiteNotArchived` redirects every route under an archived website to the archived list, except archive/restore and delete. Both actions are on each dashboard card and in Website settings.

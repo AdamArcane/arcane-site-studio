@@ -33,11 +33,30 @@ import { WorkspaceHeader, WorkspacePage } from '@/components/workspace-page';
 type Props = {
     site: SiteSummary;
     archived: boolean;
+    storage: { used: number; limit: number | null };
     images: Paginated<{ id: string; name: string }>;
     samples: { id: string; label: string }[];
 };
 
-export default function Media({ site, archived, images, samples }: Props) {
+function formatBytes(bytes: number): string {
+    if (bytes >= 1024 ** 3) {
+        return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+    }
+
+    return `${Math.round(bytes / 1024 ** 2)} MB`;
+}
+
+export default function Media({
+    site,
+    archived,
+    storage,
+    images,
+    samples,
+}: Props) {
+    const percent = storage.limit
+        ? Math.min(100, Math.round((storage.used / storage.limit) * 100))
+        : 0;
+
     return (
         <WorkspacePage>
             <Head title={`Media library · ${site.name}`} />
@@ -71,6 +90,27 @@ export default function Media({ site, archived, images, samples }: Props) {
                                     uploaded images in your pages or as your
                                     website logo.
                                 </p>
+                                {storage.limit !== null && (
+                                    <div className="max-w-sm space-y-1.5">
+                                        <div
+                                            role="progressbar"
+                                            aria-label="Image storage used"
+                                            aria-valuemin={0}
+                                            aria-valuemax={100}
+                                            aria-valuenow={percent}
+                                            className="h-1.5 overflow-hidden rounded-full bg-muted"
+                                        >
+                                            <div
+                                                className={`h-full rounded-full ${percent >= 90 ? 'bg-destructive' : 'bg-primary'}`}
+                                                style={{ width: `${percent}%` }}
+                                            />
+                                        </div>
+                                        <p className="text-xs text-muted-foreground">
+                                            {formatBytes(storage.used)} of{' '}
+                                            {formatBytes(storage.limit)} used
+                                        </p>
+                                    </div>
+                                )}
                                 <div className="flex flex-col gap-2 sm:flex-row">
                                     <Input
                                         id="image"
