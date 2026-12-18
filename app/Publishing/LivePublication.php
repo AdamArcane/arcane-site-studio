@@ -25,6 +25,8 @@ class LivePublication
 
         $query = Site::query()->whereNotNull('live_publication_id')
             ->whereNull('suspended_at')
+            // Archived websites go offline but keep their live version for restoring.
+            ->whereNull('archived_at')
             ->whereHas('user', fn (Builder $owner) => $owner->whereNull('suspended_at'));
 
         if (str_ends_with($host, '.'.$domain)) {

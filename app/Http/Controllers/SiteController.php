@@ -35,15 +35,28 @@ class SiteController extends Controller
 {
     public function index(Request $request): Response
     {
-        $free = Billing::websitesBlockingAnother($request->user());
+        $user = $request->user();
+        $free = Billing::websitesBlockingAnother($user);
+        $archived = $request->boolean('archived');
+
+        $sites = $user->sites()
+            ->select(['id', 'name', 'suspended_at', 'archived_at'])
+            ->when($archived, fn (Builder $query) => $query->whereNotNull('archived_at'), fn (Builder $query) => $query->whereNull('archived_at'))
+            ->withCount('pages')
+            ->latest('id')
+            ->paginate(24)->withQueryString();
+        // Deleting cancels a Plus subscription, which the confirmation says.
+        $sites->through(fn (Site $site) => [
+            ...$site->only('id', 'name', 'suspended_at', 'pages_count'),
+            'archived' => $site->archived_at !== null,
+            'subscribed' => Billing::subscription($site->setRelation('user', $user)) !== null,
+        ]);
 
         return Inertia::render('dashboard', [
             'upgradeToAdd' => $free->isEmpty() ? null : ['name' => $free->first()->name, 'count' => $free->count()],
-            'sites' => $request->user()->sites()
-                ->select(['id', 'name', 'suspended_at'])
-                ->withCount('pages')
-                ->latest('id')
-                ->paginate(24),
+            'archived' => $archived,
+            'archivedCount' => $user->sites()->whereNotNull('archived_at')->count(),
+            'sites' => $sites,
         ]);
     }
 
@@ -204,6 +217,45 @@ class SiteController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Website settings saved.']);
 
         return to_route('sites.settings', $site);
+    }
+
+    /** Takes a website offline and out of the Free limit, or brings it back. */
+    public function archive(Request $request, Site $site): RedirectResponse
+    {
+        Gate::authorize('update', $site);
+        $archive = (bool) $request->validate(['archived' => ['required', 'boolean']])['archived'];
+
+        $error = DB::transaction(function () use ($site, $archive): ?string {
+            // Locked so restoring two websites at once cannot both pass the check.
+            $user = User::query()->lockForUpdate()->findOrFail($site->user_id);
+            $site = $user->sites()->lockForUpdate()->findOrFail($site->id);
+            if (($site->archived_at !== null) === $archive) {
+                return null;
+            }
+
+            if (! $archive) {
+                $site->setRelation('user', $user);
+                if (! $site->hasPlus() && Billing::websitesBlockingAnother($user)->isNotEmpty()) {
+                    return 'Upgrade your other Free website to Plus, or delete or archive it, before restoring this one.';
+                }
+            }
+
+            $site->forceFill(['archived_at' => $archive ? now() : null])->save();
+
+            return null;
+        });
+
+        if ($error !== null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => $error]);
+
+            return back(fallback: route('dashboard', ['archived' => 1]));
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $archive
+            ? "“{$site->name}” is archived and offline. Restore it any time."
+            : "“{$site->name}” is restored. Its last published version is live again."]);
+
+        return to_route('dashboard', $archive ? [] : ['archived' => 0]);
     }
 
     public function destroy(Site $site): RedirectResponse

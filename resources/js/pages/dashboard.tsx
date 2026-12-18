@@ -1,23 +1,146 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowUpRight, PanelsTopLeft, Plus } from 'lucide-react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import {
+    Archive,
+    ArchiveRestore,
+    ArrowUpRight,
+    EllipsisVertical,
+    PanelsTopLeft,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import { Pagination } from '@/builder/pagination';
 import type { Paginated, SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { WorkspacePage } from '@/components/workspace-page';
 import { dashboard } from '@/routes';
 import { edit as billing } from '@/routes/billing';
-import { show, store } from '@/routes/sites';
+import { archive, destroy, show, store } from '@/routes/sites';
 import './dashboard.css';
 
-type Props = {
-    sites: Paginated<
-        SiteSummary & { pages_count: number; suspended_at: string | null }
-    >;
-    upgradeToAdd: { name: string; count: number } | null;
+type DashboardSite = SiteSummary & {
+    pages_count: number;
+    suspended_at: string | null;
+    archived: boolean;
+    subscribed: boolean;
 };
+
+type Props = {
+    sites: Paginated<DashboardSite>;
+    upgradeToAdd: { name: string; count: number } | null;
+    archived: boolean;
+    archivedCount: number;
+};
+
+function SiteActions({ site }: { site: DashboardSite }) {
+    function setArchived(archived: boolean) {
+        if (
+            archived &&
+            !window.confirm(
+                site.subscribed
+                    ? `Archive “${site.name}”? It goes offline, but its Plus subscription keeps billing until you cancel it. You can restore it any time.`
+                    : `Archive “${site.name}”? It goes offline and stops counting toward your website limit. You can restore it any time.`,
+            )
+        ) {
+            return;
+        }
+
+        router.put(
+            archive.url(site.id),
+            { archived },
+            { preserveScroll: true },
+        );
+    }
+
+    function remove() {
+        if (
+            window.confirm(
+                site.subscribed
+                    ? `Permanently delete “${site.name}” and all its pages? Its Plus subscription is cancelled immediately, without a refund for unused time.`
+                    : `Permanently delete “${site.name}” and all its pages? This cannot be undone.`,
+            )
+        ) {
+            router.delete(destroy.url(site.id), { preserveScroll: true });
+        }
+    }
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="secondary"
+                    size="icon"
+                    className="absolute top-3 right-3 z-10 size-9 shadow-sm"
+                    aria-label={`Actions for ${site.name}`}
+                >
+                    <EllipsisVertical aria-hidden="true" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                {site.archived ? (
+                    <DropdownMenuItem onSelect={() => setArchived(false)}>
+                        <ArchiveRestore aria-hidden="true" /> Restore
+                    </DropdownMenuItem>
+                ) : (
+                    <DropdownMenuItem onSelect={() => setArchived(true)}>
+                        <Archive aria-hidden="true" /> Archive
+                    </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={remove}>
+                    <Trash2 aria-hidden="true" /> Delete…
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+function Filter({
+    archived,
+    archivedCount,
+}: {
+    archived: boolean;
+    archivedCount: number;
+}) {
+    if (!archived && archivedCount === 0) {
+        return null;
+    }
+
+    const tab = (active: boolean) =>
+        `rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring ${
+            active
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted'
+        }`;
+
+    return (
+        <nav aria-label="Website list" className="flex gap-1">
+            <Link
+                href={dashboard()}
+                className={tab(!archived)}
+                aria-current={archived ? undefined : 'page'}
+            >
+                Active
+            </Link>
+            <Link
+                href={dashboard({ query: { archived: 1 } })}
+                className={tab(archived)}
+                aria-current={archived ? 'page' : undefined}
+            >
+                Archived{archivedCount ? ` (${archivedCount})` : ''}
+            </Link>
+        </nav>
+    );
+}
 
 function siteInitial(name: string) {
     // Preserve emoji and other composed characters from website names.
@@ -25,7 +148,12 @@ function siteInitial(name: string) {
     return segments.segment(name).containing(0)?.segment.toLocaleUpperCase();
 }
 
-export default function Dashboard({ sites, upgradeToAdd }: Props) {
+export default function Dashboard({
+    sites,
+    upgradeToAdd,
+    archived,
+    archivedCount,
+}: Props) {
     return (
         <WorkspacePage>
             <Head title="Your websites" />
@@ -83,13 +211,25 @@ export default function Dashboard({ sites, upgradeToAdd }: Props) {
                 )}
             </header>
 
+            <Filter archived={archived} archivedCount={archivedCount} />
             {sites.data.length ? (
                 <ul className="grid gap-4 sm:grid-cols-2 lg:gap-5 xl:grid-cols-3">
                     {sites.data.map((site) => (
-                        <li key={site.id} className="min-w-0">
+                        <li key={site.id} className="relative min-w-0">
+                            <SiteActions site={site} />
                             <Link
-                                href={show(site.id)}
-                                className="websites-card group block h-full overflow-hidden rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring"
+                                href={site.archived ? '#' : show(site.id)}
+                                {...(site.archived
+                                    ? {
+                                          'aria-disabled': true,
+                                          tabIndex: -1,
+                                          onClick: (event) =>
+                                              event.preventDefault(),
+                                      }
+                                    : {})}
+                                className={`websites-card group block h-full overflow-hidden rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring ${
+                                    site.archived ? 'opacity-70 grayscale' : ''
+                                }`}
                             >
                                 <div
                                     className="websites-cover"
@@ -122,6 +262,11 @@ export default function Dashboard({ sites, upgradeToAdd }: Props) {
                                             {site.pages_count === 1
                                                 ? 'page'
                                                 : 'pages'}
+                                            {site.archived && (
+                                                <span className="font-medium">
+                                                    {' · Archived'}
+                                                </span>
+                                            )}
                                             {site.suspended_at && (
                                                 <span className="font-medium text-destructive">
                                                     {' · Suspended'}
@@ -149,10 +294,14 @@ export default function Dashboard({ sites, upgradeToAdd }: Props) {
                         <PanelsTopLeft size={21} />
                     </span>
                     <h2 className="font-serif text-2xl tracking-tight">
-                        Start with your first website
+                        {archived
+                            ? 'No archived websites'
+                            : 'Start with your first website'}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Create a website above to start editing its homepage.
+                        {archived
+                            ? 'Archived websites are offline and appear here until you restore or delete them.'
+                            : 'Create a website above to start editing its homepage.'}
                     </p>
                 </section>
             )}

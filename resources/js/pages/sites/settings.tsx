@@ -1,4 +1,5 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Archive } from 'lucide-react';
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { SiteSummary } from '@/builder/types';
@@ -13,6 +14,7 @@ import { edit as billing } from '@/routes/billing';
 import { edit as editCss } from '@/routes/site-css';
 import { edit as editSeo } from '@/routes/site-seo';
 import * as sites from '@/routes/sites';
+import { archive as archiveSite } from '@/routes/sites';
 
 type TextField =
     | 'kind'
@@ -409,23 +411,56 @@ function WebsiteSettingsForm({
                         </p>
                     </details>
                 )}
-                <Form
-                    {...sites.destroy.form(site.id)}
-                    className="border-t pt-5"
-                    onBefore={() =>
-                        window.confirm(
-                            subscribed
-                                ? `Permanently delete “${site.name}” and all its pages? Its Plus subscription is cancelled immediately, without a refund for unused time.`
-                                : `Permanently delete “${site.name}” and all its pages?`,
-                        )
-                    }
-                >
-                    {({ processing }) => (
-                        <Button variant="destructive" disabled={processing}>
-                            Delete website
+                <div className="space-y-3 border-t pt-5">
+                    <h2 className="font-serif text-2xl tracking-tight">
+                        Archive or delete
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        Archiving takes the website offline and stops it
+                        counting toward your website limit. Restore it any time
+                        from your websites list.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                if (
+                                    window.confirm(
+                                        subscribed
+                                            ? `Archive “${site.name}”? It goes offline, but its Plus subscription keeps billing until you cancel it.`
+                                            : `Archive “${site.name}”? It goes offline until you restore it.`,
+                                    )
+                                ) {
+                                    router.put(archiveSite.url(site.id), {
+                                        archived: true,
+                                    });
+                                }
+                            }}
+                        >
+                            <Archive aria-hidden="true" /> Archive website
                         </Button>
-                    )}
-                </Form>
+                        <Form
+                            {...sites.destroy.form(site.id)}
+                            onBefore={() =>
+                                window.confirm(
+                                    subscribed
+                                        ? `Permanently delete “${site.name}” and all its pages? Its Plus subscription is cancelled immediately, without a refund for unused time.`
+                                        : `Permanently delete “${site.name}” and all its pages?`,
+                                )
+                            }
+                        >
+                            {({ processing }) => (
+                                <Button
+                                    variant="destructive"
+                                    disabled={processing}
+                                >
+                                    Delete website
+                                </Button>
+                            )}
+                        </Form>
+                    </div>
+                </div>
             </section>
             <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-6">
                 <h2 className="font-serif text-2xl tracking-tight">

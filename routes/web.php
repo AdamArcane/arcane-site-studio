@@ -19,6 +19,7 @@ use App\Http\Controllers\SiteSeoController;
 use App\Http\Controllers\SiteSetupController;
 use App\Http\Controllers\SiteThemeController;
 use App\Http\Controllers\StockImageController;
+use App\Http\Middleware\EnsureSiteNotArchived;
 use Illuminate\Support\Facades\Route;
 
 Route::withoutMiddleware('web')->group(__DIR__.'/published.php');
@@ -34,9 +35,10 @@ Route::middleware(['signed', 'throttle:12,1'])->group(function () {
     Route::post('contact-notifications/{site}/{hash}', [ContactNotificationController::class, 'confirm']);
 });
 
-Route::middleware(['auth', 'verified'])->scopeBindings()->group(function () {
+Route::middleware(['auth', 'verified', EnsureSiteNotArchived::class])->scopeBindings()->group(function () {
     Route::get('dashboard', [SiteController::class, 'index'])->name('dashboard');
     Route::resource('sites', SiteController::class)->only(['store', 'show', 'update', 'destroy']);
+    Route::put('sites/{site}/archive', [SiteController::class, 'archive'])->name('sites.archive');
     Route::get('sites/{site}/settings', [SiteController::class, 'settings'])->name('sites.settings');
     Route::get('sites/{site}/setup', [SiteSetupController::class, 'show'])->name('site-setup.show');
     Route::post('sites/{site}/setup', [SiteSetupController::class, 'store'])->middleware('throttle:10,1')->name('site-setup.store');

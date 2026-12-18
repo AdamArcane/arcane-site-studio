@@ -66,7 +66,7 @@ class Billing
         }
 
         /** @var Collection<int, Site> $sites */
-        $sites = $user->sites()->oldest('id')->get();
+        $sites = $user->sites()->whereNull('archived_at')->oldest('id')->get();
 
         return $sites->reject(fn (Site $site): bool => $site->setRelation('user', $user)->hasPlus())->values();
     }

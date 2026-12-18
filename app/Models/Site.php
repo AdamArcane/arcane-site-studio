@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $live_publication_id
  * @property int $publication_version
  * @property Carbon|null $suspended_at
+ * @property Carbon|null $archived_at
  * @property bool $custom_domains_enabled
  * @property bool $contact_notifications_enabled
  * @property string|null $contact_notification_email
@@ -166,6 +167,7 @@ class Site extends Model
             'live_publication_id' => 'integer',
             'publication_version' => 'integer',
             'suspended_at' => 'datetime',
+            'archived_at' => 'datetime',
             'custom_domains_enabled' => 'boolean',
             'contact_notifications_enabled' => 'boolean',
             'contact_notification_email_verified_at' => 'datetime',
