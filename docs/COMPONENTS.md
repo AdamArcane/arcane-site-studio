@@ -68,11 +68,11 @@ The **Style** tab stores block-specific overrides in optional `contentStyle` pro
 
 The website’s **Header and footer** tool controls its logo, navigation, header button, phone, footer text and links, social profiles, and copyright line, with a live preview beside the form. These settings follow publication snapshots and rollbacks along with the theme and pages.
 
-| Setting | Values (first is the default) |
-| --- | --- |
-| Header layout | `split` (logo left), `centered`, `middle` (links centered, button right) |
-| Footer layout | `simple`, `centered`, `columns` |
-| Header and footer background | `page`, `accent`, `dark` |
+| Setting                      | Values (first is the default)                                            |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| Header layout                | `split` (logo left), `centered`, `middle` (links centered, button right) |
+| Footer layout                | `simple`, `centered`, `columns`                                          |
+| Header and footer background | `page`, `accent`, `dark`                                                 |
 
 Below 40rem of header width the links and button move into a menu built on `<details>`, so it works before JavaScript loads. The header can also stay visible while scrolling. The `published-header`, `published-brand`, and `site-shared-footer` class names are targets for custom CSS; keep them stable.
 
