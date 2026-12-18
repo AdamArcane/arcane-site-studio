@@ -87,7 +87,7 @@ The **Style** tab adapts to the selected block. For example, customize image cro
 
 In a **Social links** block, an exclamation mark identifies each profile without a link on the edit canvas. Click a profile to open its fields under **Content**, where you can add its URL, choose its icon, or search the Lucide library. Under **Style**, choose the shape, size in pixels, icon color, and shape color for every link. Use the color swatch or enter a six-digit hex code in the field beside it. Choose **Icons only** under **Labels** to hide visible labels and button frames. With labels shown, **Button style** offers outlines, solid theme color, or platform colors. **Button layout** arranges links in a row or a vertical stack, or places each icon above its label.
 
-On the website screen, open **Header and footer** and select **Choose logo** to use the same image picker. Set navigation, footer links, and contact details, then preview the result before publishing. Publishing and rollback include the shared header and footer.
+On the website screen, open **Header and footer** and select **Choose logo** to use the same image picker. Pick header and footer layouts and backgrounds, add a header button, and set navigation, footer links, social profiles, and contact details; the preview beside the form shows desktop and phone widths. Each page’s settings can add it to or remove it from the automatic menus. Publishing and rollback include the shared header and footer.
 
 ## Publish a website
 

@@ -76,6 +76,8 @@ class PublishedSiteController extends Controller
             'title' => $item['title'],
             'url' => $item['slug'] === $snapshot['homepage'] ? '/' : '/'.$item['slug'],
             'current' => $item['slug'] === $slug,
+            'header' => $item['show_in_header'] ?? true,
+            'footer' => $item['show_in_footer'] ?? false,
         ])->all();
         $links = ['/' => '/'];
         foreach ($pages as $item) {

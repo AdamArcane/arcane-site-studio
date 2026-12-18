@@ -19,7 +19,9 @@
 
 `sites.theme` stores the brand and page background colors as six-digit hex values and the heading and body font presets. A null theme uses the default burgundy and white palette and the existing serif headings and sans-serif body. Theme changes leave page documents and draft versions intact.
 
-`sites.chrome` stores optional shared header and footer settings, including a site-owned logo ID and ordered navigation and footer links. A null value preserves the original publication header.
+`sites.chrome` stores optional shared header and footer settings, including a site-owned logo ID and ordered navigation and footer links. A null value preserves the original publication header. The layout keys (`headerLayout`, `headerTone`, `headerSticky`, `headerButton`, `footerLayout`, `footerTone`, `footerCopyright`, `socialLinks`) are optional, and a missing key keeps the original look, so older snapshots need no migration.
+
+`pages.show_in_header` (default true) and `pages.show_in_footer` (default false) place a page in the automatic menus. Snapshot page entries copy both; entries without them use the same defaults.
 
 `site_images` belongs to a site and stores a UUID, display filename, validated MIME type, and optional archive timestamp. A document stores that UUID in its section props. The bytes live on the private media disk under the owner and site IDs. Uploads are re-encoded before storage, which drops camera metadata, applies the JPEG orientation, and limits the longest side to 2560 pixels. Files stored before this change keep their original bytes. Archived images remain resolvable by existing documents.
 

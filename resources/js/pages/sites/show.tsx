@@ -14,6 +14,8 @@ import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Pagination } from '@/builder/pagination';
 import { PublishPageDialog } from '@/builder/publish-page-dialog';
+import { MenuFields } from '@/builder/menu-fields';
+import type { Menus } from '@/builder/menu-fields';
 import { fetchPageIssues } from '@/builder/readiness';
 import type { Issue } from '@/builder/readiness';
 import type {
@@ -44,6 +46,7 @@ import './show.css';
 
 type Props = {
     site: SiteSummary;
+    menus: Menus;
     archived: boolean;
     canSetUp: boolean;
     publishStatus: SitePublish | null;
@@ -53,6 +56,8 @@ type Props = {
         SavedPage & {
             seo_title: string | null;
             seo_description: string | null;
+            show_in_header: boolean;
+            show_in_footer: boolean;
             live: boolean;
             liveHomepage: boolean;
         }
@@ -100,6 +105,7 @@ function IconAction({
 
 export default function Site({
     site,
+    menus,
     archived,
     canSetUp,
     publishStatus,
@@ -581,6 +587,16 @@ export default function Site({
                                                     <InputError
                                                         message={
                                                             errors.seo_description
+                                                        }
+                                                    />
+                                                    <MenuFields
+                                                        siteId={site.id}
+                                                        menus={menus}
+                                                        header={
+                                                            page.show_in_header
+                                                        }
+                                                        footer={
+                                                            page.show_in_footer
                                                         }
                                                     />
                                                     <Button

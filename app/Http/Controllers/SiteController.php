@@ -14,6 +14,7 @@ use App\Publishing\PublishingHost;
 use App\Publishing\SiteSnapshot;
 use App\SiteDesign\GuidedSetup;
 use App\SiteDesign\PageTemplates;
+use App\SiteDesign\SiteDesign;
 use App\SiteDesign\SiteImageStorage;
 use App\SiteDesign\StockImages;
 use App\SiteGeneration\WebsiteBrief;
@@ -91,7 +92,7 @@ class SiteController extends Controller
         $domain = PublishingHost::domain();
         $archived = $request->boolean('archived');
         $pages = $site->pages()->when($archived, fn (Builder $query) => $query->onlyTrashed())
-            ->select(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description'])
+            ->select(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description', 'show_in_header', 'show_in_footer'])
             ->oldest('id')->paginate(24)->withQueryString();
 
         // Removing the last entry on a later page must not leave an empty screen.
@@ -101,7 +102,7 @@ class SiteController extends Controller
 
         // Publishing releases every saved page, so the status looks past this list.
         $allPages = $domain === null ? null : $site->pages()->oldest('id')
-            ->get(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description', 'content']);
+            ->get(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description', 'show_in_header', 'show_in_footer', 'content']);
 
         return Inertia::render('sites/show', [
             'publishStatus' => $allPages === null || $allPages->isEmpty() ? null : [
@@ -125,6 +126,7 @@ class SiteController extends Controller
                 'stockPhotos' => StockImages::enabled(),
             ],
             'site' => $site->only('id', 'name'),
+            'menus' => SiteDesign::menus($site),
             'publication' => [
                 'domain' => $domain,
                 'subdomain' => $site->public_subdomain,
@@ -139,7 +141,7 @@ class SiteController extends Controller
             'pages' => $pages->through(function (Page $page) use ($snapshot): array {
                 $index = $snapshot === null ? null : SiteSnapshot::pageIndex($snapshot, $page);
 
-                return $page->only('id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description') + [
+                return $page->only('id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description', 'show_in_header', 'show_in_footer') + [
                     'live' => $index !== null,
                     'liveHomepage' => $index !== null && $snapshot['pages'][$index]['slug'] === $snapshot['homepage'],
                 ];

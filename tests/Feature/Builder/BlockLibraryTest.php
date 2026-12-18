@@ -375,3 +375,61 @@ it('saves Services and Text layout variants and rejects unknown ones', function 
             ->assertUnprocessable();
     }
 });
+
+it('publishes header and footer layout options and rejects unknown ones', function () {
+    $settings = route('site-chrome.update', $this->site);
+    $chrome = [
+        'logoId' => null, 'logoAlt' => null, 'showNavigation' => true, 'navigation' => [],
+        'footerText' => null, 'footerLinks' => [], 'phone' => null,
+        'headerLayout' => 'middle', 'headerTone' => 'dark', 'headerSticky' => true,
+        'headerButton' => ['label' => 'Book now', 'url' => '/home'],
+        'footerLayout' => 'columns', 'footerTone' => 'accent', 'footerCopyright' => true,
+        'socialLinks' => [['label' => 'Instagram', 'url' => 'https://instagram.com/studio']],
+    ];
+
+    $this->put($settings, $chrome)->assertSessionHasNoErrors()->assertRedirect();
+    expect(sortKeys($this->site->refresh()->chrome))->toBe(sortKeys($chrome));
+
+    $this->putJson($settings, [
+        ...$chrome,
+        'headerLayout' => 'floating',
+        'footerTone' => 'pink',
+        'headerButton' => ['label' => 'Run', 'url' => 'javascript:alert(1)'],
+        'socialLinks' => [['label' => 'Bad', 'url' => 'javascript:alert(1)']],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['headerLayout', 'footerTone', 'headerButton.url', 'socialLinks.0.url']);
+
+    $this->put($settings, [...$chrome, 'headerButton' => null])->assertSessionHasNoErrors();
+    expect($this->site->refresh()->chrome['headerButton'])->toBeNull();
+    $this->get(route('site-chrome.edit', $this->site))->assertInertia(fn (Assert $view) => $view->has('pages', 1));
+});
+
+it('lists pages in the menus their settings choose, once published', function () {
+    $about = $this->site->pages()->create(['title' => 'About', 'slug' => 'about', 'content' => ['root' => [], 'content' => []]]);
+    $menus = fn (string $url) => collect($this->get($url)->viewData('payload')['navigation'])
+        ->map(fn (array $page) => [$page['title'], $page['header'], $page['footer']])->all();
+    $site = $this->site->refresh();
+    $this->post(route('publications.store', $site), [
+        'source' => SiteSnapshot::fingerprint($site, $site->pages()->oldest('id')->get()),
+        'version' => 0, 'homepage' => $this->home->id, 'subdomain' => 'studio-menus',
+    ])->assertSessionHasNoErrors();
+    $public = 'http://studio-menus.sites.example.test/';
+    // Built now: visiting the public host changes where later routes point.
+    $settings = route('pages.update', [$site, $about]);
+    $publish = route('publications.store', $site);
+    expect($menus($public))->toBe([['Home', true, false], ['About', true, false]]);
+
+    $this->put($settings, [
+        'title' => 'About', 'slug' => 'about', 'show_in_header' => '0', 'show_in_footer' => '1',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    expect($menus($public))->toBe([['Home', true, false], ['About', true, false]]);
+
+    $site->refresh();
+    $pages = $site->pages()->oldest('id')->get();
+    expect(SiteSnapshot::changes($site, $site->publications()->find($site->live_publication_id)->snapshot, $pages, $this->home->id))
+        ->not->toBeEmpty();
+    $this->post($publish, [
+        'source' => SiteSnapshot::fingerprint($site, $pages),
+        'version' => $site->publication_version, 'homepage' => $this->home->id,
+    ])->assertSessionHasNoErrors();
+    expect($menus($public))->toBe([['Home', true, false], ['About', false, true]]);
+});

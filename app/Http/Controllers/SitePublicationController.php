@@ -26,12 +26,12 @@ class SitePublicationController extends Controller
     public function index(Site $site): Response
     {
         Gate::authorize('view', $site);
-        $pages = $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description', 'content']);
+        $pages = $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description', 'show_in_header', 'show_in_footer', 'content']);
         $live = $site->publications()->find($site->live_publication_id);
 
         return Inertia::render('sites/publishing', [
             'site' => $site->only('id', 'name', 'public_subdomain', 'publication_version', 'live_publication_id', 'suspended_at'),
-            'pages' => $pages->map->only('id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description'),
+            'pages' => $pages->map->only('id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description', 'show_in_header', 'show_in_footer'),
             'checks' => PageReadiness::forPages($site, $pages),
             'domain' => PublishingHost::domain(),
             'publicUrl' => PublicAddress::for($site),

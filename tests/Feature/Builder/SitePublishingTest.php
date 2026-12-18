@@ -101,7 +101,7 @@ it('publishes an approved theme and homepage and leaves all later draft edits pr
     $payload = $response->viewData('payload');
     expect($payload['name'])->toBe('Studio North')
         ->and($payload['document']['content'][0]['props']['heading'])->toBe('Our studio')
-        ->and($payload['navigation'][1])->toBe(['title' => 'Our studio', 'url' => '/', 'current' => true])
+        ->and($payload['navigation'][1])->toBe(['title' => 'Our studio', 'url' => '/', 'current' => true, 'header' => true, 'footer' => false])
         ->and($payload['design']['theme']['accent'])->toBe('#214d42')
         ->and($payload)->not->toHaveKey('auth');
 

@@ -66,7 +66,17 @@ The **Style** tab stores block-specific overrides in optional `contentStyle` pro
 
 **Site theme** offers eight presets (Midnight, Editorial, Garden, Coast, Ember, Noir, Blush, Sand), the brand and background colors, heading and body fonts, and a corner style. A preset only fills the form. The saved theme stores `accent`, `surface`, `headingFont`, `bodyFont`, optional `radius` (`sharp`, `soft`, `round`; missing means soft), and optional `rhythm` (`plain` or `alternate`; missing means plain, and websites that have not saved a theme default to alternate). With `alternate`, every second content section on a page gets the soft accent background. Heroes, calls to action, and widgets are not counted and restart the pattern, and a block's own background choice always wins. The editor, previews, and published pages compute it at render time from the page order; nothing is stored on the blocks. Fonts are `serif`, `sans`, `mono` (system stacks) plus bundled Inter, DM Sans, Manrope, Plus Jakarta Sans, Space Grotesk, Fraunces, Playfair Display, Lora, and DM Serif Display. Each font sets the heading weight so display faces with one weight are never faux-bolded. Published pages request only the font files their theme selects. The key list lives in `SiteDesign::FONTS`, `resources/js/builder/theme.ts`, and `vite.config.ts`; keep them aligned.
 
-The website’s **Header and footer** tool controls its logo, navigation, phone, and footer text and links. Navigation uses the website’s page list when the custom list is empty. These settings follow publication snapshots and rollbacks along with the theme and pages.
+The website’s **Header and footer** tool controls its logo, navigation, header button, phone, footer text and links, social profiles, and copyright line, with a live preview beside the form. These settings follow publication snapshots and rollbacks along with the theme and pages.
+
+| Setting | Values (first is the default) |
+| --- | --- |
+| Header layout | `split` (logo left), `centered`, `middle` (links centered, button right) |
+| Footer layout | `simple`, `centered`, `columns` |
+| Header and footer background | `page`, `accent`, `dark` |
+
+Below 40rem of header width the links and button move into a menu built on `<details>`, so it works before JavaScript loads. The header can also stay visible while scrolling. The `published-header`, `published-brand`, and `site-shared-footer` class names are targets for custom CSS; keep them stable.
+
+Each page’s settings choose **Show in header menu** (on by default) and **Show in footer** (off). These shape the automatic lists. A custom navigation list replaces the header choice, and a custom footer link list replaces the footer choice. Like other page settings, they go live when the page is published.
 
 **Guided setup** (`app/SiteDesign/GuidedSetup.php`) builds ordinary validated documents from the page templates and the owner’s answers; it adds no block types or props. **Publish checks** (`app/Publishing/PageReadiness.php`) read published-visible blocks only. Template guidance is detected by exact text from `PageTemplates::guidance()`, so new placeholder copy belongs in `PageTemplates`.
 

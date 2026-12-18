@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * @phpstan-type PublishedPage array{id?: int, draft_version?: int, title: string, slug: string, seo_title?: string|null, seo_description?: string|null, document: array<string, mixed>}
+ * @phpstan-type PublishedPage array{id?: int, draft_version?: int, title: string, slug: string, seo_title?: string|null, seo_description?: string|null, show_in_header?: bool, show_in_footer?: bool, document: array<string, mixed>}
  *
  * @phpstan-import-type Chrome from Site
  *

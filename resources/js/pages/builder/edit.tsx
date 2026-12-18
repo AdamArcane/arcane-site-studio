@@ -13,12 +13,16 @@ import {
     revisions,
 } from '@/routes/pages';
 import { show } from '@/routes/sites';
+import type { Menus } from '@/builder/menu-fields';
 
 type Props = {
     site: SiteSummary;
+    menus: Menus;
     page: SavedPage & {
         seo_title: string | null;
         seo_description: string | null;
+        show_in_header: boolean;
+        show_in_footer: boolean;
     };
     document: BuilderDocument;
     design: SiteDesign;
@@ -29,6 +33,7 @@ type Props = {
 
 export default function Editor({
     site,
+    menus,
     page,
     document,
     design,
@@ -61,7 +66,7 @@ export default function Editor({
                 pages,
                 publishUrl: publish.url(params),
             }}
-            pageSettings={{ siteId: site.id, siteName: site.name, page }}
+            pageSettings={{ siteId: site.id, siteName: site.name, page, menus }}
             backUrl={show.url(site.id)}
             backLabel="Back to website pages"
             previewUrl={preview.url(params)}

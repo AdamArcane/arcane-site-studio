@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Builder\BlockLinks;
+use App\Models\Page;
 use App\Models\Site;
 use App\SiteDesign\SiteDesign;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,13 @@ class SiteChromeController extends Controller
                 'navigation' => [], 'footerText' => null, 'footerLinks' => [], 'phone' => null,
             ],
             'design' => SiteDesign::forDocument($site, ['content' => []], editing: true),
+            'pages' => $site->pages()->oldest('id')->get(['id', 'title', 'show_in_header', 'show_in_footer'])
+                ->map(fn (Page $page) => [
+                    'title' => $page->title,
+                    'url' => route('pages.preview', [$site, $page], absolute: false),
+                    'header' => $page->show_in_header,
+                    'footer' => $page->show_in_footer,
+                ]),
         ]);
     }
 
@@ -47,6 +55,19 @@ class SiteChromeController extends Controller
             'footerLinks.*.label' => ['required', 'string', 'max:80'],
             'footerLinks.*.url' => ['required', 'string', 'max:2048', BlockLinks::link()],
             'phone' => ['present', 'nullable', 'string', 'regex:'.BlockLinks::PHONE],
+            'headerLayout' => ['sometimes', 'string', 'in:split,centered,middle'],
+            'headerTone' => ['sometimes', 'string', 'in:page,accent,dark'],
+            'headerSticky' => ['sometimes', 'boolean'],
+            'headerButton' => ['sometimes', 'nullable', 'array:label,url'],
+            'headerButton.label' => ['required_with:headerButton', 'string', 'max:40'],
+            'headerButton.url' => ['required_with:headerButton', 'string', 'max:2048', BlockLinks::link()],
+            'footerLayout' => ['sometimes', 'string', 'in:simple,centered,columns'],
+            'footerTone' => ['sometimes', 'string', 'in:page,accent,dark'],
+            'footerCopyright' => ['sometimes', 'boolean'],
+            'socialLinks' => ['sometimes', 'array', 'list', 'max:8'],
+            'socialLinks.*' => ['required', 'array:label,url'],
+            'socialLinks.*.label' => ['required', 'string', 'max:80'],
+            'socialLinks.*.url' => ['required', 'string', 'max:2048', BlockLinks::link()],
         ]);
 
         if ($input['logoId'] !== null && $site->images()->whereKey($input['logoId'])->value('id') !== $input['logoId']) {
@@ -55,6 +76,11 @@ class SiteChromeController extends Controller
 
         /** @var Chrome $chrome */
         $chrome = ['showNavigation' => (bool) $input['showNavigation']] + $input;
+        foreach (['headerSticky', 'footerCopyright'] as $flag) {
+            if (array_key_exists($flag, $chrome)) {
+                $chrome[$flag] = (bool) $chrome[$flag];
+            }
+        }
         $site->chrome = $chrome;
         $site->save();
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Header and footer saved.']);

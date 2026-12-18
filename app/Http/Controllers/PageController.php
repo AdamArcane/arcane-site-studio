@@ -74,13 +74,14 @@ class PageController extends Controller
             $draft = SiteSnapshot::page($page);
             $published['document'] = PuckDocument::forEditor($published['document']);
             $legacyDefaults = array_intersect_key($draft, array_flip(['id', 'draft_version']))
-                + ['seo_title' => null, 'seo_description' => null];
+                + ['seo_title' => null, 'seo_description' => null, 'show_in_header' => true, 'show_in_footer' => false];
             $matchesPublication = $draft == ($published + $legacyDefaults);
         }
 
         return Inertia::render('builder/edit', [
             'site' => $site->only('id', 'name'),
-            'page' => $page->only('id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description'),
+            'page' => $page->only('id', 'title', 'slug', 'draft_version', 'seo_title', 'seo_description', 'show_in_header', 'show_in_footer'),
+            'menus' => SiteDesign::menus($site),
             'pages' => $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'draft_version']),
             'publication' => [
                 'domain' => PublishingHost::domain(),
@@ -287,6 +288,8 @@ class PageController extends Controller
             'slug' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug],
             'seo_title' => ['sometimes', 'nullable', 'string', 'max:120'],
             'seo_description' => ['sometimes', 'nullable', 'string', 'max:320'],
+            'show_in_header' => ['sometimes', 'boolean'],
+            'show_in_footer' => ['sometimes', 'boolean'],
         ], ['slug.unique' => self::PATH_IN_USE], ['slug' => 'page URL path']);
     }
 }

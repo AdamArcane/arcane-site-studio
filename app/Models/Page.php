@@ -15,13 +15,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property array<string, mixed> $content
  * @property string|null $seo_title
  * @property string|null $seo_description
+ * @property bool $show_in_header
+ * @property bool $show_in_footer
  */
-#[Fillable(['title', 'slug', 'content', 'seo_title', 'seo_description'])]
+#[Fillable(['title', 'slug', 'content', 'seo_title', 'seo_description', 'show_in_header', 'show_in_footer'])]
 class Page extends Model
 {
     use SoftDeletes;
 
     public const DELETED_AT = 'archived_at';
+
+    /** A new page has these before it is read back from the database. */
+    protected $attributes = ['show_in_header' => true, 'show_in_footer' => false];
 
     /** @return BelongsTo<Site, $this> */
     public function site(): BelongsTo
@@ -44,6 +49,6 @@ class Page extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['content' => 'array', 'draft_version' => 'integer'];
+        return ['content' => 'array', 'draft_version' => 'integer', 'show_in_header' => 'boolean', 'show_in_footer' => 'boolean'];
     }
 }

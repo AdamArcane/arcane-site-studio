@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $website_details
  *
  * @phpstan-type SiteLink array{label: string, url: string}
- * @phpstan-type Chrome array{logoId: string|null, logoAlt: string|null, showNavigation: bool, navigation: list<SiteLink>, footerText: string|null, footerLinks: list<SiteLink>, phone: string|null}
+ * @phpstan-type Chrome array{logoId: string|null, logoAlt: string|null, showNavigation: bool, navigation: list<SiteLink>, footerText: string|null, footerLinks: list<SiteLink>, phone: string|null, headerLayout?: string, headerTone?: string, headerSticky?: bool, headerButton?: SiteLink|null, footerLayout?: string, footerTone?: string, footerCopyright?: bool, socialLinks?: list<SiteLink>}
  *
  * @property array<string, string>|null $theme
  * @property Chrome|null $chrome

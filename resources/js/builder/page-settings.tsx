@@ -4,17 +4,22 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { update } from '@/routes/pages';
+import { MenuFields } from './menu-fields';
+import type { Menus } from './menu-fields';
 import type { PagePublication } from './publish-page-dialog';
 
 export type PageSettingsValues = {
     siteId: number;
     siteName: string;
+    menus: Menus;
     page: {
         id: number;
         title: string;
         slug: string;
         seo_title: string | null;
         seo_description: string | null;
+        show_in_header: boolean;
+        show_in_footer: boolean;
     };
 };
 
@@ -27,6 +32,7 @@ type Props = PageSettingsValues & {
 export function PageSettings({
     siteId,
     siteName,
+    menus,
     page,
     hidden,
     onSaved,
@@ -38,7 +44,7 @@ export function PageSettings({
             options={{
                 preserveState: true,
                 preserveScroll: true,
-                only: ['page', 'pages', 'publication'],
+                only: ['page', 'pages', 'publication', 'menus', 'design'],
             }}
             onSuccess={(response) =>
                 onSaved(response.props.publication as Partial<PagePublication>)
@@ -101,6 +107,12 @@ export function PageSettings({
                         />
                         <InputError message={errors.seo_description} />
                     </div>
+                    <MenuFields
+                        siteId={siteId}
+                        menus={menus}
+                        header={page.show_in_header}
+                        footer={page.show_in_footer}
+                    />
                     <p className="editor-page-settings-note">
                         Changes reach your live website when you publish this
                         page.

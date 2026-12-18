@@ -51,7 +51,7 @@ class SiteSnapshot
             $site->chrome,
             $site->custom_css,
             $site->homepage_page_id,
-            $pages->map(fn (Page $page) => $page->only('id', 'slug', 'title', 'draft_version', 'seo_title', 'seo_description'))->all(),
+            $pages->map(fn (Page $page) => $page->only('id', 'slug', 'title', 'draft_version', 'seo_title', 'seo_description', 'show_in_header', 'show_in_footer'))->all(),
         ], JSON_THROW_ON_ERROR));
     }
 
@@ -114,6 +114,8 @@ class SiteSnapshot
                 'slug' => $value['slug'],
                 'seo_title' => $value['seo_title'] ?? null,
                 'seo_description' => $value['seo_description'] ?? null,
+                'show_in_header' => $value['show_in_header'] ?? true,
+                'show_in_footer' => $value['show_in_footer'] ?? false,
                 'document' => $value['document'],
             ];
         }
@@ -164,6 +166,8 @@ class SiteSnapshot
             'slug' => $page->slug,
             'seo_title' => $page->seo_title,
             'seo_description' => $page->seo_description,
+            'show_in_header' => $page->show_in_header,
+            'show_in_footer' => $page->show_in_footer,
             'document' => PuckDocument::forPublication($page->content),
         ];
     }

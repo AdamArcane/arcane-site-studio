@@ -45,19 +45,34 @@ class SiteDesign
     }
 
     /**
+     * Where the header and footer links come from, for the page settings form.
+     *
+     * @return array{header: 'pages'|'custom'|'hidden', footer: 'pages'|'custom'}
+     */
+    public static function menus(Site $site): array
+    {
+        $chrome = $site->chrome;
+
+        return [
+            'header' => ! ($chrome['showNavigation'] ?? true) ? 'hidden' : (empty($chrome['navigation']) ? 'pages' : 'custom'),
+            'footer' => empty($chrome['footerLinks']) ? 'pages' : 'custom',
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $document
-     * @return array{siteId: int, stockImages: bool, theme: array<string, string>, images: list<array{id: string, name: string, archived: bool, url: string}>, pageLinks: array<string, string>, confirmationsNeedPlus: bool, customCss: bool, chrome: array{name: string, settings: Chrome, navigation: list<array{title: string, url: string}>}|null}
+     * @return array{siteId: int, stockImages: bool, theme: array<string, string>, images: list<array{id: string, name: string, archived: bool, url: string}>, pageLinks: array<string, string>, confirmationsNeedPlus: bool, customCss: bool, chrome: array{name: string, settings: Chrome|null, navigation: list<array{title: string, url: string, header: bool, footer: bool}>}}
      */
     public static function forDocument(Site $site, array $document, bool $editing = false): array
     {
         $ids = self::imageIds($document, $site->chrome['logoId'] ?? null);
-        $pages = $site->pages()->oldest('id')->get(['id', 'title', 'slug']);
+        $pages = $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'show_in_header', 'show_in_footer']);
         $links = [];
         $navigation = [];
         foreach ($pages as $page) {
             $url = route('pages.preview', [$site, $page], absolute: false);
             $links['/'.$page->slug] = $url;
-            $navigation[] = ['title' => $page->title, 'url' => $url];
+            $navigation[] = ['title' => $page->title, 'url' => $url, 'header' => $page->show_in_header, 'footer' => $page->show_in_footer];
         }
 
         $selected = $pages->find($site->homepage_page_id);
@@ -81,7 +96,8 @@ class SiteDesign
             'confirmationsNeedPlus' => Billing::selling() && ! $site->hasPlus(),
             'customCss' => $site->hasPlusFeatures(),
             'pageLinks' => $links,
-            'chrome' => $site->chrome === null ? null : [
+            // Sent without saved settings too: the live website still has a header.
+            'chrome' => [
                 'name' => $site->name,
                 'settings' => $site->chrome,
                 'navigation' => $navigation,
