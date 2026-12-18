@@ -22,6 +22,11 @@ type Props = {
 };
 
 const colors = { accent: 'Brand color', surface: 'Page background' } as const;
+// One soft, borderless control per row, matching the page editor's style panel.
+const row = 'grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1';
+const rowLabel = 'text-xs font-normal text-muted-foreground';
+const soft =
+    'h-8 w-full min-w-0 rounded-md border border-transparent bg-muted/70 px-2.5 text-xs shadow-none transition hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30';
 const typography = {
     headingFont: 'Heading font',
     bodyFont: 'Body font',
@@ -84,7 +89,7 @@ export default function Theme({ site, theme }: Props) {
                     These colors and fonts apply to every page on this website.
                 </p>
             </WorkspaceHeader>
-            <div className="grid gap-6 md:grid-cols-[16.5rem_minmax(0,1fr)]">
+            <div className="grid gap-6 md:grid-cols-[19rem_minmax(0,1fr)]">
                 <form
                     onSubmit={save}
                     className="flex flex-col gap-5 self-start rounded-xl border bg-card p-5"
@@ -131,88 +136,119 @@ export default function Theme({ site, theme }: Props) {
                             ))}
                         </div>
                     </fieldset>
-                    {(['accent', 'surface'] as const).map((field) => (
-                        <div key={field} className="grid gap-2">
-                            <Label htmlFor={field}>{colors[field]}</Label>
-                            <div className="flex items-center gap-3">
-                                <input
-                                    className="h-10 w-14 cursor-pointer rounded-md border bg-background p-1"
+                    <div className="grid gap-3 border-t pt-4">
+                        {(['accent', 'surface'] as const).map((field) => (
+                            <div key={field} className={row}>
+                                <Label htmlFor={field} className={rowLabel}>
+                                    {colors[field]}
+                                </Label>
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        className="size-8 shrink-0 cursor-pointer rounded-md border bg-background p-0.5"
+                                        id={field}
+                                        type="color"
+                                        value={form.data[field]}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                field,
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <output
+                                        htmlFor={field}
+                                        className="flex h-8 flex-1 items-center rounded-md bg-muted/70 px-2.5 font-mono text-xs text-muted-foreground"
+                                    >
+                                        {form.data[field]}
+                                    </output>
+                                </div>
+                                <InputError
+                                    className="col-start-2"
+                                    message={form.errors[field]}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                    <div className="grid gap-3 border-t pt-4">
+                        {(['headingFont', 'bodyFont'] as const).map((field) => (
+                            <div key={field} className={row}>
+                                <Label htmlFor={field} className={rowLabel}>
+                                    {typography[field]}
+                                </Label>
+                                <FontPicker
                                     id={field}
-                                    type="color"
+                                    headings={field === 'headingFont'}
+                                    className={soft}
                                     value={form.data[field]}
-                                    onChange={(event) =>
-                                        form.setData(field, event.target.value)
+                                    onChange={(font) =>
+                                        font && form.setData(field, font)
                                     }
                                 />
-                                <output
-                                    htmlFor={field}
-                                    className="font-mono text-xs text-muted-foreground"
-                                >
-                                    {form.data[field]}
-                                </output>
+                                <InputError
+                                    className="col-start-2"
+                                    message={form.errors[field]}
+                                />
                             </div>
-                            <InputError message={form.errors[field]} />
-                        </div>
-                    ))}
-                    {(['headingFont', 'bodyFont'] as const).map((field) => (
-                        <div key={field} className="grid gap-2">
-                            <Label htmlFor={field}>{typography[field]}</Label>
-                            <FontPicker
-                                id={field}
-                                headings={field === 'headingFont'}
-                                className="h-10 w-full"
-                                value={form.data[field]}
-                                onChange={(font) =>
-                                    font && form.setData(field, font)
-                                }
-                            />
-                            <InputError message={form.errors[field]} />
-                        </div>
-                    ))}
-                    <div className="grid gap-2">
-                        <Label htmlFor="radius">Corners</Label>
-                        <select
-                            id="radius"
-                            className="h-10 rounded-md border bg-background px-3 text-sm"
-                            value={form.data.radius}
-                            onChange={(event) =>
-                                form.setData(
-                                    'radius',
-                                    event.target.value as RadiusKey,
-                                )
-                            }
-                        >
-                            {Object.entries(radii).map(([value, radius]) => (
-                                <option key={value} value={value}>
-                                    {radius.label}
-                                </option>
-                            ))}
-                        </select>
-                        <InputError message={form.errors.radius} />
+                        ))}
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="rhythm">Section backgrounds</Label>
-                        <select
-                            id="rhythm"
-                            className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm"
-                            value={form.data.rhythm}
-                            onChange={(event) =>
-                                form.setData(
-                                    'rhythm',
-                                    event.target.value as RhythmKey,
-                                )
-                            }
-                        >
-                            {Object.entries(rhythms).map(([value, label]) => (
-                                <option key={value} value={value}>
-                                    {label}
-                                </option>
-                            ))}
-                        </select>
-                        <p className="text-xs text-muted-foreground">
-                            A block's own background choice always wins.
-                        </p>
-                        <InputError message={form.errors.rhythm} />
+                    <div className="grid gap-3 border-t pt-4">
+                        <div className={row}>
+                            <Label htmlFor="radius" className={rowLabel}>
+                                Corners
+                            </Label>
+                            <select
+                                id="radius"
+                                className={soft}
+                                value={form.data.radius}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'radius',
+                                        event.target.value as RadiusKey,
+                                    )
+                                }
+                            >
+                                {Object.entries(radii).map(([value, radius]) => (
+                                    <option key={value} value={value}>
+                                        {radius.label}
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError
+                                className="col-start-2"
+                                message={form.errors.radius}
+                            />
+                        </div>
+                        <div className={row}>
+                            <Label htmlFor="rhythm" className={rowLabel}>
+                                Section backgrounds
+                            </Label>
+                            <select
+                                id="rhythm"
+                                className={soft}
+                                value={form.data.rhythm}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'rhythm',
+                                        event.target.value as RhythmKey,
+                                    )
+                                }
+                            >
+                                {Object.entries(rhythms).map(
+                                    ([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    ),
+                                )}
+                            </select>
+                            <p className="col-start-2 text-xs text-muted-foreground">
+                                A block's own background choice always wins.
+                            </p>
+                            <InputError
+                                className="col-start-2"
+                                message={form.errors.rhythm}
+                            />
+                        </div>
                     </div>
                     <Button className="self-start" disabled={form.processing}>
                         Save theme

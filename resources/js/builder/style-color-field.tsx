@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { RotateCcw } from "lucide-react";
+import { useId, useState } from "react";
 
 export function hexColor(value?: string | null) {
     return value && /^#[0-9a-fA-F]{6}$/.test(value) ? value : undefined;
@@ -10,12 +11,15 @@ export function StyleColorField({
     value,
     onChange,
     readOnly,
+    inline = false,
 }: {
     label: string;
     defaultSwatch: string;
     value?: string | null;
     onChange: (value: string | null) => void;
     readOnly: boolean;
+    /** Label beside the control with an icon reset, as in the style panel. */
+    inline?: boolean;
 }) {
     const id = useId();
     const color = hexColor(value);
@@ -32,7 +36,7 @@ export function StyleColorField({
             return;
         }
 
-        const digits = draft.trim().replace(/^#/, '');
+        const digits = draft.trim().replace(/^#/, "");
         const nextColor = hexColor(`#${digits}`);
 
         if (!nextColor) {
@@ -47,7 +51,11 @@ export function StyleColorField({
     }
 
     return (
-        <div className="editor-style-color-field">
+        <div
+            className="editor-style-color-field"
+            data-inline={inline || undefined}
+            data-set={color !== undefined || undefined}
+        >
             <label htmlFor={id}>{label}</label>
             <div className="editor-style-color">
                 <input
@@ -66,7 +74,7 @@ export function StyleColorField({
                     aria-invalid={invalid}
                     aria-describedby={invalid ? `${id}-error` : undefined}
                     placeholder="Automatic"
-                    value={draft ?? color ?? ''}
+                    value={draft ?? color ?? ""}
                     autoComplete="off"
                     autoCapitalize="off"
                     spellCheck={false}
@@ -77,26 +85,46 @@ export function StyleColorField({
                     }}
                     onBlur={applyDraft}
                     onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
+                        if (event.key === "Enter") {
                             event.preventDefault();
                             applyDraft();
-                        } else if (event.key === 'Escape' && draft !== null) {
+                        } else if (event.key === "Escape" && draft !== null) {
                             event.stopPropagation();
                             clearDraft();
                         }
                     }}
                 />
-                <button
-                    type="button"
-                    disabled={readOnly}
-                    onClick={() => {
-                        clearDraft();
-                        onChange(value ? null : defaultSwatch);
-                    }}
-                >
-                    {value ? 'Reset' : 'Use swatch'}
-                    <span className="sr-only"> {label.toLowerCase()}</span>
-                </button>
+                {inline ? (
+                    value &&
+                    !readOnly && (
+                        <button
+                            type="button"
+                            className="editor-style-reset"
+                            title={`Reset ${label.toLowerCase()}`}
+                            onClick={() => {
+                                clearDraft();
+                                onChange(null);
+                            }}
+                        >
+                            <RotateCcw aria-hidden="true" />
+                            <span className="sr-only">
+                                Reset {label.toLowerCase()}
+                            </span>
+                        </button>
+                    )
+                ) : (
+                    <button
+                        type="button"
+                        disabled={readOnly}
+                        onClick={() => {
+                            clearDraft();
+                            onChange(value ? null : defaultSwatch);
+                        }}
+                    >
+                        {value ? "Reset" : "Use swatch"}
+                        <span className="sr-only"> {label.toLowerCase()}</span>
+                    </button>
+                )}
             </div>
             {invalid && (
                 <p
