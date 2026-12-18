@@ -84,6 +84,13 @@ export function appearanceVariables(type: string, value?: Appearance | null) {
         }
     }
 
+    // A chosen bundled face brings its own heading weight, so one-weight faces
+    // are never faux-bolded. System stacks keep the block's earlier weight.
+    const headingFont = fonts[value.headingFont as keyof typeof fonts];
+    if (headingFont && headingFont.group !== 'system' && !value.headingWeight) {
+        custom[`--${scope}-heading-weight`] = headingFont.weight;
+    }
+
     useContrast('background-color', 'foreground-color');
     useContrast('card-background', 'card-color');
     useContrast('field-background', 'field-color');

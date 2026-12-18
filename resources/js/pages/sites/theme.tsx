@@ -3,9 +3,10 @@ import { Render } from '@puckeditor/core';
 import type { FormEvent } from 'react';
 import { builderConfig } from '@/builder/components';
 import type { BuilderDocument } from '@/builder/components';
-import { fonts, radii, rhythms, themeStyle } from '@/builder/theme';
-import type { FontKey, RadiusKey, RhythmKey, SiteTheme } from '@/builder/theme';
+import { radii, rhythms, themeStyle } from '@/builder/theme';
+import type { RadiusKey, RhythmKey, SiteTheme } from '@/builder/theme';
 import { themePresets } from '@/builder/theme-presets';
+import { FontPicker } from '@/builder/font-picker';
 import type { SiteSummary } from '@/builder/types';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -32,11 +33,6 @@ export default function Theme({ site, theme }: Props) {
         radius: theme.radius ?? 'soft',
         rhythm: theme.rhythm ?? 'plain',
     });
-    const groups = [
-        ['system', 'System'],
-        ['sans', 'Sans serif'],
-        ['serif', 'Serif'],
-    ] as const;
     const sample: BuilderDocument = {
         root: { props: {} },
         content: [
@@ -161,40 +157,15 @@ export default function Theme({ site, theme }: Props) {
                     {(['headingFont', 'bodyFont'] as const).map((field) => (
                         <div key={field} className="grid gap-2">
                             <Label htmlFor={field}>{typography[field]}</Label>
-                            <select
+                            <FontPicker
                                 id={field}
-                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                                headings={field === 'headingFont'}
+                                className="h-10 w-full"
                                 value={form.data[field]}
-                                onChange={(event) =>
-                                    form.setData(
-                                        field,
-                                        event.target.value as FontKey,
-                                    )
+                                onChange={(font) =>
+                                    font && form.setData(field, font)
                                 }
-                            >
-                                {groups.map(([group, label]) => (
-                                    <optgroup key={group} label={label}>
-                                        {(
-                                            Object.entries(fonts) as [
-                                                FontKey,
-                                                (typeof fonts)[FontKey],
-                                            ][]
-                                        )
-                                            .filter(
-                                                ([, font]) =>
-                                                    font.group === group,
-                                            )
-                                            .map(([value, font]) => (
-                                                <option
-                                                    key={value}
-                                                    value={value}
-                                                >
-                                                    {font.label}
-                                                </option>
-                                            ))}
-                                    </optgroup>
-                                ))}
-                            </select>
+                            />
                             <InputError message={form.errors[field]} />
                         </div>
                     ))}
@@ -223,7 +194,7 @@ export default function Theme({ site, theme }: Props) {
                         <Label htmlFor="rhythm">Section backgrounds</Label>
                         <select
                             id="rhythm"
-                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                            className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm"
                             value={form.data.rhythm}
                             onChange={(event) =>
                                 form.setData(

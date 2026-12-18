@@ -4,6 +4,7 @@ import type { ChromeDesign } from './site-chrome';
 
 const sansStack = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const serifStack = 'Georgia, "Times New Roman", serif';
+const cursiveStack = '"Segoe Print", "Bradley Hand", cursive';
 
 // Keys must match SiteDesign::FONTS and the aliases in vite.config.ts.
 export const fonts = {
@@ -79,9 +80,89 @@ export const fonts = {
         group: 'serif',
         weight: 400,
     },
+    'work-sans': {
+        label: 'Work Sans',
+        family: `"Work Sans", ${sansStack}`,
+        group: 'sans',
+        weight: 700,
+    },
+    outfit: {
+        label: 'Outfit',
+        family: `"Outfit", ${sansStack}`,
+        group: 'sans',
+        weight: 700,
+    },
+    montserrat: {
+        label: 'Montserrat',
+        family: `"Montserrat", ${sansStack}`,
+        group: 'sans',
+        weight: 700,
+    },
+    poppins: {
+        label: 'Poppins',
+        family: `"Poppins", ${sansStack}`,
+        group: 'sans',
+        weight: 600,
+    },
+    nunito: {
+        label: 'Nunito',
+        family: `"Nunito", ${sansStack}`,
+        group: 'sans',
+        weight: 700,
+    },
+    merriweather: {
+        label: 'Merriweather',
+        family: `"Merriweather", ${serifStack}`,
+        group: 'serif',
+        weight: 700,
+    },
+    'eb-garamond': {
+        label: 'EB Garamond',
+        family: `"EB Garamond", ${serifStack}`,
+        group: 'serif',
+        weight: 600,
+    },
+    'libre-baskerville': {
+        label: 'Libre Baskerville',
+        family: `"Libre Baskerville", ${serifStack}`,
+        group: 'serif',
+        weight: 700,
+    },
+    cormorant: {
+        label: 'Cormorant Garamond',
+        family: `"Cormorant Garamond", ${serifStack}`,
+        group: 'serif',
+        weight: 600,
+    },
+    oswald: {
+        label: 'Oswald',
+        family: `"Oswald", ${sansStack}`,
+        group: 'display',
+        weight: 600,
+    },
+    'bebas-neue': {
+        label: 'Bebas Neue',
+        family: `"Bebas Neue", ${sansStack}`,
+        group: 'display',
+        weight: 400,
+    },
+    caveat: {
+        label: 'Caveat',
+        family: `"Caveat", ${cursiveStack}`,
+        group: 'display',
+        weight: 700,
+    },
 } as const;
 
 export type FontKey = keyof typeof fonts;
+
+/** Picker sections. Display faces are offered for headings only. */
+export const fontGroups = [
+    ['system', 'System'],
+    ['sans', 'Sans serif'],
+    ['serif', 'Serif'],
+    ['display', 'Display and script'],
+] as const;
 
 export const radii = {
     sharp: { label: 'Sharp', value: '0px', card: '0px', pill: '0px' },

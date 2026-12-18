@@ -19,6 +19,18 @@ const siteFonts: [string, string, number[]][] = [
     ['Playfair Display', 'playfair', display],
     ['Lora', 'lora', display],
     ['DM Serif Display', 'dm-serif', [400]],
+    ['Work Sans', 'work-sans', sans],
+    ['Outfit', 'outfit', sans],
+    ['Montserrat', 'montserrat', sans],
+    ['Poppins', 'poppins', sans],
+    ['Nunito', 'nunito', sans],
+    ['Merriweather', 'merriweather', display],
+    ['EB Garamond', 'eb-garamond', display],
+    ['Libre Baskerville', 'libre-baskerville', [400, 700]],
+    ['Cormorant Garamond', 'cormorant', display],
+    ['Oswald', 'oswald', display],
+    ['Bebas Neue', 'bebas-neue', [400]],
+    ['Caveat', 'caveat', display],
 ];
 
 export default defineConfig({

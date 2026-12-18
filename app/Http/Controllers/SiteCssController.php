@@ -68,7 +68,7 @@ class SiteCssController extends Controller
         ];
 
         try {
-            $aliases = SiteDesign::fontAliases($design['theme']);
+            $aliases = SiteDesign::fontAliases($design['theme'], $payload['document']);
             $fonts = $aliases === [] ? new HtmlString('') : app(Vite::class)->fonts($aliases);
         } catch (ViteException $exception) {
             report($exception);

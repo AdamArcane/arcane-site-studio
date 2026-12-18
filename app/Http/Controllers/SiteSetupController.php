@@ -56,7 +56,7 @@ class SiteSetupController extends Controller
             'theme.accent' => ['required', 'string', 'regex:/^#[a-f0-9]{6}$/iD'],
             'theme.surface' => ['required', 'string', 'regex:/^#[a-f0-9]{6}$/iD'],
             'theme.headingFont' => ['required', Rule::in(SiteDesign::FONTS)],
-            'theme.bodyFont' => ['required', Rule::in(SiteDesign::FONTS)],
+            'theme.bodyFont' => ['required', Rule::in(array_diff(SiteDesign::FONTS, SiteDesign::HEADING_ONLY_FONTS))],
             'theme.radius' => ['required', Rule::in(SiteDesign::RADII)],
             'theme.rhythm' => ['required', Rule::in(SiteDesign::RHYTHMS)],
         ], ['phone.required' => 'Add a phone number so visitors can call you.'], ['description' => 'website description']);

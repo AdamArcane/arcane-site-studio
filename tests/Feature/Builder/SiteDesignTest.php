@@ -205,6 +205,25 @@ it('accepts the bundled fonts and corner styles and loads only the fonts a theme
         ->and(SiteDesign::fontAliases(['headingFont' => 'nope', 'bodyFont' => 'sans']))->toBe([]);
 });
 
+it('loads fonts chosen on blocks, including inside columns', function () {
+    $document = ['content' => [
+        ['type' => 'Hero', 'props' => ['contentStyle' => ['headingFont' => 'caveat', 'bodyFont' => 'serif']]],
+        ['type' => 'Columns', 'props' => ['left' => [
+            ['type' => 'CallToAction', 'props' => ['ctaStyle' => ['buttonFont' => 'outfit']]],
+        ], 'right' => []]],
+    ]];
+
+    expect(SiteDesign::fontAliases(SiteDesign::DEFAULT_THEME, $document))->toBe(['inter', 'caveat', 'outfit']);
+});
+
+it('keeps display fonts to headings', function () {
+    $theme = [...$this->theme, 'headingFont' => 'bebas-neue'];
+
+    $this->put(route('site-theme.update', $this->site), $theme)->assertSessionHasNoErrors();
+    $this->putJson(route('site-theme.update', $this->site), [...$theme, 'bodyFont' => 'caveat'])
+        ->assertUnprocessable()->assertJsonValidationErrors('bodyFont');
+});
+
 it('saves the section background rhythm and rejects unknown values', function () {
     $theme = [...$this->theme, 'rhythm' => 'alternate'];
 

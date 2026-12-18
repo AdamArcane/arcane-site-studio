@@ -108,7 +108,7 @@ class PublishedSiteController extends Controller
         return response()->view('published', [
             'title' => $page['seo_title'] ?? "{$page['title']} · {$snapshot['name']}",
             'description' => $page['seo_description'] ?? null,
-            'fonts' => $this->fonts($snapshot['theme']),
+            'fonts' => $this->fonts($snapshot['theme'], $page['document']),
             'canonical' => PublicAddress::for($site).($slug === $snapshot['homepage'] ? '' : $slug),
             // Kept out of the payload: only the page's style element needs it.
             'css' => $site->hasPlusFeatures() ? CustomCss::forStyleElement($snapshot['css'] ?? null) : null,
@@ -118,14 +118,15 @@ class PublishedSiteController extends Controller
     }
 
     /**
-     * Font links for the theme. A missing font build must not take a published page down;
+     * Font links for the theme and the page's blocks. A missing font build must not take a published page down;
      * the page then falls back to the system stack named after each bundled font.
      *
      * @param  array<string, mixed>  $theme
+     * @param  array<string, mixed>  $document
      */
-    private function fonts(array $theme): HtmlString
+    private function fonts(array $theme, array $document): HtmlString
     {
-        $aliases = SiteDesign::fontAliases($theme);
+        $aliases = SiteDesign::fontAliases($theme, $document);
         if ($aliases === []) {
             return new HtmlString('');
         }

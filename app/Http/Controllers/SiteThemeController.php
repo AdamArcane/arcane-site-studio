@@ -30,7 +30,7 @@ class SiteThemeController extends Controller
             'accent' => ['required', 'string', 'regex:/^#[a-f0-9]{6}$/iD'],
             'surface' => ['required', 'string', 'regex:/^#[a-f0-9]{6}$/iD'],
             'headingFont' => ['required', Rule::in(SiteDesign::FONTS)],
-            'bodyFont' => ['required', Rule::in(SiteDesign::FONTS)],
+            'bodyFont' => ['required', Rule::in(array_diff(SiteDesign::FONTS, SiteDesign::HEADING_ONLY_FONTS))],
             'radius' => ['sometimes', Rule::in(SiteDesign::RADII)],
             'rhythm' => ['sometimes', Rule::in(SiteDesign::RHYTHMS)],
         ]);

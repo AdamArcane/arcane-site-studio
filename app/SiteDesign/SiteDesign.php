@@ -23,7 +23,13 @@ class SiteDesign
         'serif', 'sans', 'mono',
         'inter', 'dm-sans', 'manrope', 'jakarta', 'space-grotesk',
         'fraunces', 'playfair', 'lora', 'dm-serif',
+        'work-sans', 'outfit', 'montserrat', 'poppins', 'nunito',
+        'merriweather', 'eb-garamond', 'libre-baskerville', 'cormorant',
+        ...self::HEADING_ONLY_FONTS,
     ];
+
+    /** Display and script faces, too hard to read as body or button text. */
+    public const HEADING_ONLY_FONTS = ['oswald', 'bebas-neue', 'caveat'];
 
     public const RADII = ['sharp', 'soft', 'round'];
 
@@ -31,15 +37,25 @@ class SiteDesign
     public const RHYTHMS = ['plain', 'alternate'];
 
     /**
-     * Bundled font aliases (vite.config.ts) a theme needs; the system stacks need none.
+     * Bundled font aliases (vite.config.ts) a page needs: the theme's and any
+     * chosen on a block. The system stacks need none.
      *
      * @param  array<string, mixed>  $theme
+     * @param  array<string, mixed>  $document
      * @return list<string>
      */
-    public static function fontAliases(array $theme): array
+    public static function fontAliases(array $theme, array $document = []): array
     {
+        $fonts = [$theme['headingFont'] ?? null, $theme['bodyFont'] ?? null];
+        // Recursive, so blocks inside columns are included.
+        array_walk_recursive($document, function (mixed $value, int|string $key) use (&$fonts): void {
+            if (in_array($key, ['headingFont', 'bodyFont', 'buttonFont'], true)) {
+                $fonts[] = $value;
+            }
+        });
+
         return array_values(array_unique(array_filter(
-            [$theme['headingFont'] ?? null, $theme['bodyFont'] ?? null],
+            $fonts,
             fn ($font) => is_string($font) && ! in_array($font, ['serif', 'sans', 'mono'], true) && in_array($font, self::FONTS, true),
         )));
     }

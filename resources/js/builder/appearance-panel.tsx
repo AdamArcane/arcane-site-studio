@@ -1,9 +1,10 @@
 import { useId, useState } from 'react';
 import { appearanceGroups } from './appearance';
 import type { Appearance } from './appearance';
+import { FontPicker } from './font-picker';
 import { StyleColorField } from './style-color-field';
 import { textColor } from './theme';
-import type { SiteTheme } from './theme';
+import type { FontKey, SiteTheme } from './theme';
 
 function StyleNumberField({
     label,
@@ -209,6 +210,34 @@ export function AppearancePanel({
                             }
 
                             const id = `${fieldPrefix}-${key}`;
+                            if (field.format === 'font') {
+                                return (
+                                    <div
+                                        className="editor-inspector-field"
+                                        key={key}
+                                    >
+                                        <label htmlFor={id}>
+                                            {field.label}
+                                        </label>
+                                        <FontPicker
+                                            id={id}
+                                            headings={key === 'headingFont'}
+                                            allowDefault
+                                            className="w-full"
+                                            disabled={readOnly}
+                                            value={
+                                                typeof setting === 'string'
+                                                    ? (setting as FontKey)
+                                                    : undefined
+                                            }
+                                            onChange={(next) =>
+                                                update(key, next)
+                                            }
+                                        />
+                                    </div>
+                                );
+                            }
+
                             return (
                                 <div
                                     className="editor-inspector-field"
