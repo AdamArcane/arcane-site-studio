@@ -16,7 +16,7 @@ class BlockAppearance
          *     blocks: array<string, list<string>>,
          *     container: list<string>,
          *     groups: array<string, list<string>>,
-         *     fields: array<string, array{kind: 'number'|'choice'|'color', min?: int, max?: int, options?: array<array-key, string>}>
+         *     fields: array<string, array{kind: 'number'|'choice'|'color'|'image', min?: int, max?: int, options?: array<array-key, string>}>
          * }|null $registry
          */
         static $registry = null;
@@ -31,6 +31,7 @@ class BlockAppearance
                 'number' => ['integer:strict', 'min:'.($field['min'] ?? 0), 'max:'.($field['max'] ?? 0)],
                 'choice' => ['string', Rule::in(array_map(strval(...), array_keys($field['options'] ?? [])))],
                 'color' => ['string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+                'image' => ['string', 'uuid'],
                 default => throw new LogicException("Unknown block appearance field type for {$key}."),
             };
             $rules[$property.'.'.$key] = ['sometimes', 'required', ...$constraints];

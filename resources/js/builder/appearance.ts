@@ -4,8 +4,15 @@ import { fonts, textColor } from './theme';
 
 export type Appearance = Record<string, string | number | undefined>;
 type Field = { label: string } & (
-    | { kind: 'number'; min: number; max: number; unit: string }
+    | {
+          kind: 'number';
+          min: number;
+          max: number;
+          unit: string;
+          control?: 'slider';
+      }
     | { kind: 'color' }
+    | { kind: 'image' }
     | {
           kind: 'choice';
           options: Record<string, string>;
@@ -92,6 +99,10 @@ export function appearanceVariables(type: string, value?: Appearance | null) {
     }
 
     useContrast('background-color', 'foreground-color');
+    // Text on a picture follows the overlay, which is what sits behind it.
+    if (!value.backgroundColor && value.backgroundImage) {
+        useContrast('overlay-color', 'foreground-color');
+    }
     useContrast('card-background', 'card-color');
     useContrast('field-background', 'field-color');
     useContrast('button-background', 'button-color');

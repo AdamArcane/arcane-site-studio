@@ -73,6 +73,7 @@ it('saves the library and publishes nested images and the selected header and fo
     $this->put($settings, $chrome)->assertRedirect(route('site-chrome.edit', $this->site));
     $this->get(route('pages.preview', [$this->site, $this->home]))->assertInertia(fn (Assert $view) => $view
         ->where('design.chrome.settings.logoId', $this->image->id)
+        ->where('design.pages.0', ['title' => $this->home->title, 'path' => '/'.$this->home->slug])
         ->where('document.content.0.props.contentStyle.gridColumns', '4')
         ->where('document.content.0.props.presentation.container.backgroundColor', '#2468ac')
         ->where('document.content.11.props.left.0.props.contentStyle.mediaRatio', '1 / 1')
@@ -158,6 +159,26 @@ it('validates appearance settings against each block and its outer container', f
 
     $document['content'][0]['props']['presentation']['container'] = null;
     $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
+});
+
+it('saves a custom background image with an overlay and rejects foreign or malformed values', function () {
+    $document = libraryDocument($this->image->id);
+    $document['content'][0]['props']['presentation'] = [
+        'tone' => 'custom',
+        'container' => ['backgroundImage' => $this->image->id, 'overlayColor' => '#000000', 'overlayOpacity' => 40],
+    ];
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
+
+    foreach ([
+        ['backgroundImage' => '36cc42cf-8876-44fb-8e1f-69b9df787594'],
+        ['backgroundImage' => 'not-a-uuid'],
+        ['overlayOpacity' => 101],
+        ['overlayColor' => 'black'],
+    ] as $container) {
+        $document['content'][0]['props']['presentation']['container'] = $container;
+        $this->putJson($this->draft, ['version' => 1, 'document' => $document])
+            ->assertUnprocessable()->assertJsonValidationErrors('document');
+    }
 });
 
 it('rejects unknown fields, unsafe embeds, duplicate nested IDs and foreign images', function () {

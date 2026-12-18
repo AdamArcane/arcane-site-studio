@@ -1,3 +1,5 @@
+import { layoutField } from './layout-field';
+import { linkField } from './link-field';
 import { useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { RichTextMenu, usePuck } from '@puckeditor/core';
@@ -18,6 +20,7 @@ import {
     blockNames,
     blockRoot,
     PresentedBlock,
+    PublishedDesign,
     RhythmContext,
 } from './block-presentation';
 import type {
@@ -214,9 +217,11 @@ export function builderConfig(
                 return puck.isEditing ? (
                     <EditorRhythm theme={design.theme}>{page}</EditorRhythm>
                 ) : (
-                    <RhythmContext.Provider value={tinted}>
-                        {page}
-                    </RhythmContext.Provider>
+                    <PublishedDesign.Provider value={design}>
+                        <RhythmContext.Provider value={tinted}>
+                            {page}
+                        </RhythmContext.Provider>
+                    </PublishedDesign.Provider>
                 );
             },
         },
@@ -257,15 +262,23 @@ export function builderConfig(
             ...extraBlocks(design),
             Hero: {
                 fields: {
-                    layout: {
-                        type: 'radio',
-                        label: 'Layout',
-                        options: [
-                            { label: 'Image beside text', value: 'split' },
-                            { label: 'Centered', value: 'centered' },
-                            { label: 'Full-width image', value: 'image' },
-                        ],
-                    },
+                    layout: layoutField('Layout', [
+                        {
+                            label: 'Image beside text',
+                            value: 'split',
+                            icon: 'split',
+                        },
+                        {
+                            label: 'Centered',
+                            value: 'centered',
+                            icon: 'centered',
+                        },
+                        {
+                            label: 'Full-width image',
+                            value: 'image',
+                            icon: 'image',
+                        },
+                    ]),
                     eyebrow: {
                         type: 'text',
                         label: 'Small label above heading',
@@ -274,18 +287,18 @@ export function builderConfig(
                     // Saved Heroes may omit the picture, which the field's type does not allow.
                     ...(pictureFields() as unknown as Fields<Partial<Picture>>),
                     linkLabel: { type: 'text', label: 'Main button label' },
-                    linkUrl: {
-                        type: 'text',
-                        label: 'Main button URL, page path, or anchor',
-                    },
+                    linkUrl: linkField(
+                        'Main button URL, page path, or anchor',
+                        design,
+                    ) as unknown as CustomField<string | null | undefined>,
                     secondaryLabel: {
                         type: 'text',
                         label: 'Second button label',
                     },
-                    secondaryUrl: {
-                        type: 'text',
-                        label: 'Second button URL, page path, or anchor',
-                    },
+                    secondaryUrl: linkField(
+                        'Second button URL, page path, or anchor',
+                        design,
+                    ) as unknown as CustomField<string | null | undefined>,
                 },
                 defaultProps: {
                     layout: 'split',
@@ -444,15 +457,23 @@ export function builderConfig(
             Text: {
                 label: 'Rich text',
                 fields: {
-                    layout: {
-                        type: 'radio',
-                        label: 'Layout',
-                        options: [
-                            { label: 'Left aligned', value: 'default' },
-                            { label: 'Centered', value: 'centered' },
-                            { label: 'Two columns', value: 'columns' },
-                        ],
-                    },
+                    layout: layoutField('Layout', [
+                        {
+                            label: 'Left aligned',
+                            value: 'default',
+                            icon: 'default',
+                        },
+                        {
+                            label: 'Centered',
+                            value: 'centered',
+                            icon: 'centered',
+                        },
+                        {
+                            label: 'Two columns',
+                            value: 'columns',
+                            icon: 'columns',
+                        },
+                    ]),
                     heading: copyFields.heading,
                     body: { type: 'textarea', visible: false },
                     bodyHtml: {
@@ -665,10 +686,11 @@ export function builderConfig(
                         type: 'text',
                         label: 'Button label',
                     },
-                    linkUrl: {
-                        type: 'text',
-                        label: 'Button URL or section anchor',
-                    },
+                    linkUrl: linkField(
+                        'Button URL or section anchor',
+                        design,
+                        '',
+                    ),
                     linkIcon: linkIconField,
                 },
                 defaultProps: {

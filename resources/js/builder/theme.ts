@@ -253,6 +253,8 @@ export type RenderDesign = {
     /** Whether this website can use custom CSS, so blocks offer class names. */
     customCss?: boolean;
     pageLinks?: Record<string, string>;
+    /** The website's pages, for link suggestions in the editor. */
+    pages?: { title: string; path: string }[];
     chrome?: ChromeDesign | null;
     images: SiteImage[];
 };

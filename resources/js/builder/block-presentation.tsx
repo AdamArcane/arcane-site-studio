@@ -2,6 +2,8 @@ import { EyeOff, Monitor, Smartphone, Tablet } from 'lucide-react';
 import { createContext, useContext } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { appearanceVariables } from './appearance';
+import { useSiteImage } from './site-media';
+import type { RenderDesign } from './theme';
 import type { Appearance } from './appearance';
 
 export const styleOptions = {
@@ -10,6 +12,7 @@ export const styleOptions = {
         surface: 'Page background',
         tint: 'Soft accent',
         accent: 'Brand color',
+        custom: 'Custom',
     },
     alignment: {
         default: 'Block default',
@@ -45,6 +48,11 @@ const visibilityScreens = {
 } as const satisfies Record<string, readonly Screen[]>;
 
 export type Visibility = keyof typeof visibilityScreens;
+
+/** The published site's design, for images when no editor is providing them. */
+export const PublishedDesign = createContext<RenderDesign | undefined>(
+    undefined,
+);
 
 export const PreviewScreen = createContext<Screen | null>(null);
 
@@ -151,6 +159,12 @@ export function PresentedBlock({
     children: ReactNode;
 }) {
     const previewScreen = useContext(PreviewScreen);
+    const backgroundImage = useSiteImage(
+        typeof value?.container?.backgroundImage === 'string'
+            ? value.container.backgroundImage
+            : null,
+        useContext(PublishedDesign),
+    );
 
     const contentVariables = type && appearanceVariables(type, contentStyle);
     if ((!value || !Object.keys(value).length) && !contentVariables) {
@@ -190,11 +204,21 @@ export function PresentedBlock({
                 {
                     ...(contentVariables || undefined),
                     ...appearanceVariables('Container', container),
+                    ...(backgroundImage && {
+                        '--block-background-image': `url(${JSON.stringify(backgroundImage.url)})`,
+                    }),
                 } as CSSProperties
             }
             data-content-style={contentVariables ? type : undefined}
             data-custom-background={
-                container?.backgroundColor ? true : undefined
+                container?.backgroundColor || backgroundImage ? true : undefined
+            }
+            data-background-image={backgroundImage ? true : undefined}
+            data-background-overlay={
+                backgroundImage &&
+                (container?.overlayColor || container?.overlayOpacity)
+                    ? true
+                    : undefined
             }
             data-outer-border={
                 container?.borderColor || container?.borderWidth !== undefined

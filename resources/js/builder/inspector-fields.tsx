@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react';
 import { createContext, useContext, useId } from 'react';
 import type { ReactNode } from 'react';
 import type { Appearance } from './appearance';
-import { AppearancePanel } from './appearance-panel';
+import { AppearancePanel, StyleRow } from './appearance-panel';
 import {
     screenOptions,
     screensFor,
@@ -21,6 +21,12 @@ import {
 import type { RenderDesign, SiteTheme } from './theme';
 
 const PresentationSettings = createContext(false);
+const customBackgroundKeys = [
+    'backgroundColor',
+    'backgroundImage',
+    'overlayColor',
+    'overlayOpacity',
+] as const;
 const useInspectorPuck = createUsePuck();
 
 const columnWidthField: SelectField = {
@@ -45,19 +51,25 @@ function IconOptions<T extends string>({
     options,
     selected,
     onToggle,
+    onReset,
     disabled,
 }: {
     label: string;
     options: readonly { key: T; label: string; icon: LucideIcon }[];
     selected: readonly T[];
     onToggle: (key: T) => void;
+    onReset?: () => void;
     disabled: boolean;
 }) {
     return (
-        <div className="editor-inspector-field">
-            <span>{label}</span>
+        <StyleRow
+            label={label}
+            isSet={Boolean(onReset)}
+            readOnly={disabled}
+            onReset={() => onReset?.()}
+        >
             <div
-                className="editor-inspector-icon-bar"
+                className="editor-style-segments"
                 role="group"
                 aria-label={label}
             >
@@ -71,11 +83,11 @@ function IconOptions<T extends string>({
                         disabled={disabled}
                         onClick={() => onToggle(key)}
                     >
-                        <Icon size={18} aria-hidden="true" />
+                        <Icon aria-hidden="true" />
                     </button>
                 ))}
             </div>
-        </div>
+        </StyleRow>
     );
 }
 
@@ -83,19 +95,29 @@ function InspectorSelect<T extends string>({
     label,
     options,
     value,
+    defaultValue = 'default' as T,
     update,
     disabled,
 }: {
     label: string;
     options: Record<T, string>;
     value: T;
+    defaultValue?: T;
     update: (value: T) => void;
     disabled: boolean;
 }) {
+    const id = useId();
+
     return (
-        <label className="editor-inspector-field">
-            <span>{label}</span>
+        <StyleRow
+            label={label}
+            htmlFor={id}
+            isSet={value !== defaultValue}
+            readOnly={disabled}
+            onReset={() => update(defaultValue)}
+        >
             <select
+                id={id}
                 value={value}
                 disabled={disabled}
                 onChange={(event) => update(event.target.value as T)}
@@ -106,7 +128,7 @@ function InspectorSelect<T extends string>({
                     </option>
                 ))}
             </select>
-        </label>
+        </StyleRow>
     );
 }
 
@@ -204,6 +226,12 @@ function PresentationControls({
     const settings = useContext(PresentationSettings);
     const helpId = useId();
     const value = saved ?? {};
+    // Backgrounds saved before "Custom" existed show up as Custom too.
+    const customBackground =
+        value.tone === 'custom' ||
+        customBackgroundKeys.some(
+            (key) => value.container?.[key] !== undefined,
+        );
 
     function update(patch: Partial<BlockPresentation>) {
         onChange({ ...value, ...patch });
@@ -230,20 +258,23 @@ function PresentationControls({
                 {!visibleScreens.length && (
                     <p className="editor-anchor-help">Draft editor only</p>
                 )}
-                <label className="editor-inspector-field">
-                    <span>Anchor name</span>
-                    <input
-                        value={anchor}
-                        maxLength={60}
-                        placeholder="faq"
-                        disabled={readOnly}
-                        aria-describedby={helpId}
-                        aria-invalid={invalidAnchor}
-                        onChange={(event) =>
-                            update({ anchor: event.target.value || null })
-                        }
-                    />
-                </label>
+                <div className="editor-style-row">
+                    <label htmlFor={`${helpId}-anchor`}>Anchor name</label>
+                    <div className="editor-style-control">
+                        <input
+                            id={`${helpId}-anchor`}
+                            value={anchor}
+                            maxLength={60}
+                            placeholder="faq"
+                            disabled={readOnly}
+                            aria-describedby={helpId}
+                            aria-invalid={invalidAnchor}
+                            onChange={(event) =>
+                                update({ anchor: event.target.value || null })
+                            }
+                        />
+                    </div>
+                </div>
                 <p className="editor-anchor-help" id={helpId}>
                     Use lowercase letters, numbers, and hyphens. Link to the
                     block with{' '}
@@ -254,11 +285,14 @@ function PresentationControls({
                 </p>
                 {customCss && (
                     <>
-                        <label className="editor-inspector-field">
-                            <span>CSS class names</span>
-                            <span className="editor-class-input">
+                        <div className="editor-style-row">
+                            <label htmlFor={`${helpId}-class-names`}>
+                                CSS class names
+                            </label>
+                            <span className="editor-style-control editor-class-input">
                                 <span aria-hidden="true">custom-</span>
                                 <input
+                                    id={`${helpId}-class-names`}
                                     value={value.classes ?? ''}
                                     maxLength={200}
                                     placeholder="highlight"
@@ -275,7 +309,7 @@ function PresentationControls({
                                     }
                                 />
                             </span>
-                        </label>
+                        </div>
                         <p
                             className="editor-anchor-help"
                             id={`${helpId}-classes`}
@@ -318,6 +352,11 @@ function PresentationControls({
                 selected={[value.alignment ?? 'default']}
                 disabled={readOnly}
                 onToggle={(alignment) => update({ alignment })}
+                onReset={
+                    value.alignment && value.alignment !== 'default'
+                        ? () => update({ alignment: 'default' })
+                        : undefined
+                }
             />
             <InspectorSelect
                 label="Vertical spacing"
@@ -338,6 +377,7 @@ function PresentationControls({
                 value={value.container}
                 theme={theme}
                 accentSection={false}
+                hiddenGroups={customBackground ? [] : ['Custom background']}
                 readOnly={readOnly}
                 onChange={(container) => update({ container })}
                 onReset={() =>

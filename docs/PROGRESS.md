@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-18
+
+- Block Style fields now share the compact row style, and the **Background** menu has a **Custom** option that reveals the custom background section: background color, background image from the media library, overlay color, and overlay opacity (see [Components](COMPONENTS.md)). Adds `presentation.tone: custom` and `presentation.container.backgroundImage`, `overlayColor` and `overlayOpacity`. No migration: existing documents are valid, and blocks with only a background color open as Custom. The image is ownership-checked and included in publication snapshots through the existing image ID scan. Verified: 242 Pest tests in `tests/Feature/Builder`, Vitest for the builder, types, and the build. Not verified: a browser check on desktop and phone, the picker inside the narrow inspector row, the full `composer ci:check`, or ESLint (its config failed to load here). Next: check it in the editor and on a published page.
+
 ## 2026-12-17
 
 - Added 12 website fonts (24 choices in all) and a font picker that shows each name in its own face, used on **Site theme** and in block **Style** tabs, which previously offered only three system fonts (see [Components](COMPONENTS.md)). Published pages now also load fonts chosen on blocks. No migration; existing stored values are unchanged. Deploying needs `npm run build`, which fetches the new fonts. Verified: DDEV `composer ci:check`, the build, and Chromium checks of both pickers, saving, and the draft preview that uses published markup. Not checked: a screen reader or a real phone. Next: watch build and page weight if more fonts are requested.

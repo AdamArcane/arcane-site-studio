@@ -6,10 +6,12 @@ import { Check } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { CanvasAction, CanvasText, showCanvasCopy } from './canvas-content';
 import { BlockPlaceholder } from './block-placeholder';
+import { layoutField } from './layout-field';
+import { linkField } from './link-field';
 import {
     copyFields,
     httpsLink,
-    linkFields,
+    linkFieldSet,
     pageLink,
     phoneLink,
     pictureFields,
@@ -86,13 +88,13 @@ export type ExtraBlocks = Omit<ColumnWidgets, 'Text'> & {
 const text = (label: string) => ({ type: 'text' as const, label });
 const textarea = (label: string) => ({ type: 'textarea' as const, label });
 const emptyPicture: Picture = { assetId: null, alt: null };
-const offerFields = {
+const offerFields = (design?: RenderDesign) => ({
     title: text('Name'),
     body: textarea('Description'),
     price: text('Price'),
-    url: text('HTTPS link or page path'),
+    url: linkField('HTTPS link or page path', design),
     linkLabel: text('Link label'),
-};
+});
 const emptyOffer = {
     title: '',
     body: null,
@@ -373,7 +375,7 @@ export function extraBlocks(
     const links = {
         type: 'array',
         label: 'Links',
-        arrayFields: linkFields,
+        arrayFields: linkFieldSet(design),
         max: 8,
         defaultItemProps: { label: '', url: '' },
         getItemSummary: (item: LinkItem) => item.label || 'Link',
@@ -410,19 +412,15 @@ export function extraBlocks(
             label: 'Services',
             fields: {
                 ...copyFields,
-                layout: {
-                    type: 'radio',
-                    label: 'Layout',
-                    options: [
-                        { label: 'Cards', value: 'cards' },
-                        { label: 'Icon list', value: 'icons' },
-                        { label: 'Alternating rows', value: 'rows' },
-                    ],
-                },
+                layout: layoutField('Layout', [
+                    { label: 'Cards', value: 'cards', icon: 'cards' },
+                    { label: 'Icon list', value: 'icons', icon: 'icons' },
+                    { label: 'Alternating rows', value: 'rows', icon: 'rows' },
+                ]),
                 items: {
                     type: 'array',
                     label: 'Services',
-                    arrayFields: { ...offerFields, ...picture },
+                    arrayFields: { ...offerFields(design), ...picture },
                     defaultItemProps: {
                         ...emptyOffer,
                         title: 'Service name',
@@ -801,7 +799,7 @@ export function extraBlocks(
                 items: {
                     type: 'array',
                     label: 'Plans',
-                    arrayFields: offerFields,
+                    arrayFields: offerFields(design),
                     defaultItemProps: { ...emptyOffer, title: 'Plan name' },
                     max: 8,
                     getItemSummary: (item) => item.title,
@@ -1002,7 +1000,7 @@ export function extraBlocks(
                 items: {
                     ...links,
                     arrayFields: {
-                        ...linkFields,
+                        ...linkFieldSet(design),
                         url: text('Profile URL (blank to hide)'),
                         icon: socialIconField,
                     },

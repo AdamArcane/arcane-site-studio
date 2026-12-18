@@ -12,15 +12,16 @@ import {
     RotateCcw,
     Rows3,
     WrapText,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { useId, useState } from "react";
-import { appearanceGroups } from "./appearance";
-import type { Appearance } from "./appearance";
-import { FontPicker } from "./font-picker";
-import { StyleColorField } from "./style-color-field";
-import { textColor } from "./theme";
-import type { FontKey, SiteTheme } from "./theme";
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useId, useState } from 'react';
+import { appearanceGroups } from './appearance';
+import type { Appearance } from './appearance';
+import { AssetPicker } from '@/components/asset-picker';
+import { FontPicker } from './font-picker';
+import { StyleColorField } from './style-color-field';
+import { textColor } from './theme';
+import type { FontKey, SiteTheme } from './theme';
 
 function ResetButton({
     label,
@@ -42,7 +43,7 @@ function ResetButton({
     );
 }
 
-function StyleRow({
+export function StyleRow({
     label,
     htmlFor,
     isSet,
@@ -70,6 +71,59 @@ function StyleRow({
             </div>
             {error}
         </div>
+    );
+}
+
+function StyleSliderField({
+    label,
+    unit,
+    min,
+    max,
+    initial,
+    value,
+    readOnly,
+    onChange,
+}: {
+    label: string;
+    unit: string;
+    min: number;
+    max: number;
+    /** Shown until the owner moves the slider. */
+    initial: number;
+    value?: number;
+    readOnly: boolean;
+    onChange: (next: number | undefined) => void;
+}) {
+    const id = useId();
+
+    return (
+        <StyleRow
+            label={label}
+            htmlFor={id}
+            isSet={value !== undefined}
+            readOnly={readOnly}
+            onReset={() => onChange(undefined)}
+        >
+            <span className="editor-style-slider">
+                <input
+                    id={id}
+                    type="range"
+                    min={min}
+                    max={max}
+                    step={1}
+                    value={value ?? initial}
+                    disabled={readOnly}
+                    aria-valuetext={`${value ?? initial}${unit}`}
+                    onChange={(event) =>
+                        onChange(event.currentTarget.valueAsNumber)
+                    }
+                />
+                <output htmlFor={id}>
+                    {value ?? initial}
+                    {unit}
+                </output>
+            </span>
+        </StyleRow>
     );
 }
 
@@ -128,7 +182,7 @@ function StyleNumberField({
                     min={min}
                     max={max}
                     step={1}
-                    value={draft ?? value ?? ""}
+                    value={draft ?? value ?? ''}
                     placeholder="Default"
                     disabled={readOnly}
                     aria-invalid={invalid}
@@ -141,7 +195,7 @@ function StyleNumberField({
                         // number, so the page updates as you step. Half-typed
                         // values wait until the field is left.
                         if (
-                            input.value !== "" &&
+                            input.value !== '' &&
                             input.validity.valid &&
                             input.valueAsNumber !== value
                         ) {
@@ -156,7 +210,7 @@ function StyleNumberField({
                         }
                         if (draft !== null) {
                             const next =
-                                draft === "" ? undefined : input.valueAsNumber;
+                                draft === '' ? undefined : input.valueAsNumber;
                             if (next !== value) {
                                 onChange(next);
                             }
@@ -164,10 +218,10 @@ function StyleNumberField({
                         clearDraft();
                     }}
                     onKeyDown={(event) => {
-                        if (event.key === "Enter") {
+                        if (event.key === 'Enter') {
                             event.preventDefault();
                             event.currentTarget.blur();
-                        } else if (event.key === "Escape" && draft !== null) {
+                        } else if (event.key === 'Escape' && draft !== null) {
                             event.stopPropagation();
                             clearDraft();
                         }
@@ -195,9 +249,9 @@ const choiceIcons: Record<string, Record<string, LucideIcon>> = {
     buttonGroupLayout: { row: WrapText, column: Rows3 },
     iconDirection: {
         row: ArrowRight,
-        "row-reverse": ArrowLeft,
+        'row-reverse': ArrowLeft,
         column: ArrowDown,
-        "column-reverse": ArrowUp,
+        'column-reverse': ArrowUp,
     },
 };
 
@@ -234,7 +288,7 @@ function StyleChoiceField({
             >
                 <select
                     id={id}
-                    value={value ?? ""}
+                    value={value ?? ''}
                     disabled={readOnly}
                     onChange={(event) =>
                         onChange(event.currentTarget.value || undefined)
@@ -292,6 +346,7 @@ export function AppearancePanel({
     theme,
     accentSection,
     sectionBackground,
+    hiddenGroups = [],
     readOnly,
     onChange,
     onReset,
@@ -301,6 +356,8 @@ export function AppearancePanel({
     theme: SiteTheme;
     accentSection: boolean;
     sectionBackground?: string;
+    /** Groups kept out of the panel until something asks for them. */
+    hiddenGroups?: readonly string[];
     readOnly: boolean;
     onChange: (next: Appearance | null) => void;
     onReset?: () => void;
@@ -309,32 +366,33 @@ export function AppearancePanel({
     const fieldPrefix = useId();
     function styleColor(key: string) {
         const setting = value?.[key];
-        return typeof setting === "string" ? setting : undefined;
+        return typeof setting === 'string' ? setting : undefined;
     }
 
     const accentInk = textColor(theme.accent);
     const sectionInk = textColor(
         sectionBackground ?? (accentSection ? theme.accent : theme.surface),
     );
-    const customButtonBackground = styleColor("buttonBackground");
+    const customButtonBackground = styleColor('buttonBackground');
     const buttonBackground =
         customButtonBackground ?? (accentSection ? accentInk : theme.accent);
     const buttonInk =
-        styleColor("buttonColor") ??
+        styleColor('buttonColor') ??
         (customButtonBackground
             ? textColor(customButtonBackground)
             : accentSection
               ? theme.accent
               : accentInk);
     const hoverBackground =
-        styleColor("buttonHoverBackground") ?? buttonBackground;
+        styleColor('buttonHoverBackground') ?? buttonBackground;
     const hoverInk =
-        styleColor("buttonHoverColor") ??
+        styleColor('buttonHoverColor') ??
         (value?.buttonHoverBackground && !value?.buttonColor
             ? textColor(hoverBackground)
             : buttonInk);
     const swatches: Record<string, string> = {
         backgroundColor: theme.surface,
+        overlayColor: '#000000',
         cardBackground: theme.surface,
         fieldBackground: theme.surface,
         headingColor: sectionInk,
@@ -344,9 +402,9 @@ export function AppearancePanel({
         buttonHoverBackground: hoverBackground,
         buttonHoverColor: hoverInk,
         buttonBorderColor: buttonInk,
-        buttonHoverBorderColor: styleColor("buttonBorderColor") ?? hoverInk,
+        buttonHoverBorderColor: styleColor('buttonBorderColor') ?? hoverInk,
         iconColor: buttonInk,
-        iconHoverColor: styleColor("iconColor") ?? hoverInk,
+        iconHoverColor: styleColor('iconColor') ?? hoverInk,
     };
 
     function update(key: string, next: string | number | undefined) {
@@ -361,52 +419,166 @@ export function AppearancePanel({
 
     return (
         <>
-            {appearanceGroups(type).map(({ label: group, fields }, index) => (
-                <details
-                    className="editor-appearance-group"
-                    key={group}
-                    open={index === 0 || undefined}
-                >
-                    <summary>
-                        <ChevronRight aria-hidden="true" />
-                        {group}
-                    </summary>
-                    <div className="editor-appearance-fields" key={resetCount}>
-                        {fields.map((field) => {
-                            const key = field.key;
-                            const setting = value?.[key];
-                            if (field.kind === "color") {
-                                return (
-                                    <StyleColorField
-                                        key={key}
-                                        label={field.label}
-                                        defaultSwatch={
-                                            swatches[key] ?? sectionInk
-                                        }
-                                        value={
-                                            typeof setting === "string"
-                                                ? setting
-                                                : undefined
-                                        }
-                                        readOnly={readOnly}
-                                        inline
-                                        onChange={(next) =>
-                                            update(key, next ?? undefined)
-                                        }
-                                    />
-                                );
-                            }
+            {appearanceGroups(type)
+                .filter(({ label }) => !hiddenGroups.includes(label))
+                .map(({ label: group, fields }, index) => (
+                    <details
+                        className="editor-appearance-group"
+                        key={group}
+                        open={index === 0 || undefined}
+                    >
+                        <summary>
+                            <ChevronRight aria-hidden="true" />
+                            {group}
+                        </summary>
+                        <div
+                            className="editor-appearance-fields"
+                            key={resetCount}
+                        >
+                            {fields.map((field) => {
+                                const key = field.key;
+                                const setting = value?.[key];
+                                if (field.kind === 'color') {
+                                    return (
+                                        <StyleColorField
+                                            key={key}
+                                            label={field.label}
+                                            defaultSwatch={
+                                                swatches[key] ?? sectionInk
+                                            }
+                                            value={
+                                                typeof setting === 'string'
+                                                    ? setting
+                                                    : undefined
+                                            }
+                                            readOnly={readOnly}
+                                            inline
+                                            onChange={(next) =>
+                                                update(key, next ?? undefined)
+                                            }
+                                        />
+                                    );
+                                }
 
-                            if (field.kind === "number") {
+                                if (field.kind === 'image') {
+                                    const id = `${fieldPrefix}-${key}`;
+                                    return (
+                                        <StyleRow
+                                            key={key}
+                                            label={field.label}
+                                            htmlFor={id}
+                                            isSet={typeof setting === 'string'}
+                                            readOnly={readOnly}
+                                            onReset={() =>
+                                                update(key, undefined)
+                                            }
+                                        >
+                                            <AssetPicker
+                                                id={id}
+                                                label={field.label}
+                                                value={
+                                                    typeof setting === 'string'
+                                                        ? setting
+                                                        : null
+                                                }
+                                                disabled={readOnly}
+                                                onChange={(next) =>
+                                                    update(
+                                                        key,
+                                                        next ?? undefined,
+                                                    )
+                                                }
+                                            />
+                                        </StyleRow>
+                                    );
+                                }
+
+                                if (
+                                    field.kind === 'number' &&
+                                    field.control === 'slider'
+                                ) {
+                                    return (
+                                        <StyleSliderField
+                                            key={key}
+                                            label={field.label}
+                                            unit={field.unit}
+                                            min={field.min}
+                                            max={field.max}
+                                            initial={50}
+                                            value={
+                                                typeof setting === 'number'
+                                                    ? setting
+                                                    : undefined
+                                            }
+                                            readOnly={readOnly}
+                                            onChange={(next) =>
+                                                update(key, next)
+                                            }
+                                        />
+                                    );
+                                }
+
+                                if (field.kind === 'number') {
+                                    return (
+                                        <StyleNumberField
+                                            key={key}
+                                            label={field.label}
+                                            unit={field.unit}
+                                            min={field.min}
+                                            max={field.max}
+                                            value={
+                                                typeof setting === 'number'
+                                                    ? setting
+                                                    : undefined
+                                            }
+                                            readOnly={readOnly}
+                                            onChange={(next) =>
+                                                update(key, next)
+                                            }
+                                        />
+                                    );
+                                }
+
+                                const id = `${fieldPrefix}-${key}`;
+                                if (field.format === 'font') {
+                                    return (
+                                        <StyleRow
+                                            key={key}
+                                            label={field.label}
+                                            htmlFor={id}
+                                            isSet={typeof setting === 'string'}
+                                            readOnly={readOnly}
+                                            onReset={() =>
+                                                update(key, undefined)
+                                            }
+                                        >
+                                            <FontPicker
+                                                id={id}
+                                                headings={key === 'headingFont'}
+                                                allowDefault
+                                                className="w-full"
+                                                disabled={readOnly}
+                                                value={
+                                                    typeof setting === 'string'
+                                                        ? (setting as FontKey)
+                                                        : undefined
+                                                }
+                                                onChange={(next) =>
+                                                    update(key, next)
+                                                }
+                                            />
+                                        </StyleRow>
+                                    );
+                                }
+
                                 return (
-                                    <StyleNumberField
+                                    <StyleChoiceField
                                         key={key}
+                                        fieldKey={key}
                                         label={field.label}
-                                        unit={field.unit}
-                                        min={field.min}
-                                        max={field.max}
+                                        options={field.options}
                                         value={
-                                            typeof setting === "number"
+                                            typeof setting === 'string'
                                                 ? setting
                                                 : undefined
                                         }
@@ -414,57 +586,10 @@ export function AppearancePanel({
                                         onChange={(next) => update(key, next)}
                                     />
                                 );
-                            }
-
-                            const id = `${fieldPrefix}-${key}`;
-                            if (field.format === "font") {
-                                return (
-                                    <StyleRow
-                                        key={key}
-                                        label={field.label}
-                                        htmlFor={id}
-                                        isSet={typeof setting === "string"}
-                                        readOnly={readOnly}
-                                        onReset={() => update(key, undefined)}
-                                    >
-                                        <FontPicker
-                                            id={id}
-                                            headings={key === "headingFont"}
-                                            allowDefault
-                                            className="w-full"
-                                            disabled={readOnly}
-                                            value={
-                                                typeof setting === "string"
-                                                    ? (setting as FontKey)
-                                                    : undefined
-                                            }
-                                            onChange={(next) =>
-                                                update(key, next)
-                                            }
-                                        />
-                                    </StyleRow>
-                                );
-                            }
-
-                            return (
-                                <StyleChoiceField
-                                    key={key}
-                                    fieldKey={key}
-                                    label={field.label}
-                                    options={field.options}
-                                    value={
-                                        typeof setting === "string"
-                                            ? setting
-                                            : undefined
-                                    }
-                                    readOnly={readOnly}
-                                    onChange={(next) => update(key, next)}
-                                />
-                            );
-                        })}
-                    </div>
-                </details>
-            ))}
+                            })}
+                        </div>
+                    </details>
+                ))}
             {onReset && (
                 <button
                     type="button"
@@ -475,9 +600,9 @@ export function AppearancePanel({
                         onReset();
                     }}
                 >
-                    {type === "Container"
-                        ? "Reset block style"
-                        : "Reset content style"}
+                    {type === 'Container'
+                        ? 'Reset block style'
+                        : 'Reset content style'}
                 </button>
             )}
         </>

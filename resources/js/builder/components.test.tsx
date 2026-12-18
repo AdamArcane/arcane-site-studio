@@ -297,6 +297,56 @@ it('renders block content and outer appearance as independent overrides', () => 
     expect(html).toContain('--block-foreground-color:#292325');
 });
 
+it('renders a custom background image with an overlay', () => {
+    const document: BuilderDocument = {
+        root: { props: {} },
+        content: [
+            {
+                type: 'Hero',
+                props: {
+                    id: 'hero',
+                    heading: 'Studio North',
+                    body: null,
+                    presentation: {
+                        tone: 'custom',
+                        container: {
+                            backgroundImage: 'bg-1',
+                            overlayColor: '#000000',
+                            overlayOpacity: 40,
+                        },
+                    },
+                },
+            },
+        ],
+    };
+    const design = {
+        theme: {
+            accent: '#214d42',
+            surface: '#f8efe0',
+            headingFont: 'sans',
+            bodyFont: 'serif',
+        },
+        images: [
+            {
+                id: 'bg-1',
+                name: 'studio.webp',
+                archived: false,
+                url: '/sites/4/media/bg-1',
+            },
+        ],
+    } as const;
+    const html = renderToStaticMarkup(
+        <Render
+            config={builderConfig(design as never, document)}
+            data={document}
+        />,
+    );
+    expect(html).toContain('data-background-image="true"');
+    expect(html).toContain('data-background-overlay="true"');
+    expect(html).toContain('--block-overlay-opacity:40%');
+    expect(html).toContain('--block-background-image:url(');
+});
+
 it('renders the shared design and resolves a managed image by id', () => {
     const id = '019b0000-0000-7000-8000-000000000001';
     const document: BuilderDocument = {

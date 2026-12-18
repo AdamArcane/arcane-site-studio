@@ -3,6 +3,25 @@
     color: var(--block-foreground-color);
 }
 
+.site-presented-block[data-background-image] {
+    position: relative;
+    isolation: isolate;
+    background-image: var(--block-background-image);
+    background-position: center;
+    background-size: cover;
+}
+
+/* Sits between the picture and the block's content. */
+.site-presented-block[data-background-overlay]::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--block-overlay-color, #000000);
+    content: '';
+    opacity: var(--block-overlay-opacity, 50%);
+    pointer-events: none;
+}
+
 .site-presented-block[data-custom-background]
     > :is(.site-section, .site-widget) {
     --site-button-fill: var(--site-accent, #702323);

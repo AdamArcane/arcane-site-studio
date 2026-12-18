@@ -77,17 +77,19 @@ class SiteDesign
 
     /**
      * @param  array<string, mixed>  $document
-     * @return array{siteId: int, stockImages: bool, theme: array<string, string>, images: list<array{id: string, name: string, archived: bool, url: string}>, pageLinks: array<string, string>, confirmationsNeedPlus: bool, customCss: bool, chrome: array{name: string, settings: Chrome|null, navigation: list<array{title: string, url: string, header: bool, footer: bool}>}}
+     * @return array{siteId: int, stockImages: bool, theme: array<string, string>, images: list<array{id: string, name: string, archived: bool, url: string}>, pageLinks: array<string, string>, pages: list<array{title: string, path: string}>, confirmationsNeedPlus: bool, customCss: bool, chrome: array{name: string, settings: Chrome|null, navigation: list<array{title: string, url: string, header: bool, footer: bool}>}}
      */
     public static function forDocument(Site $site, array $document, bool $editing = false): array
     {
         $ids = self::imageIds($document, $site->chrome['logoId'] ?? null);
         $pages = $site->pages()->oldest('id')->get(['id', 'title', 'slug', 'show_in_header', 'show_in_footer']);
         $links = [];
+        $options = [];
         $navigation = [];
         foreach ($pages as $page) {
             $url = route('pages.preview', [$site, $page], absolute: false);
             $links['/'.$page->slug] = $url;
+            $options[] = ['title' => $page->title, 'path' => '/'.$page->slug];
             $navigation[] = ['title' => $page->title, 'url' => $url, 'header' => $page->show_in_header, 'footer' => $page->show_in_footer];
         }
 
@@ -112,6 +114,7 @@ class SiteDesign
             'confirmationsNeedPlus' => Billing::selling() && ! $site->hasPlus(),
             'customCss' => $site->hasPlusFeatures(),
             'pageLinks' => $links,
+            'pages' => $options,
             // Sent without saved settings too: the live website still has a header.
             'chrome' => [
                 'name' => $site->name,
@@ -139,6 +142,7 @@ class SiteDesign
         foreach ($document['content'] as $block) {
             $props = $block['props'];
             $ids[] = $props['assetId'] ?? null;
+            $ids[] = $props['presentation']['container']['backgroundImage'] ?? null;
 
             foreach ($props['items'] ?? [] as $row) {
                 $ids[] = $row['assetId'] ?? null;

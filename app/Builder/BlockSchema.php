@@ -47,7 +47,7 @@ class BlockSchema
             + BlockAppearance::rules('Container', 'presentation.container');
         $rules += [
             'presentation' => ['sometimes', 'array:tone,alignment,spacing,width,anchor,classes,visibility,container'],
-            'presentation.tone' => ['sometimes', 'in:default,surface,tint,accent'],
+            'presentation.tone' => ['sometimes', 'in:default,surface,tint,accent,custom'],
             'presentation.alignment' => ['sometimes', 'in:default,left,center,right'],
             'presentation.spacing' => ['sometimes', 'in:default,compact,spacious'],
             'presentation.width' => ['sometimes', 'in:default,narrow,wide'],

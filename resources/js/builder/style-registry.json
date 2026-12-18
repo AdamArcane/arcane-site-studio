@@ -235,7 +235,12 @@
             "socialPadding"
         ],
         "Business links": ["businessLinkColor"],
-        "Custom background": ["backgroundColor"],
+        "Custom background": [
+            "backgroundColor",
+            "backgroundImage",
+            "overlayColor",
+            "overlayOpacity"
+        ],
         "Outer border": ["borderColor", "borderWidth", "radius"],
         "Custom padding": ["paddingX", "paddingY"]
     },
@@ -868,7 +873,23 @@
         },
         "backgroundColor": {
             "kind": "color",
-            "label": "Custom background"
+            "label": "Background color"
+        },
+        "backgroundImage": {
+            "kind": "image",
+            "label": "Background image"
+        },
+        "overlayColor": {
+            "kind": "color",
+            "label": "Overlay color"
+        },
+        "overlayOpacity": {
+            "kind": "number",
+            "label": "Overlay opacity",
+            "control": "slider",
+            "min": 0,
+            "max": 100,
+            "unit": "%"
         },
         "borderColor": {
             "kind": "color",

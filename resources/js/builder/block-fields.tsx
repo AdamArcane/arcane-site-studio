@@ -4,6 +4,7 @@ import { AssetPicker } from '@/components/asset-picker';
 import { BlockPlaceholder } from './block-placeholder';
 import { CanvasButton, CanvasEditing } from './canvas-content';
 import type { CanvasImageTarget } from './canvas-content';
+import { linkField } from './link-field';
 import { useSiteImage } from './site-media';
 import type { RenderDesign } from './theme';
 
@@ -16,10 +17,12 @@ export const copyFields = {
     body: { type: 'textarea', label: 'Body' },
 } as const;
 
-export const linkFields = {
-    label: { type: 'text', label: 'Label' },
-    url: { type: 'text', label: 'HTTPS link or page path' },
-} as const;
+export function linkFieldSet(design?: RenderDesign) {
+    return {
+        label: { type: 'text', label: 'Label' },
+        url: linkField('HTTPS link or page path', design, ''),
+    } as const;
+}
 
 export function pictureFields() {
     const assetId: CustomField<string | null> = {
