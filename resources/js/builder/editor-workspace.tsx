@@ -116,10 +116,10 @@ function watchNarrow(onChange: () => void) {
 }
 
 const rail = [
-    { name: 'Pages', icon: FileText },
-    { name: 'Layers', icon: Layers3 },
     { name: 'Add', icon: Plus },
+    { name: 'Layers', icon: Layers3 },
     { name: 'Settings', icon: Settings },
+    { name: 'Pages', icon: FileText },
 ] as const;
 
 const devices = [
@@ -824,6 +824,7 @@ export function EditorWorkspace({
                                 <button
                                     type="button"
                                     key={name}
+                                    data-last={name === 'Pages' || undefined}
                                     aria-pressed={
                                         tool === name &&
                                         (narrow || !hidden.tools)

@@ -261,6 +261,10 @@
     line-height: 1;
 }
 
+.editor-rail button[data-last] {
+    margin-top: auto;
+}
+
 .editor-rail button:hover,
 .editor-rail button[aria-pressed='true'] {
     color: var(--editor-accent);
