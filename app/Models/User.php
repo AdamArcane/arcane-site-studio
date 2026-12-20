@@ -22,6 +22,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property bool $is_admin
  * @property Carbon|null $suspended_at
+ * @property string $account_plan
+ * @property Carbon|null $account_plan_ends_at
  * @property string|null $stripe_id
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -62,6 +64,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected function casts(): array
     {
         return [
+            'account_plan_ends_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'is_admin' => 'boolean',
             'password' => 'hashed',

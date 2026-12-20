@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\AccountPlan;
 use App\Billing\AiAllowance;
 use App\Billing\Billing;
 use App\Models\Page;
@@ -54,6 +55,11 @@ class SiteController extends Controller
 
         return Inertia::render('dashboard', [
             'upgradeToAdd' => $free->isEmpty() ? null : ['name' => $free->first()->name, 'count' => $free->count()],
+            'accountPlan' => AccountPlan::enabled() ? [
+                'name' => AccountPlan::for($user),
+                'limit' => AccountPlan::siteLimit($user),
+                'used' => AccountPlan::activeSites($user),
+            ] : null,
             'archived' => $archived,
             'archivedCount' => $user->sites()->whereNotNull('archived_at')->count(),
             'sites' => $sites,
@@ -68,7 +74,9 @@ class SiteController extends Controller
             // Locked so two requests at once cannot both pass the check.
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             if (Billing::websitesBlockingAnother($user)->isNotEmpty()) {
-                throw ValidationException::withMessages(['name' => 'Upgrade your Free website to Plus before adding another.']);
+                throw ValidationException::withMessages(['name' => AccountPlan::enabled()
+                    ? 'Your account has reached its website limit. Archive a website or change your plan.'
+                    : 'Upgrade your Free website to Plus before adding another.']);
             }
 
             $site = $user->sites()->create(['name' => $input['name']]);
@@ -235,7 +243,10 @@ class SiteController extends Controller
 
             if (! $archive) {
                 $site->setRelation('user', $user);
-                if (! $site->hasPlus() && Billing::websitesBlockingAnother($user)->isNotEmpty()) {
+                if (AccountPlan::enabled() && Billing::websitesBlockingAnother($user)->isNotEmpty()) {
+                    return 'Your account has reached its website limit. Archive an active website before restoring this one.';
+                }
+                if (! AccountPlan::enabled() && ! $site->hasPlus() && Billing::websitesBlockingAnother($user)->isNotEmpty()) {
                     return 'Upgrade your other Free website to Plus, or delete or archive it, before restoring this one.';
                 }
             }

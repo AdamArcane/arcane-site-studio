@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\AccountPlan;
 use App\Billing\AiAllowance;
 use App\Billing\Billing;
 use App\Models\Site;
@@ -21,6 +22,15 @@ class BillingController extends Controller
     {
         $user = $request->user();
         abort_unless(Billing::visibleTo($user), 404);
+
+        if (AccountPlan::enabled()) {
+            return Inertia::render('settings/account-billing', [
+                'plan' => AccountPlan::for($user),
+                'siteLimit' => AccountPlan::siteLimit($user),
+                'activeSites' => AccountPlan::activeSites($user),
+                'endsAt' => $user->account_plan_ends_at?->toIso8601String(),
+            ]);
+        }
 
         $prices = Billing::selling() ? Billing::prices() : [];
         $intervals = array_flip(Billing::priceIds());
@@ -60,7 +70,7 @@ class BillingController extends Controller
     public function checkout(Request $request, Site $site): HttpResponse
     {
         Gate::authorize('update', $site);
-        abort_unless(Billing::selling(), 404);
+        abort_unless(! AccountPlan::enabled() && Billing::selling(), 404);
         abort_if($site->isSuspended(), 403);
         $prices = Billing::priceIds();
         $interval = $request->validate(['interval' => ['required', Rule::in(array_keys($prices))]])['interval'];
@@ -84,7 +94,7 @@ class BillingController extends Controller
     public function portal(Request $request): HttpResponse
     {
         $user = $request->user();
-        abort_unless(Billing::configured() && $user->hasStripeId(), 404);
+        abort_unless(! AccountPlan::enabled() && Billing::configured() && $user->hasStripeId(), 404);
 
         $options = array_filter(['configuration' => (string) config('billing.portal_configuration')]);
 

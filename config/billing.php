@@ -9,6 +9,8 @@
 */
 
 return [
+    // Preview account entitlements independently of payment integration. Off by default.
+    'account_plans' => (bool) env('BILLING_ACCOUNT_PLANS', false),
     'prices' => [
         'monthly' => env('STRIPE_PRICE_MONTHLY'),
         'yearly' => env('STRIPE_PRICE_YEARLY'),

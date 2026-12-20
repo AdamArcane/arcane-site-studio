@@ -23,7 +23,8 @@ type Props = {
 
 const colors = { accent: 'Brand color', surface: 'Page background' } as const;
 // One soft, borderless control per row, matching the page editor's style panel.
-const row = 'grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1';
+const row =
+    'grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1';
 const rowLabel = 'text-xs font-normal text-muted-foreground';
 const soft =
     'h-8 w-full min-w-0 rounded-md border border-transparent bg-muted/70 px-2.5 text-xs shadow-none transition hover:border-border focus-visible:border-ring focus-visible:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30';
@@ -207,11 +208,13 @@ export default function Theme({ site, theme }: Props) {
                                     )
                                 }
                             >
-                                {Object.entries(radii).map(([value, radius]) => (
-                                    <option key={value} value={value}>
-                                        {radius.label}
-                                    </option>
-                                ))}
+                                {Object.entries(radii).map(
+                                    ([value, radius]) => (
+                                        <option key={value} value={value}>
+                                            {radius.label}
+                                        </option>
+                                    ),
+                                )}
                             </select>
                             <InputError
                                 className="col-start-2"
