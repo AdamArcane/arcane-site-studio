@@ -19,6 +19,7 @@ import {
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
+import { PlanStatus } from '@/components/plan-status';
 import {
     Sidebar,
     SidebarContent,
@@ -78,6 +79,7 @@ export function AppSidebar({ site }: Pick<AppLayoutProps, 'site'>) {
 
             <SidebarFooter>
                 {site && <SitePublicationFooter />}
+                <PlanStatus />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
@@ -105,13 +107,14 @@ function AdminNavigation() {
 }
 
 function SitePublicationFooter() {
-    const { sitePublication } = usePage<{
+    const { sitePublication, planStatus } = usePage<{
         sitePublication: {
             published: boolean;
             suspended: boolean;
             url: string | null;
             upgrade: boolean;
         } | null;
+        planStatus: unknown;
     }>().props;
 
     if (!sitePublication) {
@@ -158,7 +161,7 @@ function SitePublicationFooter() {
                     </div>
                 )}
             </SidebarMenuItem>
-            {upgrade && (
+            {upgrade && !planStatus && (
                 <SidebarMenuItem>
                     <SidebarMenuButton
                         asChild
