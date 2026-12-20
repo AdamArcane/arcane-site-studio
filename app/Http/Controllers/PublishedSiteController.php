@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Analytics\Analytics;
 use App\Models\Site;
 use App\Models\SiteDomain;
 use App\Models\SitePublication;
@@ -154,6 +155,9 @@ class PublishedSiteController extends Controller
         $canonical = $address.($slug === $snapshot['homepage'] ? '' : $slug);
         $hidden = (bool) ($snapshot['seo']['hideFromSearch'] ?? false);
         $shareImage = $this->publishedImage($snapshot, $snapshot['seo']['shareImageId'] ?? null);
+        $request = request();
+        // After the response is sent, so counting never slows or breaks the page.
+        defer(fn () => Analytics::record($request, $site, $slug === $snapshot['homepage'] ? '/' : '/'.$slug));
 
         return response()->view('published', [
             'title' => $title,

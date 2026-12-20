@@ -21,6 +21,8 @@ This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, �
 
 **Technical information:** IP address, browser type, and times of requests, used to keep you signed in, limit abuse, and diagnose problems.
 
+**Website visit counts:** when someone opens a published website we add to daily totals for that website: page views, the page opened, and the website the visitor came from. To count visitors once a day, we turn the visitor’s IP address and browser details into a scrambled (hashed) code that we cannot reverse. We keep the code for one day, never store the address or browser details with the counts, and set no cookies. The website’s owner sees the totals.
+
 **Payments:** if you buy a paid plan, you enter your payment details on pages run by Stripe. We do not receive or store your full card number. We keep your Stripe customer reference, the plan and status of each subscription, and may keep your card type and last four digits.
 
 ## How we use it
@@ -50,7 +52,7 @@ Website owners can embed YouTube, Vimeo, Calendly, or Google Maps. That content 
 
 ## Cookies
 
-We use cookies to keep you signed in, protect forms from forgery, and remember display choices such as light or dark mode and the sidebar. Staying signed in with “Remember me” uses a longer-lived cookie. We do not use advertising or analytics cookies in Arcane Sites. Our delivery provider may set cookies needed for security.
+We use cookies to keep you signed in, protect forms from forgery, and remember display choices such as light or dark mode and the sidebar. Staying signed in with “Remember me” uses a longer-lived cookie. We do not use advertising or analytics cookies in Arcane Sites, and published websites set no cookies for visit counts. Our delivery provider may set cookies needed for security.
 
 ## How long we keep it
 

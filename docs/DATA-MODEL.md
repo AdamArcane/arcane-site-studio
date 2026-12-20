@@ -45,6 +45,8 @@ A site reserves its unique `public_subdomain` on first publish. `live_publicatio
 
 `contact_submissions` belongs to a site and records the publication ID, captured page title and form heading, the visitor's name, email and message, and the received timestamp. Messages remain available in the site inbox after a different publication goes live. Deleting the site cascades to its messages.
 
+`analytics_days` holds views and visitors for each site and UTC day. `analytics_breakdowns` holds views for each site, day, kind (`page` or `referrer`), and value (a page path or a referring host). `analytics_visitors` holds salted one-day visitor hashes and is emptied of earlier days daily. All three cascade when the site is deleted and hold no address, browser, or visitor content.
+
 `ai_usage_records` holds one row for each AI provider response that reports token usage: the account, website ID, request ID, operation, model, input and output tokens, and the cached and reasoning tokens included in those totals. It holds no prompt or output. Rows outlive the pages and websites they describe. `site_id` has no foreign key, and deleting an account clears `user_id`.
 
 `sites.contact_notifications_enabled` (on by default), `contact_notification_email` (null for the account email), and `contact_notification_email_verified_at` hold each website's notification settings.

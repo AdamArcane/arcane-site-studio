@@ -39,6 +39,7 @@ import { edit as billing } from '@/routes/billing';
 import { index as inbox } from '@/routes/contact-inbox';
 import { index as publishing } from '@/routes/publications';
 import { edit as chrome } from '@/routes/site-chrome';
+import { show as analytics } from '@/routes/site-analytics';
 import { edit as seo } from '@/routes/site-seo';
 import { index as media } from '@/routes/site-media';
 import { edit as theme } from '@/routes/site-theme';
@@ -193,6 +194,7 @@ function WebsiteNavigation({
         { title: 'Search and sharing', href: seo(site.id), icon: Search },
         { title: 'Media library', href: media(site.id), icon: Image },
         { title: 'Publishing', href: publishing(site.id), icon: Rocket },
+        { title: 'Analytics', href: analytics(site.id), icon: ChartColumn },
         { title: 'Contact inbox', href: inbox(site.id), icon: Inbox },
         { title: 'Website settings', href: settings(site.id), icon: Settings },
     ];

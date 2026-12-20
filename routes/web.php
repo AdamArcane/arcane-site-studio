@@ -9,6 +9,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PageEditController;
 use App\Http\Controllers\PageGenerationController;
 use App\Http\Controllers\SampleImageController;
+use App\Http\Controllers\SiteAnalyticsController;
 use App\Http\Controllers\SiteChromeController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SiteCssController;
@@ -58,6 +59,8 @@ Route::middleware(['auth', 'verified', EnsureSiteNotArchived::class])->scopeBind
 
     Route::get('sites/{site}/header-footer', [SiteChromeController::class, 'edit'])->name('site-chrome.edit');
     Route::put('sites/{site}/header-footer', [SiteChromeController::class, 'update'])->name('site-chrome.update');
+
+    Route::get('sites/{site}/analytics', [SiteAnalyticsController::class, 'show'])->name('site-analytics.show');
 
     Route::get('sites/{site}/search-and-sharing', [SiteSeoController::class, 'edit'])->name('site-seo.edit');
     Route::put('sites/{site}/search-and-sharing', [SiteSeoController::class, 'update'])->name('site-seo.update');

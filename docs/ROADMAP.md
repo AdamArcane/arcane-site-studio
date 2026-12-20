@@ -25,6 +25,7 @@ Free supports building, publishing, and maintaining a complete website. Plus cha
 | Publishing      | Arcane-hosted subdomain, SEO settings, republishing, and rollback                                                 | Connect a domain the owner already owns and serve it over HTTPS |
 | Contact forms   | Collect submissions in the site inbox, with email notifications to the owner                                      | Optional visitor confirmation emails per form                   |
 | AI              | Starter allowance, per account, for a full website generation and a few page edits                                | Larger monthly allowance for the subscribed website             |
+| Analytics       | Visit counts without cookies; the last 30 days                                                                    | Last 12 months                                                  |
 | Image storage   | 500 MB per website                                                                                                | 5 GB per website                                                |
 | Account emails  | Email verification and password reset                                                                             | Same account emails                                             |
 
@@ -54,7 +55,7 @@ Built December 14, 2026: the Plus AI allowances, the Free badge, and visitor con
 Added December 18, 2026 from a review of what other website builders offer. Build in this order. The first three give Arcane Sites something concrete to say that hosted builders do not. Each item keeps core workflows deployable on a self-hosted install, and anything sold stays outside the editing and publishing flow.
 
 1. **Search plumbing.** A generated `sitemap.xml` and a `robots.txt` for each published site, honoring the hide-from-search setting. Redirects, and a custom 404 page. These are small and are the first things people look for when moving from another builder.
-2. **Privacy-friendly analytics.** Built-in visit counts for each site, with no cookies, no trackers on published pages, and no cookie banner. Show them on a screen in the dashboard.
+2. **Privacy-friendly analytics.** Built December 19, 2026: server-side visit counts for each site, with no cookies, no scripts on published pages, and no cookie banner, shown on an **Analytics** screen in the dashboard. Free shows 30 days and Plus 12 months. See [Architecture](ARCHITECTURE.md#analytics). Verify it on staging.
 3. **Full site export.** One download of the published site as static HTML plus its images, so owners can always leave and self-hosters can serve it anywhere. Pair it with a clear self-hosting guide.
 4. **Embed and custom code.** A header and body snippet for analytics, pixels, and chat widgets. Decide whether it joins custom CSS under Plus. Treat it as untrusted owner code and keep it out of the dashboard origin.
 5. **Page types for small personal sites.** Link-in-bio, one-page business card, portfolio, and a family or event page with RSVP, built on the existing blocks and page templates.
