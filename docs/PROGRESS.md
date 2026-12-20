@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-20 – Invoice Ninja purchase fixes
+
+- Fixed the eligibility webhook answering `Eligible` instead of `Success`, which made the portal fork reject every purchase (deployed from `main` at `93ed32f`; the sandbox purchase then worked). The Ploi deploy script for Studio no longer pins a commit: it fast-forwards to the latest `main`. After a purchase the plan page now shows a status message, polls, and queues a fresh sync until Plus appears, instead of needing a manual refresh (see [Invoice Ninja billing](INVOICE-NINJA-BILLING.md#eligibility-response-and-returning-from-checkout)). Verified in DDEV: 392 Pest tests (3 new for the waiting state, 1 for the eligible response), 39 Vitest, `tsc`, `vp check`, PHPStan, and Pint. Not verified: the waiting message in a browser on desktop and mobile, or a real purchase after this change. Next: deploy, repeat a sandbox purchase, and look at the waiting message on a phone.
+
 ## 2026-12-20 – customer-facing billing copy
 
 - Rename the billing action to Manage billing and replace provider-named customer errors with a neutral, actionable message. Keep provider names in technical code and internal diagnostics. No change to checkout or entitlement behavior.
