@@ -81,7 +81,7 @@ class BillingController extends Controller
     public function checkout(Request $request, Site $site): HttpResponse
     {
         Gate::authorize('update', $site);
-        abort_unless(! AccountPlan::enabled() && Billing::selling(), 404);
+        abort_unless(AccountPlan::enabled() === false && Billing::selling(), 404);
         abort_if($site->isSuspended(), 403);
         $prices = Billing::priceIds();
         $interval = $request->validate(['interval' => ['required', Rule::in(array_keys($prices))]])['interval'];
@@ -136,7 +136,7 @@ class BillingController extends Controller
                 throw ValidationException::withMessages(['billing' => $exception->getMessage()]);
             }
         }
-        abort_unless(! AccountPlan::enabled() && Billing::configured() && $user->hasStripeId(), 404);
+        abort_unless(AccountPlan::enabled() === false && Billing::configured() && $user->hasStripeId(), 404);
 
         $options = array_filter(['configuration' => (string) config('billing.portal_configuration')]);
 
