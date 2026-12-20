@@ -1,4 +1,5 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage, usePoll } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +17,7 @@ type Props = {
     intervals: string[];
     status: string | null;
     checkoutEnabled: boolean;
+    awaitingPayment: boolean;
 };
 
 export default function AccountBilling({
@@ -28,6 +30,7 @@ export default function AccountBilling({
     intervals,
     status,
     checkoutEnabled,
+    awaitingPayment,
 }: Props) {
     const { errors } = usePage().props;
 
@@ -40,6 +43,7 @@ export default function AccountBilling({
                     title="Plan and billing"
                     description="One plan for all your websites."
                 />
+                {awaitingPayment && <Waiting />}
                 <section className="space-y-3 rounded-lg border p-4">
                     <div className="flex items-center justify-between">
                         <h2 className="font-medium">Your current plan</h2>
@@ -141,6 +145,49 @@ export default function AccountBilling({
                 )}
             </div>
         </>
+    );
+}
+
+const WAIT_MS = 120000;
+
+/** The payment is confirmed by webhook, which can land after the owner returns. */
+function Waiting() {
+    const [timedOut, setTimedOut] = useState(false);
+    const { stop } = usePoll(
+        3000,
+        {
+            only: [
+                'plan',
+                'siteLimit',
+                'activeSites',
+                'endsAt',
+                'status',
+                'intervals',
+                'canManage',
+                'awaitingPayment',
+            ],
+        },
+        { autoStart: !timedOut },
+    );
+
+    useEffect(() => {
+        const timeout = window.setTimeout(() => {
+            stop();
+            setTimedOut(true);
+        }, WAIT_MS);
+
+        return () => window.clearTimeout(timeout);
+    }, [stop]);
+
+    return (
+        <p
+            className="rounded-lg border bg-background p-3 text-sm"
+            role="status"
+        >
+            {timedOut
+                ? 'Still waiting for your payment to be confirmed. Refresh in a few minutes. Your plan will update once it arrives.'
+                : 'If you just paid, your plan updates here as soon as the payment is confirmed.'}
+        </p>
     );
 }
 

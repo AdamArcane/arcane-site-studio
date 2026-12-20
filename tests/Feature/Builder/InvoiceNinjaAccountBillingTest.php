@@ -10,6 +10,7 @@ use App\Models\NinjaSubscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -231,6 +232,43 @@ it('answers an eligible purchase with the exact Success message Invoice Ninja re
     $this->postJson(route('invoice-ninja.webhook'), ['body' => ['context' => 'is_eligible', 'client' => 'client1', 'contact' => 'contact1', 'subscription' => 'plan_monthly']], ['X-Arcane-Webhook-Token' => str_repeat('a', 48)])
         ->assertOk()
         ->assertExactJson(['status_code' => 200, 'message' => 'Success']);
+});
+
+it('tells a buyer who just checked out that the plan is being confirmed, and asks for a fresh sync', function () {
+    $this->withoutVite();
+    Queue::fake();
+    $this->subscription->delete();
+    Cache::put('billing-awaiting-'.$this->owner->id, true, now()->addMinutes(15));
+
+    $this->actingAs($this->owner)->get(route('billing.edit'))
+        ->assertInertia(fn ($page) => $page->where('awaitingPayment', true)->where('plan', 'free'));
+    Queue::assertPushed(ReconcileNinjaAccount::class, fn ($job) => $job->accountId === $this->account->id);
+
+    // A second poll within a few seconds does not queue another sync.
+    $this->actingAs($this->owner)->get(route('billing.edit'));
+    Queue::assertPushed(ReconcileNinjaAccount::class, 1);
+});
+
+it('does not show the waiting state on an ordinary visit', function () {
+    $this->withoutVite();
+    Queue::fake();
+    $this->subscription->delete();
+
+    $this->actingAs($this->owner)->get(route('billing.edit'))
+        ->assertInertia(fn ($page) => $page->where('awaitingPayment', false));
+    Queue::assertNothingPushed();
+});
+
+it('stops waiting once the plan is active', function () {
+    $this->withoutVite();
+    Queue::fake();
+    Cache::put('billing-awaiting-'.$this->owner->id, true, now()->addMinutes(15));
+    $this->subscription->forceFill(['status' => 'active', 'paid_until' => now()->addMonth()])->save();
+
+    $this->actingAs($this->owner)->get(route('billing.edit'))
+        ->assertInertia(fn ($page) => $page->where('awaitingPayment', false)->where('plan', 'plus'));
+    expect(Cache::has('billing-awaiting-'.$this->owner->id))->toBeFalse();
+    Queue::assertNothingPushed();
 });
 
 it('uses a one-time server-issued handoff for the verified billing contact', function () {

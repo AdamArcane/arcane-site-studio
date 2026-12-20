@@ -7,7 +7,10 @@ use App\Billing\AiAllowance;
 use App\Billing\Billing;
 use App\Billing\InvoiceNinja\InvoiceNinjaBilling;
 use App\Billing\InvoiceNinja\InvoiceNinjaException;
+use App\Jobs\ReconcileNinjaAccount;
+use App\Models\NinjaBillingAccount;
 use App\Models\Site;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
@@ -28,6 +31,7 @@ class BillingController extends Controller
         if (AccountPlan::enabled()) {
             $subscription = InvoiceNinjaBilling::selected() ? InvoiceNinjaBilling::latest($user) : null;
             $linked = InvoiceNinjaBilling::selected() && InvoiceNinjaBilling::linked($user);
+            $awaitingPayment = $this->awaitingPayment($user);
 
             return Inertia::render('settings/account-billing', [
                 'plan' => AccountPlan::for($user),
@@ -40,6 +44,7 @@ class BillingController extends Controller
                     && ($subscription === null || $subscription->status === 'cancelled') ? array_keys(InvoiceNinjaBilling::planIds()) : [],
                 'status' => $subscription?->status,
                 'checkoutEnabled' => InvoiceNinjaBilling::acceptingOrders(),
+                'awaitingPayment' => $awaitingPayment,
             ]);
         }
 
@@ -110,6 +115,7 @@ class BillingController extends Controller
         try {
             if (InvoiceNinjaBilling::ssoEnabled()) {
                 $handoff = Cache::lock('billing-user-'.$user->id, 300)->block(5, fn (): array => app(InvoiceNinjaBilling::class)->ssoHandoff($user, $interval));
+                $this->markCheckoutStarted($user->id);
 
                 return $this->handoff($request, $handoff);
             }
@@ -118,6 +124,7 @@ class BillingController extends Controller
         } catch (InvoiceNinjaException $exception) {
             throw ValidationException::withMessages(['billing' => $this->billingError($exception)]);
         }
+        $this->markCheckoutStarted($user->id);
 
         return Inertia::location($url);
     }
@@ -142,6 +149,37 @@ class BillingController extends Controller
         $options = array_filter(['configuration' => (string) config('billing.portal_configuration')]);
 
         return Inertia::location($this->withStripe(fn (): string => $user->billingPortalUrl(route('billing.edit'), $options)));
+    }
+
+    /**
+     * Invoice Ninja confirms a payment by webhook, which can land after the owner
+     * returns. A started checkout is remembered for a while so the page can say it
+     * is waiting and ask for a fresh sync, instead of showing the old plan.
+     */
+    private function markCheckoutStarted(int $userId): void
+    {
+        Cache::put('billing-awaiting-'.$userId, true, now()->addMinutes(15));
+    }
+
+    private function awaitingPayment(User $user): bool
+    {
+        $key = 'billing-awaiting-'.$user->id;
+        if (! InvoiceNinjaBilling::selected() || ! Cache::has($key)) {
+            return false;
+        }
+        if (AccountPlan::for($user) !== 'free') {
+            Cache::forget($key);
+
+            return false;
+        }
+
+        // The page polls while waiting, so limit how often it asks for a sync.
+        $account = NinjaBillingAccount::query()->where('user_id', $user->id)->first();
+        if ($account !== null && Cache::add('billing-nudge-'.$user->id, true, 10)) {
+            ReconcileNinjaAccount::dispatch($account->id);
+        }
+
+        return true;
     }
 
     /** @param  array{code: string, action: string} $handoff */
