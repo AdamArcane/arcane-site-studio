@@ -156,6 +156,11 @@ export default function Dashboard({
     archived,
     archivedCount,
 }: Props) {
+    const accountLimitMessage =
+        accountPlan?.name === 'plus'
+            ? 'You have reached your website limit. Archive a website to make room for another.'
+            : 'Upgrade your account to Plus for up to three active websites.';
+
     return (
         <WorkspacePage>
             <Head title="Your websites" />
@@ -166,23 +171,24 @@ export default function Dashboard({
                 {accountPlan && (
                     <p className="text-sm">
                         {accountPlan.name === 'plus' ? 'Plus' : 'Free'} plan ·{' '}
-                        {accountPlan.used} of {accountPlan.limit} active websites
+                        {accountPlan.used} of {accountPlan.limit} active
+                        websites
                     </p>
                 )}
                 {upgradeToAdd ? (
                     <div className="grid min-w-0 justify-items-start gap-3">
                         <p className="text-sm wrap-anywhere">
                             {accountPlan
-                                ? accountPlan.name === 'plus'
-                                    ? 'You have reached your website limit. Archive a website to make room for another.'
-                                    : 'Upgrade your account to Plus for up to three active websites.'
+                                ? accountLimitMessage
                                 : upgradeToAdd.count === 1
                                 ? `Your account includes one Free website. Upgrade ${upgradeToAdd.name} to Plus to add another.`
                                 : `Your account includes one Free website, and you have ${upgradeToAdd.count}. Upgrade them to Plus to add another.`}
                         </p>
                         <Button asChild className="websites-create h-11">
                             <Link href={billing()}>
-                                {accountPlan?.name === 'plus' ? 'Manage plan' : 'See Plus'}
+                                {accountPlan?.name === 'plus'
+                                    ? 'Manage plan'
+                                    : 'See Plus'}
                             </Link>
                         </Button>
                     </div>
