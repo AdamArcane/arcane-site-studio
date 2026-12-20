@@ -11,6 +11,21 @@
 return [
     // Preview account entitlements independently of payment integration. Off by default.
     'account_plans' => (bool) env('BILLING_ACCOUNT_PLANS', false),
+    'provider' => env('BILLING_PROVIDER', 'stripe'),
+
+    'ninja' => [
+        'url' => env('INVOICE_NINJA_URL'),
+        'token' => env('INVOICE_NINJA_API_TOKEN'),
+        'portal_url' => env('INVOICE_NINJA_PORTAL_URL'),
+        'webhook_token' => env('INVOICE_NINJA_WEBHOOK_TOKEN'),
+        'checkout_enabled' => (bool) env('INVOICE_NINJA_CHECKOUT_ENABLED', false),
+        'usd_currency_id' => env('INVOICE_NINJA_USD_CURRENCY_ID', '1'),
+        'grace_days' => (int) env('INVOICE_NINJA_GRACE_DAYS', 7),
+        'plans' => [
+            'monthly' => env('INVOICE_NINJA_PLAN_MONTHLY'),
+            'yearly' => env('INVOICE_NINJA_PLAN_YEARLY'),
+        ],
+    ],
     'prices' => [
         'monthly' => env('STRIPE_PRICE_MONTHLY'),
         'yearly' => env('STRIPE_PRICE_YEARLY'),

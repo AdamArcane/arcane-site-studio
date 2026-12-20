@@ -2,6 +2,7 @@
 
 namespace App\Billing;
 
+use App\Billing\InvoiceNinja\InvoiceNinjaBilling;
 use App\Models\User;
 
 /** Hosted account entitlements, independent of the payment provider. */
@@ -15,6 +16,10 @@ class AccountPlan
     /** @return 'free'|'plus' */
     public static function for(User $user): string
     {
+        if (InvoiceNinjaBilling::selected()) {
+            return InvoiceNinjaBilling::latest($user)?->valid() ? 'plus' : 'free';
+        }
+
         return $user->account_plan === 'plus' && $user->account_plan_ends_at?->isFuture()
             ? 'plus'
             : 'free';

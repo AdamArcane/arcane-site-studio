@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Billing\AccountPlan;
 use App\Billing\AiAllowance;
 use App\Billing\Billing;
+use App\Billing\InvoiceNinja\InvoiceNinjaBilling;
+use App\Billing\InvoiceNinja\InvoiceNinjaException;
 use App\Models\Site;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -24,11 +26,20 @@ class BillingController extends Controller
         abort_unless(Billing::visibleTo($user), 404);
 
         if (AccountPlan::enabled()) {
+            $subscription = InvoiceNinjaBilling::selected() ? InvoiceNinjaBilling::latest($user) : null;
+            $linked = InvoiceNinjaBilling::selected() && InvoiceNinjaBilling::linked($user);
+
             return Inertia::render('settings/account-billing', [
                 'plan' => AccountPlan::for($user),
                 'siteLimit' => AccountPlan::siteLimit($user),
                 'activeSites' => AccountPlan::activeSites($user),
-                'endsAt' => $user->account_plan_ends_at?->toIso8601String(),
+                'endsAt' => InvoiceNinjaBilling::selected() ? $subscription?->paid_until?->toIso8601String() : $user->account_plan_ends_at?->toIso8601String(),
+                'linked' => $linked,
+                'canManage' => $linked && InvoiceNinjaBilling::configured(),
+                'intervals' => $linked && InvoiceNinjaBilling::acceptingOrders() && AccountPlan::for($user) === 'free'
+                    && ($subscription === null || $subscription->status === 'cancelled') ? array_keys(InvoiceNinjaBilling::planIds()) : [],
+                'status' => $subscription?->status,
+                'checkoutEnabled' => InvoiceNinjaBilling::acceptingOrders(),
             ]);
         }
 
@@ -91,9 +102,31 @@ class BillingController extends Controller
         return Inertia::location($url);
     }
 
+    public function accountCheckout(Request $request): HttpResponse
+    {
+        abort_unless(InvoiceNinjaBilling::acceptingOrders(), 404);
+        $user = $request->user();
+        $interval = $request->validate(['interval' => ['required', Rule::in(array_keys(InvoiceNinjaBilling::planIds()))]])['interval'];
+        try {
+            $url = Cache::lock('billing-user-'.$user->id, 300)->block(5, fn (): string => app(InvoiceNinjaBilling::class)->checkout($user, $interval));
+        } catch (InvoiceNinjaException $exception) {
+            throw ValidationException::withMessages(['billing' => $exception->getMessage()]);
+        }
+
+        return Inertia::location($url);
+    }
+
     public function portal(Request $request): HttpResponse
     {
         $user = $request->user();
+        if (InvoiceNinjaBilling::selected()) {
+            abort_unless(InvoiceNinjaBilling::configured() && InvoiceNinjaBilling::linked($user), 404);
+            try {
+                return Inertia::location(app(InvoiceNinjaBilling::class)->portal($user));
+            } catch (InvoiceNinjaException $exception) {
+                throw ValidationException::withMessages(['billing' => $exception->getMessage()]);
+            }
+        }
         abort_unless(! AccountPlan::enabled() && Billing::configured() && $user->hasStripeId(), 404);
 
         $options = array_filter(['configuration' => (string) config('billing.portal_configuration')]);

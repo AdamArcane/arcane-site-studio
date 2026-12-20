@@ -27,6 +27,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 
     Route::get('settings/billing', [BillingController::class, 'edit'])->name('billing.edit');
+    Route::post('settings/billing/account-plan', [BillingController::class, 'accountCheckout'])
+        ->middleware('throttle:10,1')
+        ->name('billing.account-checkout');
     Route::post('settings/billing/portal', [BillingController::class, 'portal'])
         ->middleware('throttle:10,1')
         ->name('billing.portal');

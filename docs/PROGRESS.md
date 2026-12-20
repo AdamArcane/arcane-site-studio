@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-20 – account billing integration
+
+- Ported the Invoice Ninja API client, verified contact linking, authenticated payment reconciliation, and webhook/queue pattern to account billing. Native Payment Links own purchases; no Studio-generated recurring invoices. Checkout is disabled by default and initial onboarding requires operator linking. Added account-level provider tests and moved the initial plan tests into the repository's Laravel Pest suite. No live configuration or deployment. Sandbox lifecycle, duplicate purchase races, downgrade site selection, and desktop/mobile review remain open. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md).
+
 ## 2026-12-20
 
 - Account-plan preview on `billing/account-plans`: optional hosted account entitlements (Free one active site, Plus three), shared account AI/storage limits, slot checks for create/restore, dashboard and account billing screen. Legacy Stripe mode and self-hosting remain the defaults. No native Invoice Ninja checkout or payment synchronization yet; do not enable in production. Downgrade currently retains existing websites and prevents adding more; implement grace and retention selection before launch. Plan price remains undecided. Local PHP/Composer unavailable; CI and desktop/mobile review pending.

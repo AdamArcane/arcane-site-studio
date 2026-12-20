@@ -5,7 +5,10 @@ use App\Billing\AiAllowance;
 use App\Billing\Billing;
 use App\Models\User;
 use App\SiteDesign\SiteImageQuota;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config(['billing.account_plans' => true]);

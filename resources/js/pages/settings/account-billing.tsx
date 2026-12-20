@@ -1,15 +1,21 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
-import { edit } from '@/routes/billing';
+import { accountCheckout, edit, portal } from '@/routes/billing';
 
 type Props = {
     plan: 'free' | 'plus';
     siteLimit: number;
     activeSites: number;
     endsAt: string | null;
+    linked: boolean;
+    canManage: boolean;
+    intervals: string[];
+    status: string | null;
+    checkoutEnabled: boolean;
 };
 
 export default function AccountBilling({
@@ -17,7 +23,14 @@ export default function AccountBilling({
     siteLimit,
     activeSites,
     endsAt,
+    linked,
+    canManage,
+    intervals,
+    status,
+    checkoutEnabled,
 }: Props) {
+    const { errors } = usePage().props;
+
     return (
         <>
             <Head title="Plan and billing" />
@@ -78,9 +91,54 @@ export default function AccountBilling({
                         </ul>
                     </section>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                    Self-service subscription checkout is not available yet.
-                </p>
+                <InputError message={errors.billing} role="alert" />
+                {status === 'past_due' && (
+                    <p role="alert" className="text-sm text-destructive">
+                        Your latest payment is overdue. Manage billing to keep
+                        your Plus plan.
+                    </p>
+                )}
+                {intervals.length > 0 && (
+                    <Form
+                        {...accountCheckout.form()}
+                        className="flex flex-wrap gap-2"
+                    >
+                        {({ processing }) =>
+                            intervals.map((interval) => (
+                                <Button
+                                    key={interval}
+                                    name="interval"
+                                    value={interval}
+                                    disabled={processing}
+                                >
+                                    {interval === 'monthly'
+                                        ? 'Get Plus monthly'
+                                        : 'Get Plus annually'}
+                                </Button>
+                            ))
+                        }
+                    </Form>
+                )}
+                {checkoutEnabled && !linked && (
+                    <p className="text-sm text-muted-foreground">
+                        Contact support to link your verified billing contact
+                        before purchasing Plus.
+                    </p>
+                )}
+                {!checkoutEnabled && !canManage && (
+                    <p className="text-sm text-muted-foreground">
+                        Subscription checkout is not available yet.
+                    </p>
+                )}
+                {canManage && (
+                    <Form {...portal.form()}>
+                        {({ processing }) => (
+                            <Button variant="outline" disabled={processing}>
+                                Manage billing in Invoice Ninja
+                            </Button>
+                        )}
+                    </Form>
+                )}
             </div>
         </>
     );
