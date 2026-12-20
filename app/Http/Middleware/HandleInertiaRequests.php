@@ -2,10 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Billing\AccountPlan;
 use App\Billing\Billing;
+use App\Billing\InvoiceNinja\InvoiceNinjaBilling;
 use App\LegalDocuments;
 use App\Models\AppSetting;
 use App\Models\Site;
+use App\Models\User;
 use App\Publishing\PublicAddress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -52,6 +55,7 @@ class HandleInertiaRequests extends Middleware
             'registrationEnabled' => fn (): bool => AppSetting::current()->registration_enabled,
             'legalPages' => fn (): bool => LegalDocuments::available(),
             'billing' => fn (): bool => $request->user() !== null && Billing::visibleTo($request->user()),
+            'planStatus' => fn (): ?array => $this->planStatus($request->user()),
             'sitePublication' => Inertia::always(function () use ($request): ?array {
                 $site = $request->route('site');
                 if (! $site instanceof Site || Gate::denies('view', $site)) {
@@ -68,6 +72,31 @@ class HandleInertiaRequests extends Middleware
                     'upgrade' => Billing::offersUpgrade($site),
                 ];
             }),
+        ];
+    }
+
+    /**
+     * The plan shown in the sidebar, for installations that sell account plans.
+     *
+     * @return array{plan: string, status: ?string, endsAt: ?string, canUpgrade: bool}|null
+     */
+    private function planStatus(?User $user): ?array
+    {
+        if ($user === null || ! AccountPlan::enabled() || ! Billing::visibleTo($user)) {
+            return null;
+        }
+
+        $plan = AccountPlan::for($user);
+        $subscription = InvoiceNinjaBilling::selected() ? InvoiceNinjaBilling::latest($user) : null;
+
+        return [
+            'plan' => $plan,
+            'status' => $subscription?->status,
+            'endsAt' => $plan === 'plus'
+                ? ($subscription->paid_until ?? $user->account_plan_ends_at)?->toIso8601String()
+                : null,
+            'canUpgrade' => $plan === 'free'
+                && (! InvoiceNinjaBilling::selected() || InvoiceNinjaBilling::acceptingOrders()),
         ];
     }
 }

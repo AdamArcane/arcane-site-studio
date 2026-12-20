@@ -302,6 +302,35 @@ it('waits for a reported cancellation, then says the plan is cancelled but paid 
     expect(Cache::has('billing-cancelling-'.$this->owner->id))->toBeFalse();
 });
 
+it('shares the plan with the sidebar: Free can upgrade, Plus shows its status', function () {
+    $this->withoutVite();
+    $this->subscription->delete();
+
+    $this->actingAs($this->owner)->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page->where('planStatus.plan', 'free')->where('planStatus.canUpgrade', true)->where('planStatus.endsAt', null));
+
+    $this->subscription = NinjaSubscription::query()->create([
+        'ninja_billing_account_id' => $this->account->id, 'reference' => 'AS-order-2', 'recurring_id' => 'recurring2',
+        'interval' => 'monthly', 'plan_id' => 'plan_monthly', 'product_key' => 'AS-PLUS-M', 'amount' => 1000,
+        'status' => 'active', 'paid_until' => now()->addDays(20),
+    ]);
+    $this->actingAs($this->owner)->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page->where('planStatus.plan', 'plus')->where('planStatus.status', 'active')->where('planStatus.canUpgrade', false)->whereNot('planStatus.endsAt', null));
+
+    $this->subscription->forceFill(['status' => 'cancelled'])->save();
+    $this->actingAs($this->owner)->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page->where('planStatus.plan', 'plus')->where('planStatus.status', 'cancelled'));
+});
+
+it('does not offer an upgrade while checkout is closed', function () {
+    $this->withoutVite();
+    $this->subscription->delete();
+    config(['billing.ninja.checkout_enabled' => false]);
+
+    $this->actingAs($this->owner)->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page->where('planStatus.plan', 'free')->where('planStatus.canUpgrade', false));
+});
+
 it('uses a one-time server-issued handoff for the verified billing contact', function () {
     config([
         'billing.ninja.sso_enabled' => true,

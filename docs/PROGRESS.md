@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-20 – plan status in the sidebar
+
+- Added a plan card at the bottom of the left sidebar. A Free account on an installation that sells account plans sees a bright gold "Upgrade to Plus" card that links to Plan and billing (a gold icon button when the sidebar is collapsed); Plus shows a quiet "Plus plan" row, "Ends {date}" once cancelled, and a warning when a payment is overdue. The per-website upgrade link no longer shows alongside it. See [Architecture](ARCHITECTURE.md#billing). Verified in DDEV: 396 Pest tests (3 new), 39 Vitest, `tsc`, `vp check`, PHPStan, Pint, and Chromium for Free (desktop, inside a website, collapsed, 390px drawer, dark theme) and Plus. Not verified: the cancelled and overdue rows in a browser (covered by the shared-prop test only), keyboard use beyond focus styling, a screen reader, or Safari and Firefox. The local dev database needed the two pending billing migrations. Next: deploy and look at it with a real Free and a real Plus account.
+
 ## 2026-12-20 – cancellation state on Plan and billing
 
 - Cancelling in the Invoice Ninja portal returned to its subscriptions list with no message, and Studio kept saying `Paid access through …` with no sign of the cancellation. The plan page now says a cancelled Plus subscription will not renew and until when, and shows a waiting message with polling and a throttled sync when the portal has reported a cancellation Studio has not caught up with yet (see [Invoice Ninja billing](INVOICE-NINJA-BILLING.md#eligibility-response-and-returning-from-checkout)). Verified in DDEV: 394 Pest tests (2 new), 39 Vitest, `tsc`, `vp check`, PHPStan, and Pint. Not verified: the messages in a browser at desktop and phone width, or a real cancellation after this change. Not changed: the portal's silent redirect after cancelling, and the automatic refund inside the refund window. Next: deploy, cancel a sandbox subscription, and confirm both messages.
