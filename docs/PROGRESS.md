@@ -2,7 +2,7 @@
 
 ## Invoice Ninja billing (draft)
 
-- Began phases 1–2 on a review branch: optional Invoice Ninja product pricing, account linking and recurring invoice checkout; local coverage, webhook-triggered and scheduled reconciliation, cancellation and operator review command. Stripe remains default; new checkout is separately off by default. No real provider calls or deployment. Added feature tests; execution and UI verification are pending in a PHP/DDEV or CI environment. See [cutover and staging checklist](INVOICE-NINJA-BILLING.md) for remaining launch gates, project synchronization and Cashier retirement.
+- Began phases 1–2 on a review branch: optional Invoice Ninja product pricing, account linking and recurring invoice checkout; local coverage, webhook-triggered and scheduled reconciliation, cancellation and operator review command. Stripe remains default; new checkout is separately off by default. No real provider calls or deployment. GitHub Actions diagnostic run: 42 focused billing tests (291 assertions) and all 380 Pest tests (3130 assertions) passed, and the production build completed. Fixed reported PHPStan/TypeScript issues and formatting in a follow-up; final CI and staging UI/provider verification pending. See [cutover and staging checklist](INVOICE-NINJA-BILLING.md) for remaining launch gates, project synchronization and Cashier retirement.
 
 ## 2026-12-19
 

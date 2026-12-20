@@ -194,7 +194,6 @@ it('uses the same verified invitation instead of buying the pending website twic
         ->and($this->site->fresh()->hasPlus())->toBeFalse();
 });
 
-
 it('does not erase confirmed coverage when an earlier invoice is missing from a list response', function () {
     $this->subscription->forceFill([
         'paid_invoice_id' => 'invoice1', 'paid_until' => now()->addDays(20), 'status' => 'active',
@@ -222,7 +221,6 @@ it('revokes coverage when the provider confirms a full reversal', function () {
     $billing->reconcile($this->subscription->fresh());
     expect($this->site->fresh()->hasPlus())->toBeFalse();
 });
-
 
 it('creates one site-specific opt-in recurring invoice before granting access', function () {
     $this->subscription->delete();

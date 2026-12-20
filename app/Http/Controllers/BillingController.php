@@ -9,6 +9,7 @@ use App\Billing\InvoiceNinja\InvoiceNinjaException;
 use App\Models\NinjaBillingAccount;
 use App\Models\NinjaSubscription;
 use App\Models\Site;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
@@ -141,7 +142,7 @@ class BillingController extends Controller
             return $call();
         } catch (InvoiceNinjaException $exception) {
             throw ValidationException::withMessages(['billing' => $exception->getMessage()]);
-        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+        } catch (LockTimeoutException) {
             throw ValidationException::withMessages(['billing' => 'Billing is processing another request. Try again shortly.']);
         } catch (ApiErrorException $exception) {
             report($exception);

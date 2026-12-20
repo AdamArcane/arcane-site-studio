@@ -26,7 +26,7 @@ class InvoiceNinjaApi
     /**
      * All pages, bounded. An incomplete result must never be interpreted as absence.
      *
-     * @param array<string, mixed> $parameters
+     * @param  array<string, mixed>  $parameters
      * @return list<array<string, mixed>>
      */
     public function all(string $path, array $parameters = []): array

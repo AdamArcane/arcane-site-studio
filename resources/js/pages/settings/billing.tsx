@@ -5,7 +5,12 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { terms } from '@/routes';
-import { cancel as cancelPlan, checkout as buy, edit, portal } from '@/routes/billing';
+import {
+    cancel as cancelPlan,
+    checkout as buy,
+    edit,
+    portal,
+} from '@/routes/billing';
 
 type Interval = 'monthly' | 'yearly';
 
@@ -146,15 +151,23 @@ export default function Billing({
                                 {website.ninjaCanCancel && (
                                     <Form {...cancelPlan.form(website.id)}>
                                         {({ processing }) => (
-                                            <Button variant="outline" size="sm" disabled={processing}>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={processing}
+                                            >
                                                 Cancel renewal
                                             </Button>
                                         )}
                                     </Form>
                                 )}
                                 {website.ninjaNeedsReview && (
-                                    <p className="text-sm text-muted-foreground" role="status">
-                                        Billing is being reviewed. Contact support if this continues.
+                                    <p
+                                        className="text-sm text-muted-foreground"
+                                        role="status"
+                                    >
+                                        Billing is being reviewed. Contact
+                                        support if this continues.
                                     </p>
                                 )}
                                 <Usage usage={website.usage} />
@@ -165,7 +178,9 @@ export default function Billing({
 
                 {canBuy && (
                     <p className="text-sm text-muted-foreground">
-                        Plus renews until you cancel it. Enable automatic payments during checkout if offered.
+                        {provider === 'invoice_ninja'
+                            ? 'Plus renews until you cancel it. Enable automatic payments during checkout if offered.'
+                            : 'Plus renews automatically until you cancel it.'}
                         {legalPages && (
                             <>
                                 {' '}
@@ -188,7 +203,11 @@ export default function Billing({
                         </Form>
                         <p className="text-sm text-muted-foreground">
                             Change your card, download invoices or cancel a
-                            plan. This opens {provider === 'invoice_ninja' ? 'the billing portal' : 'Stripe'}.
+                            plan. This opens{' '}
+                            {provider === 'invoice_ninja'
+                                ? 'the billing portal'
+                                : 'Stripe'}
+                            .
                         </p>
                     </div>
                 )}
@@ -250,13 +269,16 @@ function Plan({
     if (website.ninjaCanCancel && website.ninjaStatus !== 'pending') {
         return (
             <p className="text-sm text-muted-foreground">
-                Check your outstanding invoice in Manage billing before starting a new plan.
+                Check your outstanding invoice in Manage billing before starting
+                a new plan.
             </p>
         );
     }
 
     if (website.ninjaCanCancel && website.ninjaInterval) {
-        offers = offers.filter((offer) => offer.interval === website.ninjaInterval);
+        offers = offers.filter(
+            (offer) => offer.interval === website.ninjaInterval,
+        );
     }
 
     if (offers.length === 0) {
@@ -281,7 +303,10 @@ function Plan({
                         disabled={processing}
                         aria-label={`Get Plus for ${website.name} at ${offer.label}`}
                     >
-                        {website.ninjaCanCancel ? 'Resume checkout' : 'Get Plus'}, {offer.label}
+                        {website.ninjaCanCancel
+                            ? 'Resume checkout'
+                            : 'Get Plus'}
+                        , {offer.label}
                     </Button>
                 ))
             }

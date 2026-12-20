@@ -15,6 +15,7 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/routes', () => ({ terms: { url: () => '/terms' } }));
 vi.mock('@/routes/billing', () => ({
+    cancel: { form: () => ({}) },
     checkout: { form: () => ({}) },
     edit: () => '/settings/billing',
     portal: { form: () => ({}) },
@@ -26,6 +27,10 @@ const free = {
     suspended: false,
     included: false,
     subscription: null,
+    ninjaStatus: null,
+    ninjaInterval: null,
+    ninjaCanCancel: false,
+    ninjaNeedsReview: false,
     usage: null,
 };
 const cancelled = {
@@ -43,6 +48,7 @@ function render(websites: Parameters<typeof Billing>[0]['websites']) {
     return renderToStaticMarkup(
         <Billing
             prices={{ monthly: { amount: 1000, currency: 'usd' } }}
+            provider="stripe"
             canManage
             checkout={null}
             websites={websites}

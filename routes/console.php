@@ -45,9 +45,16 @@ Artisan::command('analytics:prune', function () {
 Schedule::command('analytics:prune')->dailyAt('03:10');
 
 Artisan::command('billing:ninja-link {email} {client}', function () {
-    $user = User::query()->where('email', (string) $this->argument('email'))->firstOrFail();
+    $email = $this->argument('email');
+    $client = $this->argument('client');
+    if (! is_string($email) || ! is_string($client)) {
+        $this->error('Specify one verified email and one Invoice Ninja client ID.');
+
+        return Command::FAILURE;
+    }
+    $user = User::query()->where('email', $email)->firstOrFail();
     try {
-        Cache::lock('billing-user-'.$user->id, 300)->block(5, fn () => app(InvoiceNinjaBilling::class)->link($user, (string) $this->argument('client')));
+        Cache::lock('billing-user-'.$user->id, 300)->block(5, fn () => app(InvoiceNinjaBilling::class)->link($user, $client));
     } catch (InvoiceNinjaException $exception) {
         $this->error($exception->getMessage());
 
