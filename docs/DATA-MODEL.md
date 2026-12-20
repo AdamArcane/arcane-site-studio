@@ -56,3 +56,7 @@ A site reserves its unique `public_subdomain` on first publish. `live_publicatio
 `ai_allowance_uses` holds one row for each AI request made while Plus is for sale: the account, website ID, allowance (`free` or `plus`), kind (`generation` or `edit`), request ID, and when it was counted. A failed request's row is deleted.
 
 `contact_confirmations` records each confirmation claimed for sending: the account, submission ID, a SHA-256 hash of the recipient address, and the time. Neither table has a foreign key to the website or submission, so deleting those does not refund an allowance. Deleting the account removes both.
+
+## Staged Invoice Ninja billing
+
+`ninja_billing_accounts` links an individual verified Studio account to one Invoice Ninja client/contact. `ninja_subscriptions` records each site-specific order, a unique durable order reference, recurring invoice ID, product/price and interval, confirmed paid-through date, cancellation and reconciliation state. Invoice Ninja remains the authority for payment and schedule; Studio stores no card data or invitation URLs. The old Cashier tables remain while the migration is staged. See [billing cutover](INVOICE-NINJA-BILLING.md).

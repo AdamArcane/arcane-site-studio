@@ -30,6 +30,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('settings/billing/portal', [BillingController::class, 'portal'])
         ->middleware('throttle:10,1')
         ->name('billing.portal');
+    Route::post('sites/{site}/plan/cancel', [BillingController::class, 'cancelPlan'])
+        ->middleware('throttle:10,1')->name('billing.cancel');
     Route::post('sites/{site}/plan', [BillingController::class, 'checkout'])
         ->middleware('throttle:10,1')
         ->name('billing.checkout');

@@ -5,7 +5,7 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { terms } from '@/routes';
-import { checkout as buy, edit, portal } from '@/routes/billing';
+import { cancel as cancelPlan, checkout as buy, edit, portal } from '@/routes/billing';
 
 type Interval = 'monthly' | 'yearly';
 
@@ -14,10 +14,15 @@ type Website = {
     name: string;
     suspended: boolean;
     included: boolean;
+    ninjaStatus: string | null;
+    ninjaInterval: Interval | null;
+    ninjaCanCancel: boolean;
+    ninjaNeedsReview: boolean;
     subscription: {
         interval: Interval | null;
         pastDue: boolean;
         endsAt: string | null;
+        paidUntil?: string | null;
     } | null;
     usage: Record<
         keyof typeof usageLabels,
@@ -34,6 +39,7 @@ const usageLabels = {
 
 type Props = {
     prices: Partial<Record<Interval, { amount: number; currency: string }>>;
+    provider: 'stripe' | 'invoice_ninja';
     canManage: boolean;
     checkout: number | null;
     websites: Website[];
@@ -68,6 +74,7 @@ function date(value: string) {
 
 export default function Billing({
     prices,
+    provider,
     canManage,
     checkout,
     websites,
@@ -136,6 +143,20 @@ export default function Billing({
                                     </Badge>
                                 </div>
                                 <Plan website={website} offers={offers} />
+                                {website.ninjaCanCancel && (
+                                    <Form {...cancelPlan.form(website.id)}>
+                                        {({ processing }) => (
+                                            <Button variant="outline" size="sm" disabled={processing}>
+                                                Cancel renewal
+                                            </Button>
+                                        )}
+                                    </Form>
+                                )}
+                                {website.ninjaNeedsReview && (
+                                    <p className="text-sm text-muted-foreground" role="status">
+                                        Billing is being reviewed. Contact support if this continues.
+                                    </p>
+                                )}
                                 <Usage usage={website.usage} />
                             </li>
                         ))}
@@ -144,7 +165,7 @@ export default function Billing({
 
                 {canBuy && (
                     <p className="text-sm text-muted-foreground">
-                        Plus renews automatically until you cancel it.
+                        Plus renews until you cancel it. Enable automatic payments during checkout if offered.
                         {legalPages && (
                             <>
                                 {' '}
@@ -167,7 +188,7 @@ export default function Billing({
                         </Form>
                         <p className="text-sm text-muted-foreground">
                             Change your card, download invoices or cancel a
-                            plan. This opens Stripe.
+                            plan. This opens {provider === 'invoice_ninja' ? 'the billing portal' : 'Stripe'}.
                         </p>
                     </div>
                 )}
@@ -197,6 +218,9 @@ function Plan({
                         ? `Cancelled. Plus stays on until ${date(subscription.endsAt)}.`
                         : `Renews automatically${offer ? ` at ${offer.label}` : ''}.`}
                 </p>
+                {subscription.paidUntil && !subscription.endsAt && (
+                    <p>Paid through {date(subscription.paidUntil)}.</p>
+                )}
                 {subscription.pastDue && (
                     <p className="text-destructive" role="alert">
                         The last payment failed. Update your card under Manage
@@ -223,6 +247,18 @@ function Plan({
         );
     }
 
+    if (website.ninjaCanCancel && website.ninjaStatus !== 'pending') {
+        return (
+            <p className="text-sm text-muted-foreground">
+                Check your outstanding invoice in Manage billing before starting a new plan.
+            </p>
+        );
+    }
+
+    if (website.ninjaCanCancel && website.ninjaInterval) {
+        offers = offers.filter((offer) => offer.interval === website.ninjaInterval);
+    }
+
     if (offers.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
@@ -245,7 +281,7 @@ function Plan({
                         disabled={processing}
                         aria-label={`Get Plus for ${website.name} at ${offer.label}`}
                     >
-                        Get Plus, {offer.label}
+                        {website.ninjaCanCancel ? 'Resume checkout' : 'Get Plus'}, {offer.label}
                     </Button>
                 ))
             }
@@ -309,8 +345,7 @@ function Waiting() {
             className="rounded-lg border bg-background p-3 text-sm"
             role="status"
         >
-            Thanks. Your plan updates here as soon as Stripe confirms the
-            payment.
+            Your plan updates here as soon as billing confirms the payment.
         </p>
     );
 }

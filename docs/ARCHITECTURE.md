@@ -93,6 +93,8 @@ Checks run when the owner asks. Nothing yet rechecks a connected domain, so a do
 
 ## Billing
 
+The staged Invoice Ninja provider is documented in [Invoice Ninja billing cutover](INVOICE-NINJA-BILLING.md). It adds a separate persisted order/entitlement path and an authenticated reconciliation job without changing the Stripe default. Hosted limits are enabled explicitly in Invoice Ninja mode, independent of API availability. Do not enable the new checkout until the staging acceptance gates pass. The sections below describe the existing legacy Stripe provider until cutover.
+
 Billing is off until `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, and at least one of `STRIPE_PRICE_MONTHLY` or `STRIPE_PRICE_YEARLY` are set, and custom domains are on. A self-hosted installation without them has no billing pages or routes that respond. Core editing and publishing never call billing; they ask a website what it is allowed to do.
 
 Plus is one subscription per website, held by the owner's Stripe customer through Laravel Cashier, with the subscription type `site-{id}`. Owners buy it with Stripe Checkout and manage cards, invoices, and cancellation in Stripe's billing portal, so this application never sees card details. Amounts and currency are read from the Stripe prices and cached for an hour.

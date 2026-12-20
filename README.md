@@ -107,6 +107,8 @@ With `CUSTOM_DOMAIN_PROVIDER=manual`, your web server or proxy must accept those
 
 ### Paid plans
 
+An optional Invoice Ninja provider is staged for Arcane Tech. It is off by default; see the [billing cutover and acceptance checklist](docs/INVOICE-NINJA-BILLING.md). The current default is the legacy Stripe integration described below.
+
 Billing is optional and off by default. With Stripe credentials and prices set, owners can buy Plus for a website from **Settings → Plan and billing**. Plus allows a custom domain, gives the website a monthly AI allowance, can email visitors a confirmation, and removes the “Made with Arcane Sites” badge. See [billing setup](docs/PILOT-OPERATIONS.md#billing).
 
 ## Receive contact messages and review revisions

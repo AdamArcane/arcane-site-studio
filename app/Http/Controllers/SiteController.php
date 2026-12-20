@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Billing\AiAllowance;
 use App\Billing\Billing;
+use App\Billing\InvoiceNinja\InvoiceNinjaException;
 use App\Models\Page;
 use App\Models\Site;
 use App\Models\User;
@@ -22,6 +23,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -262,19 +265,24 @@ class SiteController extends Controller
     {
         Gate::authorize('delete', $site);
         try {
-            Billing::cancel($site->user, [$site]);
+            return Cache::lock("billing-user-{$site->user_id}", 300)->block(5, function () use ($site): RedirectResponse {
+                $current = Site::query()->findOrFail($site->id);
+                Billing::cancel($current->user, [$current]);
+                $providerIds = CustomDomains::providerIds([(int) $current->getKey()]);
+                if ($current->delete()) {
+                    SiteImageStorage::purge($current->user_id, $current->id);
+                    CustomDomains::release($providerIds);
+                }
+
+                return to_route('dashboard');
+            });
         } catch (ApiErrorException $exception) {
             report($exception);
             Inertia::flash('toast', ['type' => 'error', 'message' => 'Stripe could not cancel this website’s subscription, so it was not deleted. Try again.']);
-
-            return back(fallback: route('sites.settings', $site));
-        }
-        $providerIds = CustomDomains::providerIds([(int) $site->getKey()]);
-        if ($site->delete()) {
-            SiteImageStorage::purge($site->user_id, $site->id);
-            CustomDomains::release($providerIds);
+        } catch (InvoiceNinjaException|LockTimeoutException) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Billing could not confirm cancellation, so the website was not deleted. Try again or contact support.']);
         }
 
-        return to_route('dashboard');
+        return back(fallback: route('sites.settings', $site));
     }
 }

@@ -2,6 +2,9 @@
 
 namespace App\Billing;
 
+use App\Billing\InvoiceNinja\InvoiceNinjaBilling;
+use App\Models\NinjaBillingAccount;
+use App\Models\NinjaSubscription;
 use App\Models\Site;
 use App\Models\User;
 use App\Publishing\CustomDomains;
@@ -33,18 +36,28 @@ class Billing
     /** @return array<string, string> Stripe price ids by interval. */
     public static function priceIds(): array
     {
+        if (InvoiceNinjaBilling::selected()) {
+            return InvoiceNinjaBilling::productIds();
+        }
+
         return array_filter(array_map(strval(...), (array) config('billing.prices')), fn (string $id) => $id !== '');
     }
 
     /** Plus is a custom domain today, so there is nothing to sell without them. */
     public static function selling(): bool
     {
+        // Hosted limits must not disappear during an Invoice Ninja outage or credential rotation.
+        if (InvoiceNinjaBilling::selected()) {
+            return true;
+        }
+
         return self::configured() && self::priceIds() !== [] && CustomDomains::enabled();
     }
 
     public static function visibleTo(User $user): bool
     {
-        return self::selling() || $user->subscriptions->isNotEmpty();
+        return self::selling() || $user->subscriptions->isNotEmpty()
+            || NinjaBillingAccount::query()->where('user_id', $user->id)->exists();
     }
 
     /** Whether to suggest Plus to this website's owner: it can be bought, and they lack it. */
@@ -79,6 +92,10 @@ class Billing
      */
     public static function prices(): array
     {
+        if (InvoiceNinjaBilling::selected()) {
+            return CustomDomains::enabled() ? app(InvoiceNinjaBilling::class)->prices() : [];
+        }
+
         $prices = [];
         foreach (self::priceIds() as $interval => $id) {
             $price = rescue(fn () => Cache::remember("billing.price.{$id}", now()->addHour(), function () use ($id): array {
@@ -95,8 +112,13 @@ class Billing
     }
 
     /** The website's subscription that currently pays for Plus, if any. */
-    public static function subscription(Site $site): ?Subscription
+    public static function subscription(Site $site): Subscription|NinjaSubscription|null
     {
+        $ninja = InvoiceNinjaBilling::latest($site);
+        if ($ninja?->valid()) {
+            return $ninja;
+        }
+
         /** @var Collection<int, Subscription> $subscriptions */
         $subscriptions = $site->user->subscriptions;
 
@@ -110,6 +132,17 @@ class Billing
      */
     public static function checkout(Site $site, string $priceId): ?string
     {
+        if (InvoiceNinjaBilling::selected()) {
+            if (! CustomDomains::enabled()) {
+                return null;
+            }
+
+            return app(InvoiceNinjaBilling::class)->checkout($site, $priceId);
+        }
+        if (InvoiceNinjaBilling::hasOpen($site)) {
+            return null;
+        }
+
         $user = $site->user;
         $type = self::type($site);
         $user->createOrGetStripeCustomer();
@@ -145,6 +178,11 @@ class Billing
      */
     public static function cancel(User $user, array $sites): void
     {
+        foreach ($sites as $site) {
+            NinjaSubscription::query()->where('site_id', $site->id)->whereNull('cancelled_at')->eachById(
+                fn (NinjaSubscription $subscription) => app(InvoiceNinjaBilling::class)->cancel($subscription),
+            );
+        }
         if (! $user->hasStripeId()) {
             return;
         }
