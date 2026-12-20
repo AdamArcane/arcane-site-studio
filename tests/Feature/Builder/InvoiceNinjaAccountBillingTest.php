@@ -271,6 +271,37 @@ it('stops waiting once the plan is active', function () {
     Queue::assertNothingPushed();
 });
 
+it('remembers a cancellation from the portal so the plan page can catch up', function () {
+    Queue::fake();
+    $headers = ['X-Arcane-Webhook-Token' => str_repeat('a', 48)];
+
+    $this->postJson(route('invoice-ninja.webhook'), ['body' => ['context' => 'cancellation', 'client' => 'client1']], $headers)
+        ->assertAccepted();
+    expect(Cache::has('billing-cancelling-'.$this->owner->id))->toBeTrue();
+    Queue::assertPushed(ReconcileNinjaAccount::class, fn ($job) => $job->accountId === $this->account->id);
+
+    // An unknown client leaves no marker.
+    Cache::forget('billing-cancelling-'.$this->owner->id);
+    $this->postJson(route('invoice-ninja.webhook'), ['body' => ['context' => 'cancellation', 'client' => 'unknown']], $headers)->assertAccepted();
+    expect(Cache::has('billing-cancelling-'.$this->owner->id))->toBeFalse();
+});
+
+it('waits for a reported cancellation, then says the plan is cancelled but paid through', function () {
+    $this->withoutVite();
+    Queue::fake();
+    $this->subscription->forceFill(['status' => 'active', 'paid_until' => now()->addDays(20)])->save();
+    Cache::put('billing-cancelling-'.$this->owner->id, true, now()->addMinutes(15));
+
+    $this->actingAs($this->owner)->get(route('billing.edit'))
+        ->assertInertia(fn ($page) => $page->where('awaitingCancellation', true)->where('plan', 'plus')->where('status', 'active'));
+    Queue::assertPushed(ReconcileNinjaAccount::class, 1);
+
+    $this->subscription->forceFill(['status' => 'cancelled'])->save();
+    $this->actingAs($this->owner)->get(route('billing.edit'))
+        ->assertInertia(fn ($page) => $page->where('awaitingCancellation', false)->where('plan', 'plus')->where('status', 'cancelled')->whereNot('endsAt', null));
+    expect(Cache::has('billing-cancelling-'.$this->owner->id))->toBeFalse();
+});
+
 it('uses a one-time server-issued handoff for the verified billing contact', function () {
     config([
         'billing.ninja.sso_enabled' => true,
