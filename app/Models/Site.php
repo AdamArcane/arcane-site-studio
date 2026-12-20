@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Billing\AccountPlan;
 use App\Billing\Billing;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -84,7 +85,9 @@ class Site extends Model
     /** Granted by the operator, or paid for with a subscription. */
     public function hasPlus(): bool
     {
-        return $this->custom_domains_enabled || Billing::subscription($this) !== null;
+        return $this->custom_domains_enabled || (AccountPlan::enabled()
+            ? AccountPlan::for($this->user) === 'plus'
+            : Billing::subscription($this) !== null);
     }
 
     public function customDomainsAllowed(): bool

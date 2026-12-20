@@ -93,6 +93,8 @@ Checks run when the owner asks. Nothing yet rechecks a connected domain, so a do
 
 ## Billing
 
+**Account-plans preview (2026-12-20):** `BILLING_ACCOUNT_PLANS=true` switches hosted entitlements to the account. Free permits one active website, Plus three; archived websites do not use a slot. The provider-neutral preview uses server-owned `users.account_plan` and `account_plan_ends_at`; when `BILLING_PROVIDER=invoice_ninja`, verified `ninja_subscriptions` coverage is authoritative. Account AI and image storage are shared, including archived images; explicit per-site operator grants still enable site features but do not increase account quotas. Creation and restoration serialize on the user row. Legacy Stripe checkout and portal routes are disabled in this preview. Existing sites are not automatically archived when a plan expires; adding or restoring is blocked while over limit. This is staging-only: native Invoice Ninja Payment Links, operator-verified contact linking and authenticated renewal reconciliation are implemented (see [setup](INVOICE-NINJA-BILLING.md)). First-time self-service linking, native checkout and refund/cancellation sandbox verification, duplicate purchase races, and downgrade site selection/grace enforcement remain launch blockers. Do not switch an installation with existing Stripe subscriptions. The remainder of this section describes the legacy mode.
+
 Billing is off until `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, and at least one of `STRIPE_PRICE_MONTHLY` or `STRIPE_PRICE_YEARLY` are set, and custom domains are on. A self-hosted installation without them has no billing pages or routes that respond. Core editing and publishing never call billing; they ask a website what it is allowed to do.
 
 Plus is one subscription per website, held by the owner's Stripe customer through Laravel Cashier, with the subscription type `site-{id}`. Owners buy it with Stripe Checkout and manage cards, invoices, and cancellation in Stripe's billing portal, so this application never sees card details. Amounts and currency are read from the Stripe prices and cached for an hour.
@@ -174,3 +176,7 @@ Deploy the first hosted app through Ploi with HTTPS, real mail delivery, MySQL b
 The dashboard is at `studio.arcanesites.com`. Published sites use `*.arcanesites.com`. Laravel reserves the dashboard hostname and any configured infrastructure labels, including `www` on Arcane Sites. Cloudflare proxies both hostnames to the existing Ploi origin, preserving the visitor's hostname. A temporary redirect sends requests for the previous dashboard on the apex to Studio. Keep session cookies host-only. Carry forward the page ownership invariant if team workspaces replace user ownership.
 
 Keep the public hostname independent of the serving infrastructure. Start with the existing Ploi origin. A dedicated origin should prove it can serve approved snapshots, media, and contact forms behind the same URLs before adding provider-specific deployment targets.
+
+### Optional hosted billing SSO
+
+A verified Studio session may request a one-use handoff from the separately configured Invoice Ninja ArcaneHub module. It remains an optional hosted billing adapter, not core editor authentication. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md).

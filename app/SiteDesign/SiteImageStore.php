@@ -2,8 +2,10 @@
 
 namespace App\SiteDesign;
 
+use App\Billing\AccountPlan;
 use App\Models\Site;
 use App\Models\SiteImage;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +23,9 @@ class SiteImageStore
 
         try {
             return DB::transaction(function () use ($site, $name, $mimeType, $contents, $disk, &$path): SiteImage {
+                if (AccountPlan::enabled()) {
+                    User::query()->lockForUpdate()->findOrFail($site->user_id);
+                }
                 $current = Site::query()->lockForUpdate()->findOrFail($site->id);
                 if (! SiteImageQuota::allows($current, strlen($contents))) {
                     throw new StorageFullException;
@@ -39,7 +44,7 @@ class SiteImageStore
                 return $image;
             });
         } catch (StorageFullException) {
-            throw ValidationException::withMessages(['image' => 'This website has used all of its image storage. Delete images you no longer need'.($site->hasPlusFeatures() ? '.' : ', or upgrade to Plus for more space.')]);
+            throw ValidationException::withMessages(['image' => (AccountPlan::enabled() ? 'Your account has used all of its image storage. Delete images you no longer need' : 'This website has used all of its image storage. Delete images you no longer need').($site->hasPlusFeatures() ? '.' : ', or upgrade to Plus for more space.')]);
         } catch (Throwable $exception) {
             if ($path === null) {
                 throw $exception;

@@ -29,6 +29,8 @@ Site creation writes both a site and its initial Home page in one transaction. P
 
 `draft_version` starts at 1. A full draft update matches the current version and increments it in the same database statement. A stale request receives HTTP 409. Updating a page’s title or slug leaves draft content and draft version intact.
 
+Account-plan preview: `users.account_plan` and `account_plan_ends_at` are operator-owned entitlements when no native provider is selected. With Invoice Ninja enabled, `ninja_billing_accounts` links one Studio user to one verified client/contact; `ninja_subscriptions` maps native recurring invoice and plan IDs, interval, verified product/amount, paid-through date and synchronization status. Recurring IDs are unique. The authenticated provider read is authoritative for paid access; website deletion does not delete the account subscription.
+
 `users.stripe_id` links an account to its Stripe customer. `subscriptions` and `subscription_items` are Laravel Cashier's copy of Stripe's state, updated by webhooks. A subscription's `type` is `site-{id}`, naming the website it pays for. Cancelled rows remain after a website is deleted; deleting the account removes them.
 
 Content uses a Puck root and an ordered list of sections. The Two columns block adds bounded widget arrays in its left and right props. Older flat documents retain the same representation. Persisted component identifiers and field keys are compatibility boundaries. Add a document version and migration before introducing breaking schema changes.

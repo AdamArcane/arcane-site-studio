@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Billing\Billing;
+use App\Billing\InvoiceNinja\InvoiceNinjaBilling;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
@@ -60,6 +61,12 @@ class ProfileController extends Controller
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
         $user = $request->user();
+
+        // A linked native payment link may have a purchase in progress. Preserve
+        // the association until an operator has verified cancellation and unlinking.
+        if (InvoiceNinjaBilling::linked($user)) {
+            throw ValidationException::withMessages(['password' => 'Contact support to close your billing account before deleting your Studio account.']);
+        }
 
         try {
             Billing::cancel($user, array_values($user->sites()->get()->all()));

@@ -35,7 +35,7 @@ class AiAllowance
         if (! Billing::selling()) {
             return null;
         }
-        $plan = $site->hasPlus() ? 'plus' : 'free';
+        $plan = AccountPlan::enabled() ? AccountPlan::for($site->user) : ($site->hasPlus() ? 'plus' : 'free');
         $limit = (int) config("billing.ai.{$plan}.{$kind}");
 
         return [
@@ -59,7 +59,7 @@ class AiAllowance
         // Serializes requests from one account, including across its websites.
         User::query()->whereKey($site->user_id)->lockForUpdate()->firstOrFail();
 
-        $plan = $site->hasPlus() ? 'plus' : 'free';
+        $plan = AccountPlan::enabled() ? AccountPlan::for($site->user) : ($site->hasPlus() ? 'plus' : 'free');
         // A locking read sees requests committed since this transaction began.
         if (self::counted($site, $plan, $kind)->lockForUpdate()->count() >= (int) config("billing.ai.{$plan}.{$kind}")) {
             $what = match ($kind) {
@@ -70,8 +70,8 @@ class AiAllowance
             };
 
             throw ValidationException::withMessages([$field => $plan === 'plus'
-                ? "This website has used its {$what} for this month."
-                : "Your account has used its free {$what}. Plus adds a monthly allowance for a website."]);
+                ? (AccountPlan::enabled() ? "Your account has used its {$what} for this month." : "This website has used its {$what} for this month.")
+                : "Your account has used its free {$what}. Plus adds a monthly allowance."]);
         }
 
         DB::table(self::TABLE)->insert([
@@ -108,7 +108,7 @@ class AiAllowance
             ->where(fn (Builder $query) => $query->whereNotNull('used_at')->orWhere('created_at', '>', now()->subDay()))
             ->when(
                 $plan === 'plus',
-                fn (Builder $query) => $query->where('site_id', $site->getKey())
+                fn (Builder $query) => $query->where(AccountPlan::enabled() ? 'user_id' : 'site_id', AccountPlan::enabled() ? $site->user_id : $site->getKey())
                     ->where('created_at', '>=', now()->utc()->startOfMonth()),
                 fn (Builder $query) => $query->where('user_id', $site->user_id),
             );

@@ -1,5 +1,25 @@
 # Progress
 
+## 2026-12-20 – customer-facing billing copy
+
+- Rename the billing action to Manage billing and replace provider-named customer errors with a neutral, actionable message. Keep provider names in technical code and internal diagnostics. No change to checkout or entitlement behavior.
+
+## 2026-12-20 – passwordless billing handoff (review)
+
+- Added an optional company-scoped ArcaneHub SSO integration for native checkout and billing management. The server verifies contact ownership, requests a one-use code, and uses a no-store, origin-bound top-level form. SSO is off by default; no live provider settings or deployment changed. CI and cross-origin desktop/mobile checkout verification pending. Companion portal PR #44. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md).
+
+## 2026-12-20 – sandbox payment link compatibility
+
+- Confirmed the staging API token can read the monthly native Payment Link; checkout remains disabled. Invoice Ninja's product `price` is the sale price, distinct from internal `cost`; use the former for expected invoice line totals. Accept native callback `body` envelopes as well as flat events, with regression tests for denial and reconciliation. CI and sandbox lifecycle verification pending.
+
+## 2026-12-20 – account billing integration
+
+- Ported the Invoice Ninja API client, verified contact linking, authenticated payment reconciliation, and webhook/queue pattern to account billing. Native Payment Links own purchases; no Studio-generated recurring invoices. Checkout is disabled by default and initial onboarding requires operator linking. Added account-level provider tests and moved the initial plan tests into the repository's Laravel Pest suite. Verified in GitHub Actions: 384 Pest tests (3129 assertions), 39 Vitest tests, frontend build, TypeScript, lint, formatting and PHPStan all passed. The superseded per-website PR #7 is closed and its branch deleted. No live configuration or deployment. Sandbox lifecycle, duplicate purchase races, downgrade site selection, and desktop/mobile review remain open. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md).
+
+## 2026-12-20
+
+- Account-plan preview on `billing/account-plans`: optional hosted account entitlements (Free one active site, Plus three), shared account AI/storage limits, slot checks for create/restore, dashboard and account billing screen. Legacy Stripe mode and self-hosting remain the defaults. No native Invoice Ninja checkout or payment synchronization yet; do not enable in production. Downgrade currently retains existing websites and prevents adding more; implement grace and retention selection before launch. Plan price remains undecided. Local PHP/Composer unavailable; CI and desktop/mobile review pending.
+
 ## 2026-12-19
 
 - Built privacy-friendly analytics (roadmap "Next up" item 2) and committed search plumbing first (`c4e2c5e`). Published pages are counted on the server after the response is sent, with no cookie, script, or banner: page views, daily visitors told apart by a salted hash that is deleted after a day, top pages, and referring hosts only (see [Architecture](ARCHITECTURE.md#analytics)). A new **Analytics** screen in the site navigation shows totals, a daily (weekly past 90 days) bar chart, and rankings. Free sees 30 days and Plus 12 months, both kept for 12 months, so upgrading reveals earlier days; a self-hosted installation gets the Plus value. Bots, link previews, prefetches, and requests with no user agent are skipped. The hosted privacy policy has a new paragraph on visit counts and needs owner approval. Deploying needs `php artisan migrate` and `npm run build`. **Also needs two operator steps:** a cron job running `php artisan schedule:run` every minute (nothing scheduled ran before; it deletes the visitor hashes), and `ANALYTICS_IP_HEADER=CF-Connecting-IP` on staging, or every visitor behind Cloudflare shares one address and counts as one a day (see [operations](PILOT-OPERATIONS.md#visit-counts)). Verified in DDEV: 360 Pest tests (17 new in `SiteAnalyticsTest`, including cross-account access, bots, referrer caps, pruning, and a failing counter not breaking the page), 39 Vitest, PHPStan, Pint, `tsc`, and the build; `vp check` still flags the two untouched files. Chromium checked the screen with data, the empty state, the 7-day range and the 12-month weekly view at 1440px and 390px; it found and I fixed a horizontal overflow from a long referrer host. Not verified: counting on staging behind Cloudflare, a real browser's `Referer` behavior (Referrer-Policy on the originating site), keyboard use of the range buttons beyond focus order, the dark theme, or Safari/Firefox. Not built: countries, devices, campaign tags, exporting, or showing the count to the owner on the Pages list. Next: deploy, set the two operator items, and confirm a real visit appears.

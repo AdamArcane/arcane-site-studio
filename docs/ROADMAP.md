@@ -17,6 +17,8 @@ Commercial plans apply to the Arcane Tech hosted service. Keep shared workflows 
 
 ## Free and Plus
 
+**Revised December 20, 2026:** move hosted plans to the account before launch: Free = one active website, Plus = three, extensible to another tier later. One shared AI and storage allowance per account; archived sites remain saved and do not use active slots. Price is not finalized. Invoice Ninja native Payment Links and verified account reconciliation are implemented in staging-only code; first-time onboarding, payment lifecycle acceptance, and downgrade handling remain launch blockers. The older per-website design below remains relevant to legacy Stripe mode until cutover.
+
 Free supports building, publishing, and maintaining a complete website. Plus charges for convenience, customization, and higher usage. A Plus subscription covers one website. An account can have one website without Plus, with no limit on Plus websites.
 
 | Feature         | Free                                                                                                              | Plus                                                            |

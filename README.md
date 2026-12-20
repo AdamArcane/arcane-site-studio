@@ -107,7 +107,7 @@ With `CUSTOM_DOMAIN_PROVIDER=manual`, your web server or proxy must accept those
 
 ### Paid plans
 
-Billing is optional and off by default. With Stripe credentials and prices set, owners can buy Plus for a website from **Settings → Plan and billing**. Plus allows a custom domain, gives the website a monthly AI allowance, can email visitors a confirmation, and removes the “Made with Arcane Sites” badge. See [billing setup](docs/PILOT-OPERATIONS.md#billing).
+Billing is optional and off by default. With Stripe credentials and prices set, owners can buy Plus for a website from **Settings → Plan and billing**. Plus allows a custom domain, gives the website a monthly AI allowance, can email visitors a confirmation, and removes the “Made with Arcane Sites” badge. See [billing setup](docs/PILOT-OPERATIONS.md#billing). The account-level Invoice Ninja Payment Links preview is opt-in and not ready for production; see [native subscription setup](docs/INVOICE-NINJA-BILLING.md).
 
 ## Receive contact messages and review revisions
 

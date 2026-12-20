@@ -39,7 +39,7 @@ class Billing
     /** Plus is a custom domain today, so there is nothing to sell without them. */
     public static function selling(): bool
     {
-        return self::configured() && self::priceIds() !== [] && CustomDomains::enabled();
+        return AccountPlan::enabled() || (self::configured() && self::priceIds() !== [] && CustomDomains::enabled());
     }
 
     public static function visibleTo(User $user): bool
@@ -67,6 +67,10 @@ class Billing
 
         /** @var Collection<int, Site> $sites */
         $sites = $user->sites()->whereNull('archived_at')->oldest('id')->get();
+
+        if (AccountPlan::enabled()) {
+            return $sites->count() >= AccountPlan::siteLimit($user) ? $sites : new Collection;
+        }
 
         return $sites->reject(fn (Site $site): bool => $site->setRelation('user', $user)->hasPlus())->values();
     }

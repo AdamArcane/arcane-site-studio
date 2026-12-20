@@ -39,6 +39,7 @@ type Props = {
     upgradeToAdd: { name: string; count: number } | null;
     archived: boolean;
     archivedCount: number;
+    accountPlan: { name: 'free' | 'plus'; limit: number; used: number } | null;
 };
 
 function SiteActions({ site }: { site: DashboardSite }) {
@@ -151,9 +152,21 @@ function siteInitial(name: string) {
 export default function Dashboard({
     sites,
     upgradeToAdd,
+    accountPlan,
     archived,
     archivedCount,
 }: Props) {
+    const planName = accountPlan?.name === 'plus' ? 'Plus' : 'Free';
+    const slotUsage = accountPlan
+        ? `${planName} plan · ${accountPlan.used} of ${accountPlan.limit} active websites`
+        : null;
+    const billingLabel =
+        accountPlan?.name === 'plus' ? 'Manage plan' : 'See Plus';
+    const accountLimitMessage =
+        accountPlan?.name === 'plus'
+            ? 'You have reached your website limit. Archive a website to make room for another.'
+            : 'Upgrade your account to Plus for up to three active websites.';
+
     return (
         <WorkspacePage>
             <Head title="Your websites" />
@@ -161,15 +174,22 @@ export default function Dashboard({
                 <h1 className="font-serif text-[clamp(2.6rem,5vw,4.5rem)] leading-none tracking-[-0.05em]">
                     Your websites
                 </h1>
+                {slotUsage && <p className="text-sm">{slotUsage}</p>}
                 {upgradeToAdd ? (
                     <div className="grid min-w-0 justify-items-start gap-3">
-                        <p className="text-sm wrap-anywhere">
-                            {upgradeToAdd.count === 1
-                                ? `Your account includes one Free website. Upgrade ${upgradeToAdd.name} to Plus to add another.`
-                                : `Your account includes one Free website, and you have ${upgradeToAdd.count}. Upgrade them to Plus to add another.`}
-                        </p>
+                        {accountPlan ? (
+                            <p className="text-sm wrap-anywhere">
+                                {accountLimitMessage}
+                            </p>
+                        ) : (
+                            <p className="text-sm wrap-anywhere">
+                                {upgradeToAdd.count === 1
+                                    ? `Your account includes one Free website. Upgrade ${upgradeToAdd.name} to Plus to add another.`
+                                    : `Your account includes one Free website, and you have ${upgradeToAdd.count}. Upgrade them to Plus to add another.`}
+                            </p>
+                        )}
                         <Button asChild className="websites-create h-11">
-                            <Link href={billing()}>See Plus</Link>
+                            <Link href={billing()}>{billingLabel}</Link>
                         </Button>
                     </div>
                 ) : (

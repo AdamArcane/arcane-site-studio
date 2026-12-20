@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\AccountPlan;
 use App\Billing\AiAllowance;
 use App\Billing\Billing;
+use App\Billing\InvoiceNinja\InvoiceNinjaBilling;
+use App\Billing\InvoiceNinja\InvoiceNinjaException;
 use App\Models\Site;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -21,6 +24,24 @@ class BillingController extends Controller
     {
         $user = $request->user();
         abort_unless(Billing::visibleTo($user), 404);
+
+        if (AccountPlan::enabled()) {
+            $subscription = InvoiceNinjaBilling::selected() ? InvoiceNinjaBilling::latest($user) : null;
+            $linked = InvoiceNinjaBilling::selected() && InvoiceNinjaBilling::linked($user);
+
+            return Inertia::render('settings/account-billing', [
+                'plan' => AccountPlan::for($user),
+                'siteLimit' => AccountPlan::siteLimit($user),
+                'activeSites' => AccountPlan::activeSites($user),
+                'endsAt' => InvoiceNinjaBilling::selected() ? $subscription?->paid_until?->toIso8601String() : $user->account_plan_ends_at?->toIso8601String(),
+                'linked' => $linked,
+                'canManage' => $linked && InvoiceNinjaBilling::configured(),
+                'intervals' => $linked && InvoiceNinjaBilling::acceptingOrders() && AccountPlan::for($user) === 'free'
+                    && ($subscription === null || $subscription->status === 'cancelled') ? array_keys(InvoiceNinjaBilling::planIds()) : [],
+                'status' => $subscription?->status,
+                'checkoutEnabled' => InvoiceNinjaBilling::acceptingOrders(),
+            ]);
+        }
 
         $prices = Billing::selling() ? Billing::prices() : [];
         $intervals = array_flip(Billing::priceIds());
@@ -60,7 +81,7 @@ class BillingController extends Controller
     public function checkout(Request $request, Site $site): HttpResponse
     {
         Gate::authorize('update', $site);
-        abort_unless(Billing::selling(), 404);
+        abort_unless(AccountPlan::enabled() === false && Billing::selling(), 404);
         abort_if($site->isSuspended(), 403);
         $prices = Billing::priceIds();
         $interval = $request->validate(['interval' => ['required', Rule::in(array_keys($prices))]])['interval'];
@@ -81,14 +102,88 @@ class BillingController extends Controller
         return Inertia::location($url);
     }
 
+    public function accountCheckout(Request $request): HttpResponse
+    {
+        abort_unless(InvoiceNinjaBilling::acceptingOrders(), 404);
+        $user = $request->user();
+        $interval = $request->validate(['interval' => ['required', Rule::in(array_keys(InvoiceNinjaBilling::planIds()))]])['interval'];
+        try {
+            if (InvoiceNinjaBilling::ssoEnabled()) {
+                $handoff = Cache::lock('billing-user-'.$user->id, 300)->block(5, fn (): array => app(InvoiceNinjaBilling::class)->ssoHandoff($user, $interval));
+
+                return $this->handoff($request, $handoff);
+            }
+
+            $url = Cache::lock('billing-user-'.$user->id, 300)->block(5, fn (): string => app(InvoiceNinjaBilling::class)->checkout($user, $interval));
+        } catch (InvoiceNinjaException $exception) {
+            throw ValidationException::withMessages(['billing' => $this->billingError($exception)]);
+        }
+
+        return Inertia::location($url);
+    }
+
     public function portal(Request $request): HttpResponse
     {
         $user = $request->user();
-        abort_unless(Billing::configured() && $user->hasStripeId(), 404);
+        if (InvoiceNinjaBilling::selected()) {
+            abort_unless(InvoiceNinjaBilling::configured() && InvoiceNinjaBilling::linked($user), 404);
+            try {
+                if (InvoiceNinjaBilling::ssoEnabled()) {
+                    return $this->handoff($request, app(InvoiceNinjaBilling::class)->ssoHandoff($user));
+                }
+
+                return Inertia::location(app(InvoiceNinjaBilling::class)->portal($user));
+            } catch (InvoiceNinjaException $exception) {
+                throw ValidationException::withMessages(['billing' => $this->billingError($exception)]);
+            }
+        }
+        abort_unless(AccountPlan::enabled() === false && Billing::configured() && $user->hasStripeId(), 404);
 
         $options = array_filter(['configuration' => (string) config('billing.portal_configuration')]);
 
         return Inertia::location($this->withStripe(fn (): string => $user->billingPortalUrl(route('billing.edit'), $options)));
+    }
+
+    /** @param  array{code: string, action: string} $handoff */
+    private function handoff(Request $request, array $handoff): HttpResponse
+    {
+        $request->session()->put('billing.sso_handoff', $handoff + [
+            'user_id' => $request->user()->id,
+            'expires' => now()->addSeconds(55)->timestamp,
+        ]);
+
+        return Inertia::location(route('billing.sso-handoff'));
+    }
+
+    public function ssoHandoff(Request $request): HttpResponse
+    {
+        abort_unless(InvoiceNinjaBilling::ssoEnabled(), 404);
+        $handoff = $request->session()->pull('billing.sso_handoff');
+        if (is_array($handoff) === false || ($handoff['user_id'] ?? null) !== $request->user()->id
+            || ($handoff['expires'] ?? 0) <= now()->timestamp || $request->user()->suspended_at !== null) {
+            return redirect()->route('billing.edit')->withErrors(['billing' => 'Billing sign-in expired. Try again.']);
+        }
+
+        $nonce = bin2hex(random_bytes(16));
+        $origin = rtrim((string) config('billing.ninja.portal_url'), '/');
+
+        // The code is in the top-level form body only, never a URL or Inertia props.
+        return response()->view('billing.sso-handoff', [
+            'code' => $handoff['code'],
+            'action' => $handoff['action'],
+            'nonce' => $nonce,
+        ])->header('Cache-Control', 'no-store, private')
+            ->header('Referrer-Policy', 'strict-origin')
+            ->header('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action {$origin}; script-src 'nonce-{$nonce}'");
+    }
+
+    private function billingError(InvoiceNinjaException $exception): string
+    {
+        $message = $exception->getMessage();
+
+        return str_contains($message, 'Invoice Ninja')
+            ? 'Billing is temporarily unavailable. Please try again or contact support.'
+            : $message;
     }
 
     /**
