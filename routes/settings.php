@@ -30,6 +30,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('settings/billing/account-plan', [BillingController::class, 'accountCheckout'])
         ->middleware('throttle:10,1')
         ->name('billing.account-checkout');
+    Route::get('settings/billing/sso-handoff', [BillingController::class, 'ssoHandoff'])
+        ->middleware('throttle:10,1')
+        ->name('billing.sso-handoff');
     Route::post('settings/billing/portal', [BillingController::class, 'portal'])
         ->middleware('throttle:10,1')
         ->name('billing.portal');

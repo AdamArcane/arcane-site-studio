@@ -176,3 +176,7 @@ Deploy the first hosted app through Ploi with HTTPS, real mail delivery, MySQL b
 The dashboard is at `studio.arcanesites.com`. Published sites use `*.arcanesites.com`. Laravel reserves the dashboard hostname and any configured infrastructure labels, including `www` on Arcane Sites. Cloudflare proxies both hostnames to the existing Ploi origin, preserving the visitor's hostname. A temporary redirect sends requests for the previous dashboard on the apex to Studio. Keep session cookies host-only. Carry forward the page ownership invariant if team workspaces replace user ownership.
 
 Keep the public hostname independent of the serving infrastructure. Start with the existing Ploi origin. A dedicated origin should prove it can serve approved snapshots, media, and contact forms behind the same URLs before adding provider-specific deployment targets.
+
+### Optional hosted billing SSO
+
+A verified Studio session may request a one-use handoff from the separately configured Invoice Ninja ArcaneHub module. It remains an optional hosted billing adapter, not core editor authentication. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md).

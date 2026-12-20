@@ -55,9 +55,10 @@ class InvoiceNinjaApi
 
     /**
      * @param  array<string, mixed>  $parameters
+     * @param  array<string, string>  $headers
      * @return array<string, mixed>
      */
-    public function request(string $method, string $path, array $parameters = []): array
+    public function request(string $method, string $path, array $parameters = [], array $headers = []): array
     {
         $base = rtrim((string) config('billing.ninja.url'), '/');
         $token = (string) config('billing.ninja.token');
@@ -67,7 +68,7 @@ class InvoiceNinjaApi
 
         try {
             $response = Http::acceptJson()
-                ->withHeaders(['X-API-TOKEN' => $token, 'X-Requested-With' => 'XMLHttpRequest'])
+                ->withHeaders(['X-API-TOKEN' => $token, 'X-Requested-With' => 'XMLHttpRequest'] + $headers)
                 ->withoutRedirecting()
                 ->connectTimeout(3)
                 ->timeout(10)

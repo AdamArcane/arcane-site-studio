@@ -220,3 +220,51 @@ it('handles native payment link webhook envelopes without granting entitlements'
     Queue::assertPushed(ReconcileNinjaAccount::class, fn ($job) => $job->accountId === $this->account->id);
     expect($this->site->fresh()->hasPlus())->toBeFalse();
 });
+
+it('uses a one-time server-issued handoff for the verified billing contact', function () {
+    config([
+        'billing.ninja.sso_enabled' => true,
+        'billing.ninja.sso_app' => 'studio',
+        'billing.ninja.sso_secret' => str_repeat('s', 48),
+    ]);
+    $code = str_repeat('c', 64);
+    Http::fake(fn (Request $request) => $request->method() === 'POST'
+        ? Http::response(['code' => $code], 201)
+        : Http::response(['data' => [
+            'id' => 'client1', 'settings' => ['currency_id' => '1'],
+            'contacts' => [['id' => 'contact1', 'email' => $this->owner->email]],
+        ]]));
+    $this->actingAs($this->owner)->post(route('billing.portal'))->assertRedirect(route('billing.sso-handoff'));
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://ninja.test/api/v1/arcane/billing-sso/studio'
+        && $request->method() === 'POST'
+        && $request->hasHeader('X-Arcane-Billing-SSO', str_repeat('s', 48))
+        && $request['contact_id'] === 'contact1'
+        && $request['client_id'] === 'client1'
+        && $request['email_hash'] === hash('sha256', strtolower($this->owner->email)));
+    $this->get(route('billing.sso-handoff'))->assertOk()
+        ->assertSee('https://ninja.test/client/arcane/billing-sso/studio')
+        ->assertSee($code)->assertDontSee(str_repeat('s', 48));
+    $this->get(route('billing.sso-handoff'))->assertRedirect(route('billing.edit'));
+});
+
+it('does not fall back to a persistent link when an enabled SSO provider fails', function () {
+    config([
+        'billing.ninja.sso_enabled' => true,
+        'billing.ninja.sso_secret' => str_repeat('s', 48),
+    ]);
+    Http::fake(fn (Request $request) => $request->method() === 'POST'
+        ? Http::response([], 503)
+        : Http::response(['data' => [
+            'id' => 'client1', 'settings' => ['currency_id' => '1'],
+            'contacts' => [['id' => 'contact1', 'email' => $this->owner->email, 'link' => 'https://ninja.test/legacy']],
+        ]]));
+    $this->actingAs($this->owner)->from(route('billing.edit'))
+        ->post(route('billing.portal'))->assertRedirect(route('billing.edit'))->assertSessionHasErrors('billing');
+    $this->get(route('billing.sso-handoff'))->assertRedirect(route('billing.edit'));
+});
+
+it('does not issue a billing handoff for a different unlinked user', function () {
+    config(['billing.ninja.sso_enabled' => true, 'billing.ninja.sso_secret' => str_repeat('s', 48)]);
+    $this->actingAs(User::factory()->create())->post(route('billing.portal'))->assertNotFound();
+    Http::assertNothingSent();
+});

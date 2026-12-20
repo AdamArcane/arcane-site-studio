@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-20 – passwordless billing handoff (review)
+
+- Added an optional company-scoped ArcaneHub SSO integration for native checkout and billing management. The server verifies contact ownership, requests a one-use code, and uses a no-store, origin-bound top-level form. SSO is off by default; no live provider settings or deployment changed. CI and cross-origin desktop/mobile checkout verification pending. Companion portal PR #44. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md).
+
 ## 2026-12-20 – sandbox payment link compatibility
 
 - Confirmed the staging API token can read the monthly native Payment Link; checkout remains disabled. Invoice Ninja's product `price` is the sale price, distinct from internal `cost`; use the former for expected invoice line totals. Accept native callback `body` envelopes as well as flat events, with regression tests for denial and reconciliation. CI and sandbox lifecycle verification pending.

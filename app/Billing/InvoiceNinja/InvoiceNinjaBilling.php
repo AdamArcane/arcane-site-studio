@@ -125,6 +125,58 @@ class InvoiceNinjaBilling
         return $this->api->portalLink((string) ($contact['link'] ?? ''));
     }
 
+    public static function ssoEnabled(): bool
+    {
+        return self::configured() && (bool) config('billing.ninja.sso_enabled');
+    }
+
+    /** @return array{code: string, action: string} */
+    public function ssoHandoff(User $user, ?string $interval = null): array
+    {
+        if (! self::ssoEnabled() || $user->suspended_at !== null) {
+            throw new InvoiceNinjaException('Billing sign-in is unavailable.');
+        }
+        $app = (string) config('billing.ninja.sso_app');
+        $secret = (string) config('billing.ninja.sso_secret');
+        $origin = rtrim((string) config('billing.ninja.portal_url'), '/');
+        if (strlen($secret) < 32 || preg_match('/\A[a-z0-9_-]{1,40}\z/', $app) !== 1
+            || preg_match('~\Ahttps://[a-zA-Z0-9.-]+(?::[0-9]+)?\z~', $origin) !== 1) {
+            throw new InvoiceNinjaException('Billing sign-in requires operator configuration.');
+        }
+
+        $account = NinjaBillingAccount::query()->where('user_id', $user->id)->first();
+        if ($account === null) {
+            throw new InvoiceNinjaException('Contact support to link your verified billing contact first.');
+        }
+        $contact = $this->contact($user, $account);
+        if ($interval !== null) {
+            // Reuse all existing provider checks, without creating a recurring invoice.
+            $this->checkout($user, $interval);
+        }
+
+        $payload = [
+            'client_id' => $account->client_id,
+            'contact_id' => $contact['id'],
+            'email_hash' => hash('sha256', strtolower(trim($user->email))),
+        ];
+        if ($interval !== null) {
+            $payload['plan_id'] = self::planIds()[$interval];
+        }
+
+        $response = $this->api->request('POST', 'arcane/billing-sso/'.$app, $payload, [
+            'X-Arcane-Billing-SSO' => $secret,
+        ]);
+        $code = $response['code'] ?? null;
+        if (! is_string($code) || preg_match('/\A[a-f0-9]{64}\z/', $code) !== 1) {
+            throw new InvoiceNinjaException('Billing sign-in returned an invalid response.');
+        }
+
+        return [
+            'code' => $code,
+            'action' => $this->api->portalLink($origin.'/client/arcane/billing-sso/'.$app),
+        ];
+    }
+
     /** @return array{key: string, amount: int, url: string} */
     private function plan(string $id, string $interval): array
     {
