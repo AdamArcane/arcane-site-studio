@@ -37,7 +37,8 @@ class InvoiceNinjaWebhookController extends Controller
                 }
             }
 
-            return response()->json(['status_code' => $eligible ? 200 : 403, 'message' => $eligible ? 'Eligible' : 'Contact Arcane Sites support before purchasing.']);
+            // Invoice Ninja only lets the purchase continue when the message is exactly "Success".
+            return response()->json(['status_code' => $eligible ? 200 : 403, 'message' => $eligible ? 'Success' : 'Contact Arcane Sites support before purchasing.']);
         }
 
         // No callback amounts, dates, or payment statuses are trusted.

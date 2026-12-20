@@ -221,6 +221,18 @@ it('handles native payment link webhook envelopes without granting entitlements'
     expect($this->site->fresh()->hasPlus())->toBeFalse();
 });
 
+it('answers an eligible purchase with the exact Success message Invoice Ninja requires', function () {
+    $this->mock(InvoiceNinjaBilling::class, function ($mock) {
+        $mock->shouldReceive('eligible')->once()
+            ->withArgs(fn (NinjaBillingAccount $account, string $contact, string $plan) => $account->is($this->account) && $contact === 'contact1' && $plan === 'plan_monthly')
+            ->andReturnTrue();
+    });
+
+    $this->postJson(route('invoice-ninja.webhook'), ['body' => ['context' => 'is_eligible', 'client' => 'client1', 'contact' => 'contact1', 'subscription' => 'plan_monthly']], ['X-Arcane-Webhook-Token' => str_repeat('a', 48)])
+        ->assertOk()
+        ->assertExactJson(['status_code' => 200, 'message' => 'Success']);
+});
+
 it('uses a one-time server-issued handoff for the verified billing contact', function () {
     config([
         'billing.ninja.sso_enabled' => true,
