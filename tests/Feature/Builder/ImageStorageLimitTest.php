@@ -12,7 +12,15 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Storage::fake('site-media');
-    config(['billing.storage.free' => 1, 'billing.storage.plus' => 2]);
+    config([
+        'publishing.domain' => 'sites.example.test',
+        'publishing.custom_domain_target' => 'customers.example.test',
+        'cashier.secret' => 'fake-secret',
+        'cashier.webhook.secret' => 'fake-signing-secret',
+        'billing.prices' => ['monthly' => 'price_month'],
+        'billing.storage.free' => 1,
+        'billing.storage.plus' => 2,
+    ]);
     $this->owner = User::factory()->create();
     $this->actingAs($this->owner)->post(route('sites.store'), ['name' => 'Studio North']);
     $this->site = $this->owner->sites()->sole();
@@ -54,6 +62,10 @@ it('reports the allowance on the media page and rejects uploads when full', func
 });
 
 it('gives Plus websites the larger allowance and zero means unlimited', function () {
+    expect(SiteImageQuota::limit($this->site))->toBe(1024 * 1024);
+
+    // Where Plus is not for sale, every website gets the Plus value.
+    config(['billing.prices' => []]);
     expect(SiteImageQuota::limit($this->site))->toBe(2 * 1024 * 1024);
 
     config(['billing.storage.plus' => 0]);
@@ -62,5 +74,5 @@ it('gives Plus websites the larger allowance and zero means unlimited', function
 
 it('keeps another account out of the media page', function () {
     $this->actingAs(User::factory()->create())
-        ->get(route('site-media.index', $this->site))->assertForbidden();
+        ->get(route('site-media.index', $this->site))->assertNotFound();
 });

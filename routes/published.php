@@ -11,6 +11,8 @@ $domain = PublishingHost::domain();
 
 $website = function (string $name): void {
     Route::get('/', [PublishedSiteController::class, 'home'])->name("{$name}home");
+    Route::get('robots.txt', [PublishedSiteController::class, 'robots'])->name("{$name}robots");
+    Route::get('sitemap.xml', [PublishedSiteController::class, 'sitemap'])->name("{$name}sitemap");
     Route::get('_media/{image}', [PublishedSiteController::class, 'image'])->whereUuid('image')->name("{$name}image");
     Route::post('_contact/{slug}', [PublishedContactController::class, 'store'])
         ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')

@@ -49,6 +49,22 @@ Decided December 14, 2026: build custom domains before any billing code, sell Pl
 
 Built December 14, 2026: the Plus AI allowances, the Free badge, and visitor confirmations. Step 4, owner notifications, is built too. The allowance defaults (Free: 1 generation and 5 page edits per account; Plus: 5 and 100 per website each month) are provisional until usage is measured.
 
+### Next up
+
+Added December 18, 2026 from a review of what other website builders offer. Build in this order. The first three give Arcane Sites something concrete to say that hosted builders do not. Each item keeps core workflows deployable on a self-hosted install, and anything sold stays outside the editing and publishing flow.
+
+1. **Search plumbing.** A generated `sitemap.xml` and a `robots.txt` for each published site, honoring the hide-from-search setting. Redirects, and a custom 404 page. These are small and are the first things people look for when moving from another builder.
+2. **Privacy-friendly analytics.** Built-in visit counts for each site, with no cookies, no trackers on published pages, and no cookie banner. Show them on a screen in the dashboard.
+3. **Full site export.** One download of the published site as static HTML plus its images, so owners can always leave and self-hosters can serve it anywhere. Pair it with a clear self-hosting guide.
+4. **Embed and custom code.** A header and body snippet for analytics, pixels, and chat widgets. Decide whether it joins custom CSS under Plus. Treat it as untrusted owner code and keep it out of the dashboard origin.
+5. **Page types for small personal sites.** Link-in-bio, one-page business card, portfolio, and a family or event page with RSVP, built on the existing blocks and page templates.
+6. **More forms.** Custom fields, a newsletter signup, and a connection to an email service. Reuse the inbox and the sending limits.
+7. **A payment link block.** A button that opens a Stripe payment link. This covers most solo sellers without building a shop.
+8. **Blog or collections.** Posts with a list page and individual pages. This is the largest gap and the largest build, so schedule it after the items above.
+9. **Later.** Roles and collaboration, and multiple languages. These matter less for solo operators, hobbyists, and families.
+
+Where Arcane Sites should stand apart: self-hosting and portability, privacy by default, an assistant that only edits private drafts with validated blocks and keeps undo and restore points, purpose-built page types for personal sites, and plain pricing. Weigh new work against those.
+
 ### License
 
 Arcane Sites is licensed under AGPL-3.0-or-later. Before releasing the source, add a visible source link to the app and published sites, and decide what outside contributors must agree to. Without a contributor agreement, Arcane Tech cannot later relicense their work.

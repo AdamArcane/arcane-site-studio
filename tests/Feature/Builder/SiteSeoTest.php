@@ -130,3 +130,66 @@ it('does not ask for noindex by default', function () {
     $this->get('http://pottery.sites.example.test/')->assertOk()
         ->assertHeaderMissing('X-Robots-Tag')->assertDontSee('name="robots"', false);
 });
+
+it('serves a sitemap of the published pages and points robots.txt at it', function () {
+    $this->site->pages()->create([
+        'title' => 'About', 'slug' => 'about',
+        'content' => ['root' => [], 'content' => []],
+    ]);
+    $this->site->pages()->create([
+        'title' => 'Private notes', 'slug' => 'notes',
+        'content' => ['root' => [], 'content' => []],
+    ])->delete();
+    ($this->publish)();
+
+    $this->get('http://pottery.sites.example.test/sitemap.xml')->assertOk()
+        ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
+        ->assertHeaderMissing('Set-Cookie')
+        ->assertSee('<loc>http://pottery.sites.example.test/</loc>', false)
+        ->assertSee('<loc>http://pottery.sites.example.test/about</loc>', false)
+        ->assertDontSee('notes');
+
+    $this->get('http://pottery.sites.example.test/robots.txt')->assertOk()
+        ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+        ->assertSee("User-agent: *\nAllow: /\n\nSitemap: http://pottery.sites.example.test/sitemap.xml", false);
+});
+
+it('lists only what was published, not later draft changes', function () {
+    ($this->publish)();
+    $this->site->pages()->create([
+        'title' => 'Later', 'slug' => 'later',
+        'content' => ['root' => [], 'content' => []],
+    ]);
+
+    $this->get('http://pottery.sites.example.test/sitemap.xml')->assertOk()->assertDontSee('later');
+});
+
+it('keeps crawlers out of a hidden website and gives it no sitemap', function () {
+    ($this->save)(['hideFromSearch' => true]);
+    ($this->publish)();
+
+    $this->get('http://pottery.sites.example.test/robots.txt')->assertOk()
+        ->assertSee("User-agent: *\nDisallow: /", false)->assertDontSee('Sitemap');
+    $this->get('http://pottery.sites.example.test/sitemap.xml')->assertNotFound();
+});
+
+it('has no robots.txt or sitemap before publishing or after unpublishing', function () {
+    foreach (['robots.txt', 'sitemap.xml'] as $file) {
+        $this->get("http://pottery.sites.example.test/{$file}")->assertNotFound();
+    }
+
+    ($this->publish)();
+    $this->actingAs($this->owner)->delete(($this->dashboard)('publications.destroy', $this->site), ['version' => $this->site->fresh()->publication_version])
+        ->assertSessionHasNoErrors();
+
+    foreach (['robots.txt', 'sitemap.xml'] as $file) {
+        $this->get("http://pottery.sites.example.test/{$file}")->assertNotFound();
+    }
+});
+
+it('does not serve the files from the dashboard host', function () {
+    ($this->publish)();
+
+    $this->get(($this->dashboard)('home', []).'robots.txt')->assertNotFound();
+    $this->get('http://studio.sites.example.test/sitemap.xml')->assertNotFound();
+});

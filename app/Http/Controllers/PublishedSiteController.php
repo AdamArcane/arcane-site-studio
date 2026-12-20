@@ -38,6 +38,47 @@ class PublishedSiteController extends Controller
         return $this->render($site, $publication, (string) $request->route('slug'));
     }
 
+    /**
+     * Tells crawlers where the sitemap is, or keeps them out when the owner hides the website from search.
+     * A hidden website still answers, so a crawler gets a clear refusal rather than an error.
+     */
+    public function robots(Request $request): Response
+    {
+        [$site, $publication] = LivePublication::resolve($request);
+        $address = PublicAddress::for($site);
+
+        $lines = ($publication->snapshot['seo']['hideFromSearch'] ?? false) || $address === null
+            ? ['User-agent: *', 'Disallow: /']
+            : ['User-agent: *', 'Allow: /', '', 'Sitemap: '.$address.'sitemap.xml'];
+
+        return response(implode("\n", $lines)."\n", 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /** Every published page at its canonical address. A hidden website has no sitemap. */
+    public function sitemap(Request $request): Response
+    {
+        [$site, $publication] = LivePublication::resolve($request);
+        $snapshot = $publication->snapshot;
+        $address = PublicAddress::for($site);
+        abort_if($address === null || ($snapshot['seo']['hideFromSearch'] ?? false), 404);
+
+        $urls = collect($snapshot['pages'])
+            ->map(fn (array $page) => $address.($page['slug'] === $snapshot['homepage'] ? '' : $page['slug']))
+            // The homepage first, then pages in their saved order.
+            ->sortBy(fn (string $url) => $url === $address ? 0 : 1)
+            ->map(fn (string $url) => '  <url><loc>'.e($url, false).'</loc></url>')
+            ->implode("\n");
+
+        return response('<?xml version="1.0" encoding="UTF-8"?>'."\n"
+            .'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n{$urls}\n</urlset>\n", 200, [
+                'Content-Type' => 'application/xml; charset=UTF-8',
+                'Cache-Control' => 'no-store',
+            ]);
+    }
+
     public function image(Request $request): StreamedResponse
     {
         $image = (string) $request->route('image');
