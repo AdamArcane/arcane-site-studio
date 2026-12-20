@@ -2,7 +2,7 @@
 
 ## 2026-12-20 – account billing integration
 
-- Ported the Invoice Ninja API client, verified contact linking, authenticated payment reconciliation, and webhook/queue pattern to account billing. Native Payment Links own purchases; no Studio-generated recurring invoices. Checkout is disabled by default and initial onboarding requires operator linking. Added account-level provider tests and moved the initial plan tests into the repository's Laravel Pest suite. No live configuration or deployment. Sandbox lifecycle, duplicate purchase races, downgrade site selection, and desktop/mobile review remain open. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md).
+- Ported the Invoice Ninja API client, verified contact linking, authenticated payment reconciliation, and webhook/queue pattern to account billing. Native Payment Links own purchases; no Studio-generated recurring invoices. Checkout is disabled by default and initial onboarding requires operator linking. Added account-level provider tests and moved the initial plan tests into the repository's Laravel Pest suite. Verified in GitHub Actions: 384 Pest tests (3129 assertions), 39 Vitest tests, frontend build, TypeScript, lint, formatting and PHPStan all passed. The superseded per-website PR #7 is closed and its branch deleted. No live configuration or deployment. Sandbox lifecycle, duplicate purchase races, downgrade site selection, and desktop/mobile review remain open. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md).
 
 ## 2026-12-20
 
