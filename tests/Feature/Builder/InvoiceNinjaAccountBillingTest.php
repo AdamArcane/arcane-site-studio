@@ -195,7 +195,7 @@ it('uses the configured native purchase page without creating a recurring invoic
                 'purchase_page' => 'https://ninja.test/client/subscriptions/plan_monthly/purchase',
             ]]),
             str_contains($request->url(), '/products/product1') => Http::response(['data' => [
-                'id' => 'product1', 'product_key' => 'AS-PLUS-M', 'cost' => 10,
+                'id' => 'product1', 'product_key' => 'AS-PLUS-M', 'cost' => 0, 'price' => 10,
             ]]),
             default => Http::response(['data' => [], 'meta' => ['pagination' => ['total_pages' => 1]]]),
         };
@@ -204,4 +204,19 @@ it('uses the configured native purchase page without creating a recurring invoic
     expect(app(InvoiceNinjaBilling::class)->checkout($this->owner, 'monthly'))
         ->toBe('https://ninja.test/client/subscriptions/plan_monthly/purchase')
         ->and(NinjaSubscription::query()->count())->toBe(0);
+});
+
+it('handles native payment link webhook envelopes without granting entitlements', function () {
+    Queue::fake();
+    $url = route('invoice-ninja.webhook');
+    $headers = ['X-Arcane-Webhook-Token' => str_repeat('a', 48)];
+
+    $this->postJson($url, ['body' => ['context' => 'is_eligible', 'client' => 'unknown', 'contact' => 'contact1', 'subscription' => 'plan_monthly']], $headers)
+        ->assertOk()->assertJsonPath('status_code', 403);
+    Queue::assertNothingPushed();
+
+    $this->postJson($url, ['body' => ['context' => 'recurring_purchase', 'client' => 'client1', 'status_id' => '4']], $headers)
+        ->assertAccepted();
+    Queue::assertPushed(ReconcileNinjaAccount::class, fn ($job) => $job->accountId === $this->account->id);
+    expect($this->site->fresh()->hasPlus())->toBeFalse();
 });

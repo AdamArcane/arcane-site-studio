@@ -142,13 +142,13 @@ class InvoiceNinjaBilling
         }
         $product = $this->api->item('GET', 'products/'.$this->api->id($productId));
         $key = (string) ($product['product_key'] ?? '');
-        $cost = $product['cost'] ?? null;
-        if ($product['id'] !== $productId || $key === '' || ! is_numeric($cost) || (float) $cost <= 0
+        $price = $product['price'] ?? null;
+        if ($product['id'] !== $productId || $key === '' || ! is_numeric($price) || (float) $price <= 0
             || ! empty($product['is_deleted']) || ! empty($product['archived_at'])) {
             throw new InvoiceNinjaException('The subscription product is unavailable.');
         }
 
-        return ['key' => $key, 'amount' => (int) round((float) $cost * 100), 'url' => $this->api->portalLink((string) ($plan['purchase_page'] ?? ''))];
+        return ['key' => $key, 'amount' => (int) round((float) $price * 100), 'url' => $this->api->portalLink((string) ($plan['purchase_page'] ?? ''))];
     }
 
     public function eligible(NinjaBillingAccount $account, string $contactId, string $planId): bool

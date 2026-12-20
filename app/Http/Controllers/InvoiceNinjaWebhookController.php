@@ -18,14 +18,17 @@ class InvoiceNinjaWebhookController extends Controller
         abort_unless(InvoiceNinjaBilling::selected() && strlen($secret) >= 32, 404);
         abort_unless(hash_equals($secret, (string) $request->header('X-Arcane-Webhook-Token')), 403);
 
-        $client = $request->input('client') ?? $request->input('client_id') ?? $request->input('data.client_id');
+        // Native Payment Links wrap the event in a body object; generic events are flat.
+        $body = $request->input('body', $request->all());
+        abort_unless(is_array($body), 400);
+        $client = $body['client'] ?? $body['client_id'] ?? data_get($body, 'data.client_id');
         $account = is_string($client) && strlen($client) <= 128
             ? NinjaBillingAccount::query()->where('client_id', $client)->first()
             : null;
-        if ($request->input('context') === 'is_eligible') {
+        if (($body['context'] ?? null) === 'is_eligible') {
             $eligible = false;
-            $contact = $request->input('contact');
-            $plan = $request->input('subscription');
+            $contact = $body['contact'] ?? null;
+            $plan = $body['subscription'] ?? null;
             if ($account !== null && is_string($contact) && is_string($plan)) {
                 try {
                     $eligible = Cache::lock('billing-user-'.$account->user_id, 300)->block(5, fn (): bool => $billing->eligible($account, $contact, $plan));
