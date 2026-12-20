@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Http;
 /** The Invoice Ninja v5 API, server-side only. Never retry a create automatically. */
 class InvoiceNinjaApi
 {
-    /** @param array<string, mixed> $parameters
+    /**
+     * @param  array<string, mixed>  $parameters
      * @return array<string, mixed>
      */
     public function item(string $method, string $path, array $parameters = []): array
@@ -52,7 +53,8 @@ class InvoiceNinjaApi
         throw new InvoiceNinjaException('Too many Invoice Ninja records; reconciliation requires review.');
     }
 
-    /** @param array<string, mixed> $parameters
+    /**
+     * @param  array<string, mixed>  $parameters
      * @return array<string, mixed>
      */
     public function request(string $method, string $path, array $parameters = []): array

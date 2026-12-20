@@ -30,6 +30,7 @@ return new class extends Migration
             $table->string('status')->default('pending');
             $table->timestamp('creation_attempted_at')->nullable();
             $table->timestamp('paid_until')->nullable();
+            $table->string('paid_invoice_id')->nullable();
             $table->timestamp('last_synced_at')->nullable();
             $table->timestamp('cancelled_at')->nullable();
             $table->string('sync_error')->nullable();

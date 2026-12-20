@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property Carbon|null $creation_attempted_at
  * @property Carbon|null $paid_until
+ * @property string|null $paid_invoice_id
  * @property Carbon|null $last_synced_at
  * @property Carbon|null $cancelled_at
  * @property string|null $sync_error
@@ -27,7 +28,7 @@ class NinjaSubscription extends Model
 {
     protected $guarded = ['id'];
 
-    protected $hidden = ['recurring_id', 'reference'];
+    protected $hidden = ['recurring_id', 'reference', 'paid_invoice_id'];
 
     /** @return array<string, string> */
     protected function casts(): array

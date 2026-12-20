@@ -1,0 +1,80 @@
+name: invoice-ninja-diagnostics
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: arcane-ci
+          MYSQL_DATABASE: arcane_sites_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: arcane_sites_test
+      DB_USERNAME: root
+      DB_PASSWORD: arcane-ci
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          extensions: exif, gd, iconv, pdo_mysql
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install and build
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
+          npm ci
+          npm run build
+
+      - name: Show formatting fixes (runner only)
+        run: |
+          npm run check -- --fix || true
+          vendor/bin/pint --parallel
+          git diff -- . ':!.github/workflows' || true
+
+      - name: Frontend type check
+        if: always()
+        run: npm run types:check
+
+      - name: PHP static analysis
+        if: always()
+        run: composer types:check
+
+      - name: Billing feature tests
+        if: always()
+        run: php vendor/bin/pest tests/Feature/Builder/InvoiceNinjaBillingTest.php tests/Feature/Builder/BillingTest.php
+
+      - name: Full PHP test suite
+        if: always()
+        run: php vendor/bin/pest

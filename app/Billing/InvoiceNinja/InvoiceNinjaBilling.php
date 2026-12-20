@@ -326,7 +326,7 @@ class InvoiceNinjaBilling
         return $this->api->portalLink((string) ($contact['link'] ?? ''));
     }
 
-    /** @param array<string, mixed> $recurring */
+    /** @param  array<string, mixed>  $recurring */
     private function assertRecurring(NinjaSubscription $subscription, array $recurring): void
     {
         if (($recurring['client_id'] ?? null) !== $subscription->account->client_id
@@ -367,7 +367,7 @@ class InvoiceNinjaBilling
             && ($invoice['po_number'] ?? null) === $subscription->reference));
     }
 
-    /** @param array<string, mixed> $invoice */
+    /** @param  array<string, mixed>  $invoice */
     public function paid(NinjaSubscription $subscription, array $invoice): bool
     {
         $line = data_get($invoice, 'line_items.0');
@@ -394,7 +394,21 @@ class InvoiceNinjaBilling
     {
         $recurring = $this->recurring($subscription);
         $invoices = $this->invoices($subscription);
+        // A missing list row is not proof of a refund. Confirm a previously
+        // settled invoice by ID, including if it was archived or deleted.
+        if ($subscription->paid_invoice_id !== null && ! in_array($subscription->paid_invoice_id, array_column($invoices, 'id'), true)) {
+            $previous = $this->api->item('GET', 'invoices/'.$this->api->id($subscription->paid_invoice_id));
+            if (($previous['id'] ?? null) !== $subscription->paid_invoice_id
+                || ($previous['client_id'] ?? null) !== $subscription->account->client_id
+                || ($previous['recurring_id'] ?? null) !== $subscription->recurring_id
+                || ($previous['po_number'] ?? null) !== $subscription->reference) {
+                throw new InvoiceNinjaException('Previously settled invoice does not match the order.');
+            }
+            $invoices[] = $previous;
+        }
+
         $paidUntil = null;
+        $paidInvoiceId = null;
         foreach ($invoices as $invoice) {
             if (! $this->paid($subscription, $invoice)) {
                 continue;
@@ -410,6 +424,7 @@ class InvoiceNinjaBilling
             $end = $subscription->interval === 'monthly' ? $start->addMonthNoOverflow() : $start->addYearNoOverflow();
             if ($paidUntil === null || $end->greaterThan($paidUntil)) {
                 $paidUntil = $end;
+                $paidInvoiceId = (string) $invoice['id'];
             }
         }
 
@@ -429,6 +444,7 @@ class InvoiceNinjaBilling
         // may still have an outstanding invoice or queued payment.
         $subscription->forceFill([
             'paid_until' => $paidUntil,
+            'paid_invoice_id' => $paidInvoiceId,
             'status' => $status,
             'cancelled_at' => $stopped ? $subscription->cancelled_at : null,
             'last_synced_at' => now(),
@@ -439,7 +455,7 @@ class InvoiceNinjaBilling
     /** Stop future charges and confirm all outstanding invoices are no longer payable. */
     public function cancel(NinjaSubscription $subscription): void
     {
-        if ($subscription->cancelled_at !== null) {
+        if ($subscription->recurring_id === null && $subscription->cancelled_at !== null) {
             return;
         }
         if ($subscription->recurring_id === null) {
@@ -465,7 +481,7 @@ class InvoiceNinjaBilling
                 if ((float) ($invoice['paid_to_date'] ?? 0) > 0) {
                     throw new InvoiceNinjaException('A partially paid invoice needs operator review.');
                 }
-                $this->api->item('PUT', 'invoices/'.$this->api->id((string) $invoice['id']).'?cancel=true');
+                $this->api->item('PUT', 'invoices/'.$this->api->id((string) $invoice['id']).'?cancel=true', ['paid_to_date' => 0]);
             }
         }
         foreach ($this->invoices($subscription) as $invoice) {

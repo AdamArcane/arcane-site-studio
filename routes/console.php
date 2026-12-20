@@ -5,11 +5,11 @@ use App\Billing\InvoiceNinja\InvoiceNinjaBilling;
 use App\Billing\InvoiceNinja\InvoiceNinjaException;
 use App\Jobs\ReconcileNinjaSubscription;
 use App\Models\NinjaSubscription;
-use Illuminate\Support\Facades\Cache;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {

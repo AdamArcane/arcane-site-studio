@@ -193,3 +193,89 @@ it('uses the same verified invitation instead of buying the pending website twic
         ->and(NinjaSubscription::query()->count())->toBe(1)
         ->and($this->site->fresh()->hasPlus())->toBeFalse();
 });
+
+
+it('does not erase confirmed coverage when an earlier invoice is missing from a list response', function () {
+    $this->subscription->forceFill([
+        'paid_invoice_id' => 'invoice1', 'paid_until' => now()->addDays(20), 'status' => 'active',
+    ])->save();
+    Http::fake(fn (Request $request) => match (true) {
+        str_contains($request->url(), '/recurring_invoices/') => Http::response(['data' => $this->recurring]),
+        str_contains($request->url(), '/invoices/invoice1') => Http::response([], 503),
+        default => Http::response(['data' => [], 'meta' => ['pagination' => ['total_pages' => 1]]]),
+    });
+    (new ReconcileNinjaSubscription($this->subscription->id))->handle(app(InvoiceNinjaBilling::class));
+    expect($this->site->fresh()->hasPlus())->toBeTrue()
+        ->and($this->subscription->fresh()->sync_error)->not->toBeNull();
+});
+
+it('revokes coverage when the provider confirms a full reversal', function () {
+    Http::fake(function (Request $request) {
+        return str_contains($request->url(), '/recurring_invoices/')
+            ? Http::response(['data' => $this->recurring])
+            : Http::response(['data' => [$this->invoice], 'meta' => ['pagination' => ['total_pages' => 1]]]);
+    });
+    $billing = app(InvoiceNinjaBilling::class);
+    $billing->reconcile($this->subscription);
+    expect($this->site->fresh()->hasPlus())->toBeTrue();
+    $this->invoice = array_replace($this->invoice, ['status_id' => '6', 'paid_to_date' => 0]);
+    $billing->reconcile($this->subscription->fresh());
+    expect($this->site->fresh()->hasPlus())->toBeFalse();
+});
+
+
+it('creates one site-specific opt-in recurring invoice before granting access', function () {
+    $this->subscription->delete();
+    $remote = null;
+    $initial = null;
+    Http::fake(function (Request $request) use (&$remote, &$initial) {
+        $url = $request->url();
+        if (str_contains($url, '/clients/client1')) {
+            return Http::response(['data' => [
+                'id' => 'client1', 'settings' => ['currency_id' => '1'],
+                'contacts' => [['id' => 'contact1', 'email' => $this->owner->email]],
+            ]]);
+        }
+        if (str_contains($url, '/products/product_monthly')) {
+            return Http::response(['data' => ['id' => 'product_monthly', 'product_key' => 'AS-PLUS-M', 'cost' => 10]]);
+        }
+        if (str_contains($url, '/recurring_invoices') && $request->method() === 'POST') {
+            expect($remote)->toBeNull()
+                ->and($request['auto_bill'])->toBe('optin')
+                ->and($request['frequency_id'])->toBe(5)
+                ->and($request['client_id'])->toBe('client1');
+            $remote = $this->recurring + ['auto_bill' => 'optin', 'auto_bill_enabled' => false];
+            $remote['number'] = $request['number'];
+            $remote['po_number'] = $request['po_number'];
+            $remote['status_id'] = '1';
+
+            return Http::response(['data' => $remote]);
+        }
+        if (str_contains($url, '/recurring_invoices/recurring1') && $request->method() === 'PUT') {
+            expect($initial)->toBeNull();
+            $remote['status_id'] = '2';
+            $initial = array_replace($this->invoice, [
+                'po_number' => $remote['po_number'], 'status_id' => '2',
+                'balance' => 10, 'paid_to_date' => 0,
+                'invitations' => [['client_contact_id' => 'contact1', 'link' => 'https://ninja.test/invoice/1']],
+            ]);
+
+            return Http::response(['data' => $remote]);
+        }
+        if (str_contains($url, '/recurring_invoices/recurring1')) {
+            return Http::response(['data' => $remote]);
+        }
+
+        return Http::response([
+            'data' => str_contains($url, '/recurring_invoices') || $initial === null ? [] : [$initial],
+            'meta' => ['pagination' => ['total_pages' => 1]],
+        ]);
+    });
+
+    $billing = app(InvoiceNinjaBilling::class);
+    expect($billing->checkout($this->site, 'product_monthly'))->toBe('https://ninja.test/invoice/1')
+        ->and($billing->checkout($this->site, 'product_monthly'))->toBe('https://ninja.test/invoice/1')
+        ->and(NinjaSubscription::query()->count())->toBe(1)
+        ->and($this->site->fresh()->hasPlus())->toBeFalse();
+    expect($remote['number'])->toBe(NinjaSubscription::query()->sole()->reference);
+});

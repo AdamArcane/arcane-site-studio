@@ -179,7 +179,7 @@ class Billing
     public static function cancel(User $user, array $sites): void
     {
         foreach ($sites as $site) {
-            NinjaSubscription::query()->where('site_id', $site->id)->whereNull('cancelled_at')->eachById(
+            NinjaSubscription::query()->where('site_id', $site->id)->eachById(
                 fn (NinjaSubscription $subscription) => app(InvoiceNinjaBilling::class)->cancel($subscription),
             );
         }
