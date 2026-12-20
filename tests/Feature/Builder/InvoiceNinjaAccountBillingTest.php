@@ -221,7 +221,6 @@ it('handles native payment link webhook envelopes without granting entitlements'
     expect($this->site->fresh()->hasPlus())->toBeFalse();
 });
 
-
 it('uses a one-time server-issued handoff for the verified billing contact', function () {
     config([
         'billing.ninja.sso_enabled' => true,

@@ -158,7 +158,7 @@ class BillingController extends Controller
     {
         abort_unless(InvoiceNinjaBilling::ssoEnabled(), 404);
         $handoff = $request->session()->pull('billing.sso_handoff');
-        if (! is_array($handoff) || ($handoff['user_id'] ?? null) !== $request->user()->id
+        if (is_array($handoff) === false || ($handoff['user_id'] ?? null) !== $request->user()->id
             || ($handoff['expires'] ?? 0) <= now()->timestamp || $request->user()->suspended_at !== null) {
             return redirect()->route('billing.edit')->withErrors(['billing' => 'Billing sign-in expired. Try again.']);
         }
