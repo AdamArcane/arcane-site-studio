@@ -108,6 +108,11 @@ class BillingController extends Controller
         $user = $request->user();
         $interval = $request->validate(['interval' => ['required', Rule::in(array_keys(InvoiceNinjaBilling::planIds()))]])['interval'];
         try {
+            if (InvoiceNinjaBilling::ssoEnabled()) {
+                $handoff = Cache::lock('billing-user-'.$user->id, 300)->block(5, fn (): array => app(InvoiceNinjaBilling::class)->ssoHandoff($user, $interval));
+
+                return $this->handoff($request, $handoff);
+            }
             $url = Cache::lock('billing-user-'.$user->id, 300)->block(5, fn (): string => app(InvoiceNinjaBilling::class)->checkout($user, $interval));
         } catch (InvoiceNinjaException $exception) {
             throw ValidationException::withMessages(['billing' => $exception->getMessage()]);
@@ -122,6 +127,10 @@ class BillingController extends Controller
         if (InvoiceNinjaBilling::selected()) {
             abort_unless(InvoiceNinjaBilling::configured() && InvoiceNinjaBilling::linked($user), 404);
             try {
+                if (InvoiceNinjaBilling::ssoEnabled()) {
+                    return $this->handoff($request, app(InvoiceNinjaBilling::class)->ssoHandoff($user));
+                }
+
                 return Inertia::location(app(InvoiceNinjaBilling::class)->portal($user));
             } catch (InvoiceNinjaException $exception) {
                 throw ValidationException::withMessages(['billing' => $exception->getMessage()]);
@@ -132,6 +141,37 @@ class BillingController extends Controller
         $options = array_filter(['configuration' => (string) config('billing.portal_configuration')]);
 
         return Inertia::location($this->withStripe(fn (): string => $user->billingPortalUrl(route('billing.edit'), $options)));
+    }
+
+    /** @param  array{code: string, action: string} $handoff */
+    private function handoff(Request $request, array $handoff): HttpResponse
+    {
+        $request->session()->put('billing.sso_handoff', $handoff + [
+            'user_id' => $request->user()->id,
+            'expires' => now()->addSeconds(55)->timestamp,
+        ]);
+
+        return Inertia::location(route('billing.sso-handoff'));
+    }
+
+    public function ssoHandoff(Request $request): HttpResponse
+    {
+        abort_unless(InvoiceNinjaBilling::ssoEnabled(), 404);
+        $handoff = $request->session()->pull('billing.sso_handoff');
+        if (! is_array($handoff) || ($handoff['user_id'] ?? null) !== $request->user()->id
+            || ($handoff['expires'] ?? 0) <= now()->timestamp || $request->user()->suspended_at !== null) {
+            return redirect()->route('billing.edit')->withErrors(['billing' => 'Billing sign-in expired. Try again.']);
+        }
+        $nonce = bin2hex(random_bytes(16));
+        $origin = rtrim((string) config('billing.ninja.portal_url'), '/');
+        // The code is in the top-level form body only, never a URL or Inertia props.
+        return response()->view('billing.sso-handoff', [
+            'code' => $handoff['code'],
+            'action' => $handoff['action'],
+            'nonce' => $nonce,
+        ])->header('Cache-Control', 'no-store, private')
+            ->header('Referrer-Policy', 'strict-origin')
+            ->header('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action {$origin}; script-src 'nonce-{$nonce}'");
     }
 
     /**
