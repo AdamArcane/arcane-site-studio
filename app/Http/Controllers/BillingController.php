@@ -32,6 +32,7 @@ class BillingController extends Controller
             $subscription = InvoiceNinjaBilling::selected() ? InvoiceNinjaBilling::latest($user) : null;
             $linked = InvoiceNinjaBilling::selected() && InvoiceNinjaBilling::linked($user);
             $awaitingPayment = $this->awaitingPayment($user);
+            $awaitingCancellation = $this->awaitingCancellation($user);
 
             return Inertia::render('settings/account-billing', [
                 'plan' => AccountPlan::for($user),
@@ -45,6 +46,7 @@ class BillingController extends Controller
                 'status' => $subscription?->status,
                 'checkoutEnabled' => InvoiceNinjaBilling::acceptingOrders(),
                 'awaitingPayment' => $awaitingPayment,
+                'awaitingCancellation' => $awaitingCancellation,
             ]);
         }
 
@@ -172,14 +174,35 @@ class BillingController extends Controller
 
             return false;
         }
+        $this->requestSync($user);
 
-        // The page polls while waiting, so limit how often it asks for a sync.
+        return true;
+    }
+
+    /** The portal told us about a cancellation that this account's record has not caught up with yet. */
+    private function awaitingCancellation(User $user): bool
+    {
+        $key = 'billing-cancelling-'.$user->id;
+        if (! InvoiceNinjaBilling::selected() || ! Cache::has($key)) {
+            return false;
+        }
+        if (InvoiceNinjaBilling::latest($user)?->status === 'cancelled') {
+            Cache::forget($key);
+
+            return false;
+        }
+        $this->requestSync($user);
+
+        return true;
+    }
+
+    /** The page polls while waiting, so limit how often it asks for a sync. */
+    private function requestSync(User $user): void
+    {
         $account = NinjaBillingAccount::query()->where('user_id', $user->id)->first();
         if ($account !== null && Cache::add('billing-nudge-'.$user->id, true, 10)) {
             ReconcileNinjaAccount::dispatch($account->id);
         }
-
-        return true;
     }
 
     /** @param  array{code: string, action: string} $handoff */

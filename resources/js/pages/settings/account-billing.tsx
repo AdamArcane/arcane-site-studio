@@ -18,6 +18,7 @@ type Props = {
     status: string | null;
     checkoutEnabled: boolean;
     awaitingPayment: boolean;
+    awaitingCancellation: boolean;
 };
 
 export default function AccountBilling({
@@ -31,6 +32,7 @@ export default function AccountBilling({
     status,
     checkoutEnabled,
     awaitingPayment,
+    awaitingCancellation,
 }: Props) {
     const { errors } = usePage().props;
 
@@ -43,7 +45,18 @@ export default function AccountBilling({
                     title="Plan and billing"
                     description="One plan for all your websites."
                 />
-                {awaitingPayment && <Waiting />}
+                {awaitingPayment && (
+                    <Waiting
+                        message="If you just paid, your plan updates here as soon as the payment is confirmed."
+                        timedOutMessage="Still waiting for your payment to be confirmed. Refresh in a few minutes. Your plan will update once it arrives."
+                    />
+                )}
+                {awaitingCancellation && (
+                    <Waiting
+                        message="Your cancellation was received. This page updates in a moment."
+                        timedOutMessage="Your cancellation was received but has not appeared here yet. Refresh in a few minutes."
+                    />
+                )}
                 <section className="space-y-3 rounded-lg border p-4">
                     <div className="flex items-center justify-between">
                         <h2 className="font-medium">Your current plan</h2>
@@ -58,7 +71,14 @@ export default function AccountBilling({
                         value={Math.min(activeSites, siteLimit)}
                         aria-label="Active website slots used"
                     />
-                    {plan === 'plus' && endsAt && (
+                    {plan === 'plus' && endsAt && status === 'cancelled' && (
+                        <p className="text-sm" role="status">
+                            Your Plus subscription is cancelled and will not
+                            renew. You keep Plus until{' '}
+                            {new Date(endsAt).toLocaleDateString()}.
+                        </p>
+                    )}
+                    {plan === 'plus' && endsAt && status !== 'cancelled' && (
                         <p className="text-sm text-muted-foreground">
                             Paid access through{' '}
                             {new Date(endsAt).toLocaleDateString()}.
@@ -150,8 +170,14 @@ export default function AccountBilling({
 
 const WAIT_MS = 120000;
 
-/** The payment is confirmed by webhook, which can land after the owner returns. */
-function Waiting() {
+/** Payments and cancellations are confirmed by webhook, which can land after the owner returns. */
+function Waiting({
+    message,
+    timedOutMessage,
+}: {
+    message: string;
+    timedOutMessage: string;
+}) {
     const [timedOut, setTimedOut] = useState(false);
     const { stop } = usePoll(
         3000,
@@ -165,6 +191,7 @@ function Waiting() {
                 'intervals',
                 'canManage',
                 'awaitingPayment',
+                'awaitingCancellation',
             ],
         },
         { autoStart: !timedOut },
@@ -184,9 +211,7 @@ function Waiting() {
             className="rounded-lg border bg-background p-3 text-sm"
             role="status"
         >
-            {timedOut
-                ? 'Still waiting for your payment to be confirmed. Refresh in a few minutes. Your plan will update once it arrives.'
-                : 'If you just paid, your plan updates here as soon as the payment is confirmed.'}
+            {timedOut ? timedOutMessage : message}
         </p>
     );
 }

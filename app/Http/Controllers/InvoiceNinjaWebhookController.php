@@ -43,6 +43,10 @@ class InvoiceNinjaWebhookController extends Controller
 
         // No callback amounts, dates, or payment statuses are trusted.
         if ($account !== null) {
+            // Only a hint for the plan page to say it is catching up; the sync decides the plan.
+            if (($body['context'] ?? null) === 'cancellation') {
+                Cache::put('billing-cancelling-'.$account->user_id, true, now()->addMinutes(15));
+            }
             ReconcileNinjaAccount::dispatch($account->id);
         }
 
