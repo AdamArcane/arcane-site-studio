@@ -116,7 +116,7 @@ class BillingController extends Controller
 
             $url = Cache::lock('billing-user-'.$user->id, 300)->block(5, fn (): string => app(InvoiceNinjaBilling::class)->checkout($user, $interval));
         } catch (InvoiceNinjaException $exception) {
-            throw ValidationException::withMessages(['billing' => $exception->getMessage()]);
+            throw ValidationException::withMessages(['billing' => $this->billingError($exception)]);
         }
 
         return Inertia::location($url);
@@ -134,7 +134,7 @@ class BillingController extends Controller
 
                 return Inertia::location(app(InvoiceNinjaBilling::class)->portal($user));
             } catch (InvoiceNinjaException $exception) {
-                throw ValidationException::withMessages(['billing' => $exception->getMessage()]);
+                throw ValidationException::withMessages(['billing' => $this->billingError($exception)]);
             }
         }
         abort_unless(AccountPlan::enabled() === false && Billing::configured() && $user->hasStripeId(), 404);
@@ -175,6 +175,15 @@ class BillingController extends Controller
         ])->header('Cache-Control', 'no-store, private')
             ->header('Referrer-Policy', 'strict-origin')
             ->header('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action {$origin}; script-src 'nonce-{$nonce}'");
+    }
+
+    private function billingError(InvoiceNinjaException $exception): string
+    {
+        $message = $exception->getMessage();
+
+        return str_contains($message, 'Invoice Ninja')
+            ? 'Billing is temporarily unavailable. Please try again or contact support.'
+            : $message;
     }
 
     /**

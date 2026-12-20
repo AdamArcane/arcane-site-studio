@@ -134,7 +134,7 @@ export default function AccountBilling({
                     <Form {...portal.form()}>
                         {({ processing }) => (
                             <Button variant="outline" disabled={processing}>
-                                Manage billing in Invoice Ninja
+                                Manage billing
                             </Button>
                         )}
                     </Form>

@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-20 – customer-facing billing copy
+
+- Rename the billing action to Manage billing and replace provider-named customer errors with a neutral, actionable message. Keep provider names in technical code and internal diagnostics. No change to checkout or entitlement behavior.
+
 ## 2026-12-20 – passwordless billing handoff (review)
 
 - Added an optional company-scoped ArcaneHub SSO integration for native checkout and billing management. The server verifies contact ownership, requests a one-use code, and uses a no-store, origin-bound top-level form. SSO is off by default; no live provider settings or deployment changed. CI and cross-origin desktop/mobile checkout verification pending. Companion portal PR #44. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md).

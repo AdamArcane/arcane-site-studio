@@ -259,7 +259,8 @@ it('does not fall back to a persistent link when an enabled SSO provider fails',
             'contacts' => [['id' => 'contact1', 'email' => $this->owner->email, 'link' => 'https://ninja.test/legacy']],
         ]]));
     $this->actingAs($this->owner)->from(route('billing.edit'))
-        ->post(route('billing.portal'))->assertRedirect(route('billing.edit'))->assertSessionHasErrors('billing');
+        ->post(route('billing.portal'))->assertRedirect(route('billing.edit'))
+        ->assertSessionHasErrors(['billing' => 'Billing is temporarily unavailable. Please try again or contact support.']);
     $this->get(route('billing.sso-handoff'))->assertRedirect(route('billing.edit'));
 });
 
