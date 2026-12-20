@@ -113,6 +113,7 @@ class BillingController extends Controller
 
                 return $this->handoff($request, $handoff);
             }
+
             $url = Cache::lock('billing-user-'.$user->id, 300)->block(5, fn (): string => app(InvoiceNinjaBilling::class)->checkout($user, $interval));
         } catch (InvoiceNinjaException $exception) {
             throw ValidationException::withMessages(['billing' => $exception->getMessage()]);
@@ -162,8 +163,10 @@ class BillingController extends Controller
             || ($handoff['expires'] ?? 0) <= now()->timestamp || $request->user()->suspended_at !== null) {
             return redirect()->route('billing.edit')->withErrors(['billing' => 'Billing sign-in expired. Try again.']);
         }
+
         $nonce = bin2hex(random_bytes(16));
         $origin = rtrim((string) config('billing.ninja.portal_url'), '/');
+
         // The code is in the top-level form body only, never a URL or Inertia props.
         return response()->view('billing.sso-handoff', [
             'code' => $handoff['code'],
