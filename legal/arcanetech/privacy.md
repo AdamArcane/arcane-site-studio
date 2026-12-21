@@ -23,7 +23,7 @@ This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, �
 
 **Website visit counts:** when someone opens a published website we add to daily totals for that website: page views, the page opened, and the website the visitor came from. To count visitors once a day, we turn the visitor’s IP address and browser details into a scrambled (hashed) code that we cannot reverse. We keep the code for one day, never store the address or browser details with the counts, and set no cookies. The website’s owner sees the totals.
 
-**Payments:** if you buy a paid plan, you enter your payment details on pages run by our billing system, which uses Stripe to process cards. Arcane Sites does not receive or store your full card number. We keep your billing customer reference and the plan, status, and paid-through date of your subscription. Our billing system keeps your name, email address, and invoices.
+**Payments:** when you start to buy a paid plan, we create a record for you in our billing system with your name and email address, even if you do not finish. You enter your payment details on pages run by our billing system, which uses Stripe to process cards. Arcane Sites does not receive or store your full card number. We keep your billing customer reference and the plan, status, and paid-through date of your subscription. Our billing system also keeps your invoices.
 
 ## How we use it
 
@@ -39,6 +39,7 @@ Our administrators can see account and website details, such as names, email add
 
 - **Stripe** processes payments. It receives your name, email address, and the payment details you give it, and a description of what you are buying. It uses them under its own privacy policy, and its pages may set their own cookies.
 - **OpenAI** processes AI requests when you use an AI feature. We ask it not to store responses for later retrieval. It may keep request data for a limited time under its own terms, for example to monitor abuse.
+- **Pexels** provides stock photos. When you search for them, or an AI feature adds them to a page, we send it the search words. We do not send it your name or email address.
 - **Cloudflare** delivers and protects our websites, and may store uploaded images.
 - **Hosting, server management, and email providers** run the service and deliver its emails.
 - **Authorities and others** when the law requires it, or to protect people’s rights and safety.
@@ -56,13 +57,13 @@ We use cookies to keep you signed in, protect forms from forgery, and remember d
 
 ## How long we keep it
 
-We keep account information and website content while your account is open. Deleting a website removes its pages, versions, contact messages, and uploaded images. Deleting your account removes your account and all of your websites. Records of AI usage amounts are kept, no longer linked to your account and without the text of your requests. We and Stripe keep payment records as long as tax, accounting, and other laws require.
+We keep account information and website content while your account is open. Deleting a website removes its pages, versions, contact messages, and uploaded images. Deleting your account removes your account and all of your websites. If you have bought a paid plan, or started to, you may first need to write to us so we can close your billing account. Records of AI usage amounts are kept, no longer linked to your account and without the text of your requests. We and Stripe keep payment records as long as tax, accounting, and other laws require.
 
 Copies may remain for a limited time in backups and server logs, and we may keep information longer when the law requires it or to deal with abuse or a dispute. Suspending an account or website does not delete its content.
 
 ## Your choices and rights
 
-You can view and change your account details, and delete your account, in account settings. You can delete individual contact messages, images, and pages. An image has to be removed from your pages and live website first. To ask for a copy, correction, or deletion of your personal information, write to us. Depending on where you live, you may have other rights, including to object to some uses or to complain to a regulator. We may need to confirm your identity first, and we will not treat you worse for asking.
+You can view and change your account details, and delete your account, in account settings, subject to the billing step above. You can delete individual contact messages, images, and pages. An image has to be removed from your pages and live website first. To ask for a copy, correction, or deletion of your personal information, write to us. Depending on where you live, you may have other rights, including to object to some uses or to complain to a regulator. We may need to confirm your identity first, and we will not treat you worse for asking.
 
 ## Security
 
