@@ -170,6 +170,7 @@ The Studio shell links its favicon, home-screen icons, and web app manifest from
 
 - Keep subscription and usage state outside Puck documents and publication snapshots.
 - Account verification and password reset use the existing account mail flow.
+- Agent access over MCP (planned, decided December 21, 2026) is a hosted-only feature. The server checks the owner's plan when it issues a token and on each request, outside the editor, renderer, and stored documents. Tokens belong to an account, reach only that owner's websites, and can read and edit drafts and previews but not publish unless given an explicit extra scope. Writes go through the same validator and `AssistantBlocks` rules as the built-in assistant, with per-account rate limits and revision restore points. Self-hosted installations do not expose the endpoint. See the [roadmap](ROADMAP.md#next-up).
 
 ## Hosting direction
 

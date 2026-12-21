@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-21 – agent access (MCP) added to the roadmap
+
+- Planned MCP access for owners' own AI clients as a hosted-only feature: Plus gets draft and preview editing through per-account tokens, Free may get a limited taste, and publishing stays separate. Recorded as item 4 under Next up in the [roadmap](ROADMAP.md#next-up) and as a decision under Planned commercial features in [Architecture](ARCHITECTURE.md#planned-commercial-features). Documentation only; no code, configuration, or deployment changed, and the Free taste, rate limits, and token scopes are still open. Next: finish the launch blockers, then design the token and scope model.
+
 ## 2026-12-21 – new domains for the dashboard and customer sites
 
 - Moved the dashboard to `app.arcanesitestudio.com` and chose `arcanesite.com` for published sites, keeping `arcanesites.com` for the marketing site. Cloudflare holds all three zones; the new `arcanesite.com` zone has the apex, `origin`, `customers`, and wildcard records proxied to the Ploi origin, the Cloudflare for SaaS fallback origin set to `origin.arcanesite.com`, SSL mode Full, and Always use HTTPS on. A 301 redirect rule on `arcanesites.com` sends `studio.arcanesites.com` to the dashboard, keeping path and query and exempting `/up`. See [Architecture](ARCHITECTURE.md#deployment-models).
