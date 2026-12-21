@@ -1,6 +1,6 @@
 # Staging operations
 
-The existing Ploi deployment is staging. The dashboard is at `https://studio.arcanesites.com`, its direct health endpoint is `https://studio.arcanesites.com/up`, and published sites use `https://<site>.arcanesites.com`. Record the environment, date, result, and owner for operational exercises. Do not restore test data over an active database or send test email to real customers. The owner handles backups and alerts.
+The existing Ploi deployment is staging. The dashboard is at `https://app.arcanesitestudio.com`, its direct health endpoint is `https://app.arcanesitestudio.com/up`, and published sites use `https://<site>.arcanesite.com`. Record the environment, date, result, and owner for operational exercises. Do not restore test data over an active database or send test email to real customers. The owner handles backups and alerts.
 
 ## Deployment
 
@@ -15,11 +15,11 @@ The existing Ploi deployment is staging. The dashboard is at `https://studio.arc
 
 Not yet set up on staging. Each step changes shared infrastructure, so do them in order and check the dashboard and a published site after the web server change.
 
-1. In Cloudflare, enable Cloudflare for SaaS on the `arcanesites.com` zone (SSL/TLS, Custom Hostnames). It needs a payment method; the first 100 hostnames are free.
-2. Add a proxied `origin.arcanesites.com` A record for the server and set it as the fallback origin. Add a proxied `customers.arcanesites.com` CNAME to it.
+1. In Cloudflare, enable Cloudflare for SaaS on the `arcanesite.com` zone (SSL/TLS, Custom Hostnames). It needs a payment method; the first 100 hostnames are free.
+2. Add a proxied `origin.arcanesite.com` A record for the server and set it as the fallback origin. Add a proxied `customers.arcanesite.com` CNAME to it.
 3. Create an API token limited to that zone with SSL and Certificates edit permission.
 4. Make this site's Nginx server block the default for unknown hostnames on port 443, because Cloudflare forwards the customer's hostname. Other sites share the server, so check for an existing default first.
-5. Set `CUSTOM_DOMAIN_TARGET=customers.arcanesites.com`, `CUSTOM_DOMAIN_PROVIDER=cloudflare`, `CLOUDFLARE_SAAS_TOKEN`, and `CLOUDFLARE_ZONE_ID`, add `origin` to `PUBLISHING_RESERVED_SUBDOMAINS`, then redeploy and check that the queue worker restarted.
+5. Set `CUSTOM_DOMAIN_TARGET=customers.arcanesite.com`, `CUSTOM_DOMAIN_PROVIDER=cloudflare`, `CLOUDFLARE_SAAS_TOKEN`, and `CLOUDFLARE_ZONE_ID`, add `origin` to `PUBLISHING_RESERVED_SUBDOMAINS`, then redeploy and check that the queue worker restarted.
 6. Enable one test website, connect a domain you own, and confirm HTTPS, images, the contact form, and disconnecting.
 
 The zone's SSL mode is Full, which does not verify the origin certificate. A Cloudflare origin certificate would allow Full (strict).
@@ -30,7 +30,7 @@ Not yet set up. Do these in a Stripe sandbox first; live mode needs its own prod
 
 1. Create a product named `Arcane Sites Plus` with two recurring prices, monthly and yearly, and copy both price IDs.
 2. Create a restricted API key with write access to Customers, Subscriptions, Checkout Sessions, and Customer portal, and read access to Prices, PaymentMethods, and Invoices. If a request is refused, the Stripe logs name the missing permission.
-3. Add a webhook endpoint for `https://studio.arcanesites.com/stripe/webhook` on API version `2026-08-26.dahlia` with `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.updated`, `customer.deleted`, `payment_method.automatically_updated`, `invoice.payment_action_required`, and `invoice.payment_succeeded`.
+3. Add a webhook endpoint for `https://app.arcanesitestudio.com/stripe/webhook` on API version `2026-08-26.dahlia` with `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.updated`, `customer.deleted`, `payment_method.automatically_updated`, `invoice.payment_action_required`, and `invoice.payment_succeeded`.
 4. In the customer portal settings, allow updating the payment method, viewing invoices, and cancelling at the end of the period. If the account's default portal already serves another product, create a separate portal configuration through the API and set `STRIPE_PORTAL_CONFIGURATION` to its ID instead.
 5. In the subscription settings, which apply to the whole Stripe account, choose what happens when retries run out: cancel the subscription or mark it unpaid. Either removes Plus. Turn on Stripe's customer emails for failed payments.
 6. Set `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, and `STRIPE_PRICE_YEARLY`, plus `STRIPE_PORTAL_CONFIGURATION` if used, in the site environment and redeploy.
@@ -41,6 +41,10 @@ Before charging real money: add billing terms (renewal, cancellation, refunds) t
 ## Visit counts
 
 Run Laravel's scheduler so old counts and visitor hashes are removed: a Ploi cron job running `php artisan schedule:run` every minute (self-hosters add the same to their crontab). Until it runs, visitor hashes are never deleted, which weakens the privacy promise on the Analytics screen. On staging, where Cloudflare proxies requests, set `ANALYTICS_IP_HEADER=CF-Connecting-IP`; without it all visitors share the proxy's address and count as one a day. Confirm by opening a published page from two networks and reading the Analytics screen.
+
+## Website limit
+
+With account plans on, the scheduler also runs `billing:site-limit` daily. It emails accounts over their limit and archives extra websites 30 days later, so it needs a working mailer and queue worker. Admin accounts are exempt; give the account that owns the public example websites admin access or Plus.
 
 ## Admin access
 

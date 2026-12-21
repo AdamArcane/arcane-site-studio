@@ -5,14 +5,18 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
-import { accountCheckout, edit, portal } from '@/routes/billing';
+import { accountCheckout, edit, keepSite, portal } from '@/routes/billing';
 
 type Props = {
     plan: 'free' | 'plus';
     siteLimit: number;
     activeSites: number;
+    overLimit: {
+        deadline: string | null;
+        keptSiteId: number;
+        websites: { id: number; name: string }[];
+    } | null;
     endsAt: string | null;
-    linked: boolean;
     canManage: boolean;
     intervals: string[];
     status: string | null;
@@ -25,8 +29,8 @@ export default function AccountBilling({
     plan,
     siteLimit,
     activeSites,
+    overLimit,
     endsAt,
-    linked,
     canManage,
     intervals,
     status,
@@ -84,16 +88,11 @@ export default function AccountBilling({
                             {new Date(endsAt).toLocaleDateString()}.
                         </p>
                     )}
-                    {activeSites > siteLimit && (
-                        <p role="alert" className="text-sm text-destructive">
-                            Your account is over its website limit. Archive
-                            extra websites or upgrade before adding more.
-                        </p>
-                    )}
                     <Button variant="outline" asChild>
                         <Link href={dashboard()}>Manage websites</Link>
                     </Button>
                 </section>
+                {overLimit && <KeepWebsite {...overLimit} />}
                 <div className="grid gap-3 sm:grid-cols-2">
                     <section className="space-y-2 rounded-lg border p-4">
                         <h2 className="font-semibold">Free</h2>
@@ -143,12 +142,6 @@ export default function AccountBilling({
                         }
                     </Form>
                 )}
-                {checkoutEnabled && !linked && (
-                    <p className="text-sm text-muted-foreground">
-                        Contact support to link your verified billing contact
-                        before purchasing Plus.
-                    </p>
-                )}
                 {!checkoutEnabled && !canManage && (
                     <p className="text-sm text-muted-foreground">
                         Subscription checkout is not available yet.
@@ -165,6 +158,57 @@ export default function AccountBilling({
                 )}
             </div>
         </>
+    );
+}
+
+/** Shown while the account has more active websites than the plan includes. */
+function KeepWebsite({
+    deadline,
+    keptSiteId,
+    websites,
+}: NonNullable<Props['overLimit']>) {
+    return (
+        <Form
+            {...keepSite.form()}
+            options={{ preserveScroll: true }}
+            className="rounded-lg border border-destructive/50 p-4"
+        >
+            {({ processing, errors }) => (
+                <fieldset className="space-y-3">
+                    <legend className="sr-only">Website to keep online</legend>
+                    <h2 className="font-medium">Choose a website to keep</h2>
+                    <p className="text-sm" role="status">
+                        {deadline
+                            ? `All your websites stay online until ${new Date(deadline).toLocaleDateString()}.`
+                            : 'Your websites stay online for at least 30 days.'}{' '}
+                        After that, only the one chosen here stays online. The
+                        others are archived, not deleted. Get Plus to keep up to
+                        three.
+                    </p>
+                    <div className="space-y-1">
+                        {websites.map((website) => (
+                            <label
+                                key={website.id}
+                                className="flex min-h-11 items-center gap-3 text-sm"
+                            >
+                                <input
+                                    type="radio"
+                                    name="site"
+                                    value={website.id}
+                                    defaultChecked={website.id === keptSiteId}
+                                    className="size-4 shrink-0 accent-primary"
+                                />
+                                <span className="min-w-0 wrap-anywhere">
+                                    {website.name}
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                    <InputError message={errors.site} role="alert" />
+                    <Button disabled={processing}>Save choice</Button>
+                </fieldset>
+            )}
+        </Form>
     );
 }
 
@@ -186,6 +230,7 @@ function Waiting({
                 'plan',
                 'siteLimit',
                 'activeSites',
+                'overLimit',
                 'endsAt',
                 'status',
                 'intervals',
