@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective December 14, 2026
+Effective December 21, 2026
 
 This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, “we”, “us”) handles personal information in Arcane Sites, our hosted service for building and publishing websites. It covers the Arcane Sites app and the websites published through it.
 
@@ -23,7 +23,7 @@ This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, �
 
 **Website visit counts:** when someone opens a published website we add to daily totals for that website: page views, the page opened, and the website the visitor came from. To count visitors once a day, we turn the visitor’s IP address and browser details into a scrambled (hashed) code that we cannot reverse. We keep the code for one day, never store the address or browser details with the counts, and set no cookies. The website’s owner sees the totals.
 
-**Payments:** if you buy a paid plan, you enter your payment details on pages run by Stripe. We do not receive or store your full card number. We keep your Stripe customer reference, the plan and status of each subscription, and may keep your card type and last four digits.
+**Payments:** if you buy a paid plan, you enter your payment details on pages run by our billing system, which uses Stripe to process cards. Arcane Sites does not receive or store your full card number. We keep your billing customer reference and the plan, status, and paid-through date of your subscription. Our billing system keeps your name, email address, and invoices.
 
 ## How we use it
 
@@ -37,7 +37,7 @@ Our administrators can see account and website details, such as names, email add
 
 ## Who else receives it
 
-- **Stripe** processes payments and manages subscriptions. It receives your name, email address, and the payment details you give it, and a description that includes your website’s name. It uses them under its own privacy policy, and its pages may set their own cookies.
+- **Stripe** processes payments. It receives your name, email address, and the payment details you give it, and a description of what you are buying. It uses them under its own privacy policy, and its pages may set their own cookies.
 - **OpenAI** processes AI requests when you use an AI feature. We ask it not to store responses for later retrieval. It may keep request data for a limited time under its own terms, for example to monitor abuse.
 - **Cloudflare** delivers and protects our websites, and may store uploaded images.
 - **Hosting, server management, and email providers** run the service and deliver its emails.

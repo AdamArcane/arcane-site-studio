@@ -1,8 +1,10 @@
 <?php
 
 use App\Analytics\Analytics;
+use App\Billing\AccountPlan;
 use App\Billing\InvoiceNinja\InvoiceNinjaBilling;
 use App\Billing\InvoiceNinja\InvoiceNinjaException;
+use App\Billing\SiteLimitGrace;
 use App\Jobs\ReconcileNinjaAccount;
 use App\Models\NinjaBillingAccount;
 use App\Models\User;
@@ -83,3 +85,19 @@ Artisan::command('billing:ninja-review', function () {
 })->purpose('Show account subscriptions requiring operator review');
 
 Schedule::command('billing:ninja-reconcile')->everyFifteenMinutes()->withoutOverlapping();
+
+Artisan::command('billing:site-limit', function () {
+    if (! AccountPlan::enabled()) {
+        return Command::SUCCESS;
+    }
+    foreach (SiteLimitGrace::candidates() as $id) {
+        $user = User::query()->whereKey($id)->first();
+        if ($user !== null) {
+            rescue(fn () => SiteLimitGrace::review($user));
+        }
+    }
+
+    return Command::SUCCESS;
+})->purpose('Start or end the grace period for accounts over their website limit');
+
+Schedule::command('billing:site-limit')->dailyAt('03:40')->withoutOverlapping();

@@ -42,6 +42,10 @@ Before charging real money: add billing terms (renewal, cancellation, refunds) t
 
 Run Laravel's scheduler so old counts and visitor hashes are removed: a Ploi cron job running `php artisan schedule:run` every minute (self-hosters add the same to their crontab). Until it runs, visitor hashes are never deleted, which weakens the privacy promise on the Analytics screen. On staging, where Cloudflare proxies requests, set `ANALYTICS_IP_HEADER=CF-Connecting-IP`; without it all visitors share the proxy's address and count as one a day. Confirm by opening a published page from two networks and reading the Analytics screen.
 
+## Website limit
+
+With account plans on, the scheduler also runs `billing:site-limit` daily. It emails accounts over their limit and archives extra websites 30 days later, so it needs a working mailer and queue worker. Admin accounts are exempt; give the account that owns the public example websites admin access or Plus.
+
 ## Admin access
 
 Register and verify the account, turn on two-factor authentication under Security settings, then run `php artisan admin:set you@example.com` on the server. Add `--revoke` to remove access. The admin area is at `/admin`.

@@ -80,7 +80,75 @@ class InvoiceNinjaBilling
         throw new InvoiceNinjaException('Your billing contact no longer matches your verified email. Contact support.');
     }
 
-    /** Operator-only linking; both the contact and the verified Studio email must match. */
+    /**
+     * Gives a first-time buyer their billing client. An email that already has
+     * one is left for an operator: it may carry another product's invoices.
+     * Call while holding the account's billing lock.
+     */
+    public function provision(User $user): void
+    {
+        if (self::linked($user)) {
+            return;
+        }
+        $this->assertMayBuy($user);
+        if ($user->email_verified_at === null) {
+            throw new InvoiceNinjaException('Verify your email address before buying Plus.');
+        }
+
+        $account = NinjaBillingAccount::query()->firstOrCreate(['user_id' => $user->id], ['reference' => 'AS-'.Str::ulid()]);
+
+        // Matched again here, in case the provider ignores the email filter.
+        $existing = array_values(array_filter(
+            $this->api->all('clients', ['email' => $user->email]),
+            fn (array $client): bool => collect((array) ($client['contacts'] ?? []))
+                ->contains(fn (mixed $contact): bool => is_array($contact)
+                    && strcasecmp((string) ($contact['email'] ?? ''), $user->email) === 0),
+        ));
+
+        // A client carrying this account's reference is ours, from an attempt that did not finish.
+        $ours = count($existing) === 1 && ($existing[0]['id_number'] ?? null) === $account->reference;
+        if ($existing !== [] && ! $ours) {
+            throw new InvoiceNinjaException('Your email already has a billing record. Contact support to connect it.');
+        }
+
+        $client = $ours ? $existing[0] : $this->api->item('POST', 'clients', [
+            'name' => $user->name,
+            'id_number' => $account->reference,
+            'currency_code' => 'USD',
+            'settings' => ['currency_id' => (string) config('billing.ninja.usd_currency_id')],
+            'contacts' => [['first_name' => $user->name, 'email' => $user->email, 'send_email' => true]],
+        ]);
+
+        $this->link($user, (string) $client['id']);
+    }
+
+    /** Whether deleting the Studio account would leave no purchase behind. */
+    public function neverBought(User $user): bool
+    {
+        $account = NinjaBillingAccount::query()->where('user_id', $user->id)->first();
+        if ($account === null || $account->client_id === null) {
+            return true;
+        }
+        if (! self::configured() || NinjaSubscription::query()->where('ninja_billing_account_id', $account->id)->exists()) {
+            return false;
+        }
+        try {
+            $this->assertNoOpen($account);
+        } catch (InvoiceNinjaException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function assertMayBuy(User $user): void
+    {
+        if (! self::acceptingOrders() || $user->suspended_at !== null || $user->stripe_id !== null || $user->subscriptions()->exists()) {
+            throw new InvoiceNinjaException('This account is not eligible to purchase Plus.');
+        }
+    }
+
+    /** Used by provisioning and by operators; both the contact and the verified Studio email must match. */
     public function link(User $user, string $clientId): void
     {
         if ($user->email_verified_at === null) {
@@ -146,7 +214,7 @@ class InvoiceNinjaBilling
 
         $account = NinjaBillingAccount::query()->where('user_id', $user->id)->first();
         if ($account === null) {
-            throw new InvoiceNinjaException('Contact support to link your verified billing contact first.');
+            throw new InvoiceNinjaException('Your billing account is not set up yet. Start from Plan and billing.');
         }
         $contact = $this->contact($user, $account);
         if ($interval !== null) {
@@ -220,16 +288,14 @@ class InvoiceNinjaBilling
 
     public function checkout(User $user, string $interval): string
     {
-        if (! self::acceptingOrders() || $user->suspended_at !== null || $user->stripe_id !== null || $user->subscriptions()->exists()) {
-            throw new InvoiceNinjaException('This account is not eligible to purchase Plus.');
-        }
+        $this->assertMayBuy($user);
         $plan = self::planIds()[$interval] ?? null;
         if ($plan === null) {
             throw new InvoiceNinjaException('This billing interval is unavailable.');
         }
         $account = NinjaBillingAccount::query()->where('user_id', $user->id)->first();
         if ($account === null) {
-            throw new InvoiceNinjaException('Contact support to link your verified billing contact first.');
+            throw new InvoiceNinjaException('Your billing account is not set up yet. Start from Plan and billing.');
         }
         $this->contact($user, $account);
         $this->assertNoOpen($account);
