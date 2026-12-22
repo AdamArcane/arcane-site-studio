@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $website_details
  *
  * @phpstan-type SiteLink array{label: string, url: string}
- * @phpstan-type Chrome array{logoId: string|null, logoAlt: string|null, showNavigation: bool, navigation: list<SiteLink>, footerText: string|null, footerLinks: list<SiteLink>, phone: string|null, headerLayout?: string, headerTone?: string, headerSticky?: bool, headerButton?: SiteLink|null, footerLayout?: string, footerTone?: string, footerCopyright?: bool, socialLinks?: list<SiteLink>}
+ * @phpstan-type Chrome array{logoId: string|null, logoAlt: string|null, showNavigation: bool, navigation: list<SiteLink>, footerText: string|null, footerLinks: list<SiteLink>, phone: string|null, headerLayout?: string, headerTone?: string, headerSticky?: bool, headerHidden?: bool, headerTitleHidden?: bool, headerButton?: SiteLink|null, footerLayout?: string, footerTone?: string, footerCopyright?: bool, socialLinks?: list<SiteLink>}
  * @phpstan-type Seo array{faviconId: string|null, description: string|null, shareImageId: string|null, hideFromSearch?: bool}
  *
  * @property array<string, string>|null $theme

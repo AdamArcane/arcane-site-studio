@@ -245,6 +245,11 @@ function Preview({
                         design={rendered}
                         editing={false}
                     />
+                    {chrome.settings?.headerHidden && (
+                        <p className="border-b border-dashed px-[8%] py-3 text-center text-sm opacity-60">
+                            Header hidden
+                        </p>
+                    )}
                     <div
                         aria-hidden="true"
                         className="space-y-3 px-[8%] py-12 opacity-15"
@@ -280,6 +285,8 @@ function ChromeForm({ site, chrome, design, pages }: Props) {
         headerLayout: 'split',
         headerTone: 'page',
         headerSticky: false,
+        headerHidden: false,
+        headerTitleHidden: false,
         footerLayout: 'simple',
         footerTone: 'page',
         footerCopyright: false,
@@ -289,6 +296,12 @@ function ChromeForm({ site, chrome, design, pages }: Props) {
     } as Required<ChromeSettings> & { headerButton: LinkItem });
     const { headerButton } = form.data;
     const hasButton = Boolean(headerButton.label || headerButton.url);
+    const { headerHidden } = form.data;
+    // Visitors lose the menu with the header, so owners are told when there is one.
+    const hasMenu =
+        form.data.showNavigation &&
+        (form.data.navigation.length > 0 ||
+            pages.filter((page) => page.header !== false).length > 1);
     const error = (field: string) =>
         form.errors[field as keyof typeof form.errors];
     function save(event: FormEvent<HTMLFormElement>) {
@@ -329,13 +342,57 @@ function ChromeForm({ site, chrome, design, pages }: Props) {
                         <h2 className="font-serif text-2xl tracking-tight">
                             Header
                         </h2>
+                        <div className="grid gap-1.5">
+                            <Label className="flex items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    checked={headerHidden}
+                                    aria-describedby="header-hidden-help"
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'headerHidden',
+                                            event.target.checked,
+                                        )
+                                    }
+                                />
+                                Hide the header
+                            </Label>
+                            <p
+                                id="header-hidden-help"
+                                className="text-sm text-muted-foreground"
+                            >
+                                Leaves the header off every page, including its
+                                menu and button. The footer stays.
+                            </p>
+                            {headerHidden && hasMenu && (
+                                <p
+                                    role="status"
+                                    className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+                                >
+                                    Your header currently holds the website’s
+                                    navigation links. Hidden, visitors will have
+                                    no menu on any page. Add footer links so
+                                    they can still find their way around.
+                                </p>
+                            )}
+                            <InputError message={form.errors.headerHidden} />
+                        </div>
                         <div className="grid gap-2">
                             <Label htmlFor="site-logo">Logo</Label>
                             <AssetPicker
                                 id="site-logo"
                                 label="Logo"
                                 value={form.data.logoId}
-                                onChange={(id) => form.setData('logoId', id)}
+                                onChange={(id) =>
+                                    form.setData((data) => ({
+                                        ...data,
+                                        logoId: id,
+                                        // A header needs a logo or a title.
+                                        headerTitleHidden: id
+                                            ? data.headerTitleHidden
+                                            : false,
+                                    }))
+                                }
                             />
                             <InputError message={form.errors.logoId} />
                         </div>
@@ -358,114 +415,166 @@ function ChromeForm({ site, chrome, design, pages }: Props) {
                                 <InputError message={form.errors.logoAlt} />
                             </div>
                         )}
-                        <Choice
-                            legend="Header layout"
-                            options={{
-                                split: 'Logo left',
-                                centered: 'Centered',
-                                middle: 'Links in middle',
-                            }}
-                            value={form.data.headerLayout}
-                            change={(value) =>
-                                form.setData('headerLayout', value)
-                            }
-                        />
-                        <Choice
-                            legend="Header background"
-                            options={toneOptions}
-                            value={form.data.headerTone}
-                            change={(value) =>
-                                form.setData('headerTone', value)
-                            }
-                        />
-                        <Label className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={form.data.headerSticky}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'headerSticky',
-                                        event.target.checked,
-                                    )
-                                }
-                            />
-                            Keep header visible while scrolling
-                        </Label>
-                        <fieldset className="min-w-0">
-                            <legend className="mb-2 text-sm font-medium">
-                                Header button (optional)
-                            </legend>
-                            <div className="grid gap-2 sm:grid-cols-2">
-                                {(['label', 'url'] as const).map((field) => (
-                                    <div
-                                        key={field}
-                                        className="grid content-start gap-1.5"
-                                    >
-                                        <Label htmlFor={`button-${field}`}>
-                                            {field === 'label'
-                                                ? 'Label'
-                                                : 'Link'}
-                                        </Label>
-                                        <Input
-                                            id={`button-${field}`}
-                                            value={headerButton[field]}
-                                            placeholder={
-                                                field === 'label'
-                                                    ? 'Book now'
-                                                    : '/contact or https://…'
-                                            }
-                                            maxLength={
-                                                field === 'label' ? 40 : 2048
-                                            }
-                                            required={hasButton}
-                                            onChange={(event) =>
-                                                form.setData('headerButton', {
-                                                    ...headerButton,
-                                                    [field]: event.target.value,
-                                                })
-                                            }
-                                        />
-                                        <InputError
-                                            message={error(
-                                                `headerButton.${field}`,
-                                            )}
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-                        </fieldset>
-                        <Label className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={form.data.showNavigation}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'showNavigation',
-                                        event.target.checked,
-                                    )
-                                }
-                            />
-                            Show navigation
-                        </Label>
-                        {form.data.showNavigation && (
-                            <>
-                                <p className="text-sm text-muted-foreground">
-                                    Leave the navigation list empty to use your
-                                    website’s page list.
-                                </p>
-                                <LinkFields
-                                    title="Navigation links"
-                                    name="navigation"
-                                    items={form.data.navigation}
-                                    change={(items) =>
-                                        form.setData('navigation', items)
+                        <div className="grid gap-1.5">
+                            <Label className="flex items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    checked={
+                                        form.data.headerTitleHidden &&
+                                        Boolean(form.data.logoId)
                                     }
-                                    error={(field) =>
-                                        form.errors[
-                                            field as keyof typeof form.errors
-                                        ]
+                                    disabled={!form.data.logoId}
+                                    aria-describedby="title-hidden-help"
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'headerTitleHidden',
+                                            event.target.checked,
+                                        )
                                     }
                                 />
+                                Hide the website title in the header
+                            </Label>
+                            <p
+                                id="title-hidden-help"
+                                className="text-sm text-muted-foreground"
+                            >
+                                {form.data.logoId
+                                    ? 'Shows only the logo. Screen readers still hear the website name, and the footer keeps the title.'
+                                    : 'Choose a logo first. Without one, the title is all the header has to show.'}
+                            </p>
+                            <InputError
+                                message={form.errors.headerTitleHidden}
+                            />
+                        </div>
+                        {!headerHidden && (
+                            <>
+                                <Choice
+                                    legend="Header layout"
+                                    options={{
+                                        split: 'Logo left',
+                                        centered: 'Centered',
+                                        middle: 'Links in middle',
+                                    }}
+                                    value={form.data.headerLayout}
+                                    change={(value) =>
+                                        form.setData('headerLayout', value)
+                                    }
+                                />
+                                <Choice
+                                    legend="Header background"
+                                    options={toneOptions}
+                                    value={form.data.headerTone}
+                                    change={(value) =>
+                                        form.setData('headerTone', value)
+                                    }
+                                />
+                                <Label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={form.data.headerSticky}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'headerSticky',
+                                                event.target.checked,
+                                            )
+                                        }
+                                    />
+                                    Keep header visible while scrolling
+                                </Label>
+                                <fieldset className="min-w-0">
+                                    <legend className="mb-2 text-sm font-medium">
+                                        Header button (optional)
+                                    </legend>
+                                    <div className="grid gap-2 sm:grid-cols-2">
+                                        {(['label', 'url'] as const).map(
+                                            (field) => (
+                                                <div
+                                                    key={field}
+                                                    className="grid content-start gap-1.5"
+                                                >
+                                                    <Label
+                                                        htmlFor={`button-${field}`}
+                                                    >
+                                                        {field === 'label'
+                                                            ? 'Label'
+                                                            : 'Link'}
+                                                    </Label>
+                                                    <Input
+                                                        id={`button-${field}`}
+                                                        value={
+                                                            headerButton[field]
+                                                        }
+                                                        placeholder={
+                                                            field === 'label'
+                                                                ? 'Book now'
+                                                                : '/contact or https://…'
+                                                        }
+                                                        maxLength={
+                                                            field === 'label'
+                                                                ? 40
+                                                                : 2048
+                                                        }
+                                                        required={hasButton}
+                                                        onChange={(event) =>
+                                                            form.setData(
+                                                                'headerButton',
+                                                                {
+                                                                    ...headerButton,
+                                                                    [field]:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                },
+                                                            )
+                                                        }
+                                                    />
+                                                    <InputError
+                                                        message={error(
+                                                            `headerButton.${field}`,
+                                                        )}
+                                                    />
+                                                </div>
+                                            ),
+                                        )}
+                                    </div>
+                                </fieldset>
+                                <Label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={form.data.showNavigation}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'showNavigation',
+                                                event.target.checked,
+                                            )
+                                        }
+                                    />
+                                    Show navigation
+                                </Label>
+                                {form.data.showNavigation && (
+                                    <>
+                                        <p className="text-sm text-muted-foreground">
+                                            Leave the navigation list empty to
+                                            use your website’s page list.
+                                        </p>
+                                        <LinkFields
+                                            title="Navigation links"
+                                            name="navigation"
+                                            items={form.data.navigation}
+                                            change={(items) =>
+                                                form.setData(
+                                                    'navigation',
+                                                    items,
+                                                )
+                                            }
+                                            error={(field) =>
+                                                form.errors[
+                                                    field as keyof typeof form.errors
+                                                ]
+                                            }
+                                        />
+                                    </>
+                                )}
                             </>
                         )}
                     </section>

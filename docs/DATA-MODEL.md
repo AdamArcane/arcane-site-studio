@@ -19,7 +19,7 @@
 
 `sites.theme` stores the brand and page background colors as six-digit hex values and the heading and body font presets. A null theme uses the default burgundy and white palette and the existing serif headings and sans-serif body. Theme changes leave page documents and draft versions intact.
 
-`sites.chrome` stores optional shared header and footer settings, including a site-owned logo ID and ordered navigation and footer links. A null value preserves the original publication header. The layout keys (`headerLayout`, `headerTone`, `headerSticky`, `headerButton`, `footerLayout`, `footerTone`, `footerCopyright`, `socialLinks`) are optional, and a missing key keeps the original look, so older snapshots need no migration.
+`sites.chrome` stores optional shared header and footer settings, including a site-owned logo ID and ordered navigation and footer links. A null value preserves the original publication header. The layout keys (`headerLayout`, `headerTone`, `headerSticky`, `headerHidden`, `headerTitleHidden`, `headerButton`, `footerLayout`, `footerTone`, `footerCopyright`, `socialLinks`) are optional, and a missing key keeps the original look, so older snapshots need no migration.
 
 `pages.show_in_header` (default true) and `pages.show_in_footer` (default false) place a page in the automatic menus. Snapshot page entries copy both; entries without them use the same defaults.
 

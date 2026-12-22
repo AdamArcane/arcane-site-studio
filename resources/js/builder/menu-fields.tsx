@@ -46,7 +46,7 @@ export function MenuFields({
                     {menus.header === 'custom' &&
                         'Your header uses its own list of links, so the header choice has no effect. '}
                     {menus.header === 'hidden' &&
-                        'Header navigation is turned off. '}
+                        'The header menu is turned off or the header is hidden. '}
                     {menus.footer === 'custom' &&
                         'Your footer uses its own list of links, so the footer choice has no effect. '}
                     <Link href={edit(siteId)} className="underline">

@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Publishing\SiteSnapshot;
+use App\SiteDesign\SiteDesign;
 use App\SiteDesign\SiteImageStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -422,6 +423,64 @@ it('publishes header and footer layout options and rejects unknown ones', functi
     $this->put($settings, [...$chrome, 'headerButton' => null])->assertSessionHasNoErrors();
     expect($this->site->refresh()->chrome['headerButton'])->toBeNull();
     $this->get(route('site-chrome.edit', $this->site))->assertInertia(fn (Assert $view) => $view->has('pages', 1));
+});
+
+it('hides the header or its title, and keeps a header that always has something to show', function () {
+    $settings = route('site-chrome.update', $this->site);
+    $chrome = [
+        'logoId' => null, 'logoAlt' => null, 'showNavigation' => true, 'navigation' => [],
+        'footerText' => null, 'footerLinks' => [], 'phone' => null,
+    ];
+
+    // Settings saved before these options existed carry neither key.
+    $this->put($settings, $chrome)->assertSessionHasNoErrors();
+    expect($this->site->refresh()->chrome)->not->toHaveKeys(['headerHidden', 'headerTitleHidden']);
+
+    // Without a logo, hiding the title would leave an empty bar.
+    $this->putJson($settings, [...$chrome, 'headerTitleHidden' => true])
+        ->assertUnprocessable()->assertJsonValidationErrors('headerTitleHidden');
+    $this->putJson($settings, [...$chrome, 'headerHidden' => 'sometimes'])
+        ->assertUnprocessable()->assertJsonValidationErrors('headerHidden');
+    expect($this->site->refresh()->chrome)->not->toHaveKey('headerTitleHidden');
+
+    $withLogo = [...$chrome, 'logoId' => $this->image->id, 'headerTitleHidden' => true];
+    $this->put($settings, $withLogo)->assertSessionHasNoErrors();
+    expect($this->site->refresh()->chrome['headerTitleHidden'])->toBeTrue();
+
+    // A logo from another website never counts.
+    $other = User::factory()->create()->sites()->create(['name' => 'Other'])
+        ->images()->create(['name' => 'other.png', 'mime_type' => 'image/png']);
+    $this->putJson($settings, [...$withLogo, 'logoId' => $other->id])
+        ->assertUnprocessable()->assertJsonValidationErrors('logoId');
+
+    // A hidden header needs neither; the title choice is then moot.
+    $this->put($settings, [...$chrome, 'headerHidden' => true, 'headerTitleHidden' => true])->assertSessionHasNoErrors();
+    $saved = $this->site->refresh()->chrome;
+    expect($saved['headerHidden'])->toBeTrue()
+        ->and(SiteDesign::menus($this->site)['header'])->toBe('hidden');
+
+    $this->put($settings, [...$chrome, 'headerHidden' => false])->assertSessionHasNoErrors();
+    expect($this->site->refresh()->chrome['headerHidden'])->toBeFalse()
+        ->and(SiteDesign::menus($this->site)['header'])->toBe('pages');
+    $this->get(route('site-chrome.edit', $this->site))
+        ->assertInertia(fn (Assert $view) => $view->where('chrome.headerHidden', false));
+});
+
+it('carries the header options into the published page', function () {
+    $settings = route('site-chrome.update', $this->site);
+    $this->put($settings, [
+        'logoId' => $this->image->id, 'logoAlt' => null, 'showNavigation' => true, 'navigation' => [],
+        'footerText' => null, 'footerLinks' => [], 'phone' => null,
+        'headerHidden' => true, 'headerTitleHidden' => true,
+    ])->assertSessionHasNoErrors();
+    $site = $this->site->refresh();
+    $this->post(route('publications.store', $site), [
+        'source' => SiteSnapshot::fingerprint($site, $site->pages()->oldest('id')->get()),
+        'version' => 0, 'homepage' => $this->home->id, 'subdomain' => 'studio-header',
+    ])->assertSessionHasNoErrors();
+
+    $payload = $this->get('http://studio-header.sites.example.test/')->viewData('payload');
+    expect($payload['design']['chrome']['settings'])->toMatchArray(['headerHidden' => true, 'headerTitleHidden' => true]);
 });
 
 it('lists pages in the menus their settings choose, once published', function () {

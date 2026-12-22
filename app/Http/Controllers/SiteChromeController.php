@@ -58,6 +58,8 @@ class SiteChromeController extends Controller
             'headerLayout' => ['sometimes', 'string', 'in:split,centered,middle'],
             'headerTone' => ['sometimes', 'string', 'in:page,accent,dark'],
             'headerSticky' => ['sometimes', 'boolean'],
+            'headerHidden' => ['sometimes', 'boolean'],
+            'headerTitleHidden' => ['sometimes', 'boolean'],
             'headerButton' => ['sometimes', 'nullable', 'array:label,url'],
             'headerButton.label' => ['required_with:headerButton', 'string', 'max:40'],
             'headerButton.url' => ['required_with:headerButton', 'string', 'max:2048', BlockLinks::link()],
@@ -74,9 +76,14 @@ class SiteChromeController extends Controller
             throw ValidationException::withMessages(['logoId' => 'Choose an image from this website’s media library.']);
         }
 
+        // A header that shows neither a logo nor a title would be an empty bar.
+        if (($input['headerTitleHidden'] ?? false) && ! ($input['headerHidden'] ?? false) && $input['logoId'] === null) {
+            throw ValidationException::withMessages(['headerTitleHidden' => 'Choose a logo before hiding the website title.']);
+        }
+
         /** @var Chrome $chrome */
         $chrome = ['showNavigation' => (bool) $input['showNavigation']] + $input;
-        foreach (['headerSticky', 'footerCopyright'] as $flag) {
+        foreach (['headerSticky', 'headerHidden', 'headerTitleHidden', 'footerCopyright'] as $flag) {
             if (array_key_exists($flag, $chrome)) {
                 $chrome[$flag] = (bool) $chrome[$flag];
             }

@@ -70,7 +70,7 @@ class SiteDesign
         $chrome = $site->chrome;
 
         return [
-            'header' => ! ($chrome['showNavigation'] ?? true) ? 'hidden' : (empty($chrome['navigation']) ? 'pages' : 'custom'),
+            'header' => ! ($chrome['showNavigation'] ?? true) || ($chrome['headerHidden'] ?? false) ? 'hidden' : (empty($chrome['navigation']) ? 'pages' : 'custom'),
             'footer' => empty($chrome['footerLinks']) ? 'pages' : 'custom',
         ];
     }
