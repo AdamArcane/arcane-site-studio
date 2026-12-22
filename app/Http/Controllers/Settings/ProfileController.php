@@ -13,6 +13,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,9 +63,10 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        // A linked native payment link may have a purchase in progress. Preserve
-        // the association until an operator has verified cancellation and unlinking.
-        if (InvoiceNinjaBilling::linked($user)) {
+        // Once someone has bought, or may be buying, keep the association until an
+        // operator has verified cancellation and unlinking.
+        if (InvoiceNinjaBilling::linked($user)
+            && (Cache::has('billing-awaiting-'.$user->id) || ! app(InvoiceNinjaBilling::class)->neverBought($user))) {
             throw ValidationException::withMessages(['password' => 'Contact support to close your billing account before deleting your Studio account.']);
         }
 

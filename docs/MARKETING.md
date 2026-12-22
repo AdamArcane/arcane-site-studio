@@ -6,12 +6,12 @@ The public site serves Home, Features, Examples, and Pricing on the configured m
 
 The public marketing site is a separate static Astro project with its own repository and Ploi site. This repository owns only what that site links to: Studio account creation, terms and privacy pages, and the live example websites.
 
-`STUDIO_URL` is `https://studio.arcanesites.com`. Studio decides when registration is open.
+`STUDIO_URL` is `https://app.arcanesitestudio.com`. The marketing site itself stays on `arcanesites.com`. Studio decides when registration is open.
 
 ## Public launch
 
 1. Verify anonymous access to GitHub, the license, and the installation instructions. The configured source repo is currently private. Coordinate its release with the owner.
-2. In the Studio environment, choose a verified account to own the demos, then run `php artisan marketing:publish-examples <email>`. Confirm all three public sites and their media. The marketing build then needs `DEMO_DOMAIN=arcanesites.com` to replace the screenshot links with live examples.
+2. In the Studio environment, choose a verified account to own the demos, then run `php artisan marketing:publish-examples <email>`. Confirm all three public sites and their media. The marketing build then needs `DEMO_DOMAIN=arcanesite.com` to replace the screenshot links with live examples.
 3. Verify both live Stripe prices, billing intervals, and currency match the offer on the marketing Pricing page. Verify the hosted plan limits and email behavior against that page. Complete the checkout checks in [Staging operations](PILOT-OPERATIONS.md).
 4. Open Studio registration, then enable indexing in the marketing deployment.
 5. Verify the legal links, example sites, registration, email verification, and first Free publication. Roll back by closing Studio registration if needed.

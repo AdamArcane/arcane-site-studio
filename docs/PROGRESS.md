@@ -11,6 +11,28 @@
 ## 2026-12-22 – querystring variables in content
 
 - Copy and links can use `{{query.name}}` or `{{query.name|fallback}}`. The server render and cache keep the fallbacks; `PublishedPage` fills in the visitor's values after hydration, through `resolveQueryDocument` in `query-values.ts`. Values are escaped for formatted bodies and percent-encoded in links, and `BlockLinks::link()` accepts placeholders only after an HTTPS link's host. No migration; the stored document keeps the placeholder text. See [Components](COMPONENTS.md#querystring-variables). Verified in DDEV: 397 Pest tests (1 new), 43 Vitest (4 new), `tsc`, `vp check`, PHPStan, Pint. Not verified: a published page in a browser at desktop and phone width, hydration without a console warning, or the Node server render with a placeholder. Not covered: header and footer, titles, SEO fields, whole-querystring pass-through, editor hints, and AI generation awareness of the syntax. Next: publish a test page and open it with and without `?name=`, then decide on editor hints and chrome support.
+## 2026-12-21 – first purchase no longer needs an operator
+
+- Buying Plus now creates and links the Invoice Ninja client on first checkout; an email that already has a client still goes to manual linking. Accounts that never bought can delete themselves. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md#sandbox-setup).
+- Verified with faked provider responses only. Next, in the sandbox: buy with a brand new email, confirm the client is created in USD and the portal signs that contact in (with and without SSO), and confirm a renewal charges the saved card.
+
+## 2026-12-21 – launch decisions, downgrade grace, and billing terms
+
+- The owner chose to launch Free and Plus together at $20 a month or $192 a year, with no refunds, on the current deployment promoted to production.
+- An account over its website limit now gets 30 days, with an email, a choice on Plan and billing, and a dashboard notice, before a daily command archives the extra websites (see [Architecture](ARCHITECTURE.md#billing)). Deploying needs `php artisan migrate`, `npm run build`, the scheduler cron, the queue worker, and mail.
+- Rewrote the billing parts of the terms and privacy policy for account plans and Invoice Ninja. They need owner approval, and must be deployed only when account billing is switched on, because they do not describe the legacy per-website Stripe mode.
+- Verified in DDEV: 403 Pest tests (7 new in `SiteLimitGraceTest`), 39 Vitest, `tsc`, `vp check`, PHPStan, Pint, the build, and Chromium at 1440px and 390px for the dashboard notice and saving a choice, selected from the keyboard, with no console errors. Not verified: the emails in a mail client, a screen reader, the dark theme, or Safari and Firefox.
+- Next: automate billing contact linking, then run the sandbox payment lifecycle.
+
+## 2026-12-21 – agent access (MCP) added to the roadmap
+
+- Planned MCP access for owners' own AI clients as a hosted-only feature: Plus gets draft and preview editing through per-account tokens, Free may get a limited taste, and publishing stays separate. Recorded as item 4 under Next up in the [roadmap](ROADMAP.md#next-up) and as a decision under Planned commercial features in [Architecture](ARCHITECTURE.md#planned-commercial-features). Documentation only; no code, configuration, or deployment changed, and the Free taste, rate limits, and token scopes are still open. Next: finish the launch blockers, then design the token and scope model.
+
+## 2026-12-21 – new domains for the dashboard and customer sites
+
+- Moved the dashboard to `app.arcanesitestudio.com` and chose `arcanesite.com` for published sites, keeping `arcanesites.com` for the marketing site. Cloudflare holds all three zones; the new `arcanesite.com` zone has the apex, `origin`, `customers`, and wildcard records proxied to the Ploi origin, the Cloudflare for SaaS fallback origin set to `origin.arcanesite.com`, SSL mode Full, and Always use HTTPS on. A 301 redirect rule on `arcanesites.com` sends `studio.arcanesites.com` to the dashboard, keeping path and query and exempting `/up`. See [Architecture](ARCHITECTURE.md#deployment-models).
+- Verified the new host serves the login page, rejects bad credentials with the normal validation error, and the old host redirects with its path and query preserved. A password reset restored sign-in, because password managers store credentials per hostname. After applying `PUBLISHING_DOMAIN`, `CUSTOM_DOMAIN_TARGET`, and `CLOUDFLARE_ZONE_ID` and extending the existing `CLOUDFLARE_SAAS_TOKEN` to the new zone, a published test site on `arcanesite.com` returned 200 with the correct title, canonical URL, `og:url`, and build assets. The same site on `arcanesites.com` now returns 404, as intended. Not verified: R2 media delivery, the contact form, and a connected custom domain on the new zone. The bare `arcanesite.com` returns a 525 because no Ploi site name covers it.
+- Next, publish a page with an image and check media delivery, submit the contact form, and connect a test custom domain through `customers.arcanesite.com`. Re-register the billing webhook for the new dashboard host, set `STUDIO_URL` in the marketing build, enroll passkeys again, and remove the duplicate `PUBLISHING_RESERVED_SUBDOMAINS` line from the production environment if it is still there.
 
 ## 2026-12-20 – plan status in the sidebar
 

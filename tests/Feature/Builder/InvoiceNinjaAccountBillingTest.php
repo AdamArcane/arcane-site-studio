@@ -379,3 +379,79 @@ it('does not issue a billing handoff for a different unlinked user', function ()
     $this->actingAs(User::factory()->create())->post(route('billing.portal'))->assertNotFound();
     Http::assertNothingSent();
 });
+
+function fakeProvisioning(array $existing = []): void
+{
+    $plan = ['id' => 'plan_monthly', 'recurring_product_ids' => 'product1', 'frequency_id' => '5', 'currency_id' => '1',
+        'registration_required' => true, 'purchase_page' => 'https://ninja.test/client/subscriptions/plan_monthly/purchase'];
+    $client = null;
+    Http::fake(function (Request $request) use ($existing, $plan, &$client) {
+        $path = parse_url($request->url(), PHP_URL_PATH);
+        if ($path === '/api/v1/clients' && $request->method() === 'POST') {
+            $client = ['id' => 'client2', 'id_number' => $request['id_number'], 'settings' => ['currency_id' => '1'],
+                'contacts' => [['id' => 'contact2', 'email' => $request['contacts'][0]['email']]]];
+
+            return Http::response(['data' => $client]);
+        }
+
+        return match (true) {
+            $path === '/api/v1/clients' => Http::response(['data' => $existing, 'meta' => ['pagination' => ['total_pages' => 1]]]),
+            $path === '/api/v1/clients/client2' => Http::response(['data' => $client ?? $existing[0]]),
+            $path === '/api/v1/subscriptions/plan_monthly' => Http::response(['data' => $plan]),
+            $path === '/api/v1/products/product1' => Http::response(['data' => ['id' => 'product1', 'product_key' => 'AS-PLUS-M', 'price' => 20]]),
+            default => Http::response(['data' => [], 'meta' => ['pagination' => ['total_pages' => 1]]]),
+        };
+    });
+}
+
+it('creates and links a billing client on a first purchase', function () {
+    fakeProvisioning();
+    $buyer = User::factory()->create();
+
+    $this->actingAs($buyer)->get(route('billing.edit'))
+        ->assertInertia(fn ($page) => $page->where('intervals', ['monthly']));
+    $this->withHeader('X-Inertia', 'true')->post(route('billing.account-checkout'), ['interval' => 'monthly'])
+        ->assertHeader('X-Inertia-Location', 'https://ninja.test/client/subscriptions/plan_monthly/purchase');
+
+    $account = NinjaBillingAccount::query()->where('user_id', $buyer->id)->firstOrFail();
+    expect($account->client_id)->toBe('client2')->and($account->contact_id)->toBe('contact2');
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST'
+        && $request['id_number'] === $account->reference && $request['contacts'][0]['email'] === $buyer->email);
+});
+
+it('never links or duplicates an existing client with the same email', function () {
+    $buyer = User::factory()->create();
+    fakeProvisioning([['id' => 'client9', 'id_number' => '', 'contacts' => [['id' => 'contact9', 'email' => strtoupper($buyer->email)]]]]);
+
+    $this->actingAs($buyer)->post(route('billing.account-checkout'), ['interval' => 'monthly'])
+        ->assertSessionHasErrors('billing');
+
+    expect(InvoiceNinjaBilling::linked($buyer))->toBeFalse();
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'POST');
+});
+
+it('finishes linking a client left by an interrupted attempt', function () {
+    $buyer = User::factory()->create();
+    NinjaBillingAccount::query()->create(['user_id' => $buyer->id, 'reference' => 'AS-retry']);
+    fakeProvisioning([['id' => 'client2', 'id_number' => 'AS-retry', 'settings' => ['currency_id' => '1'],
+        'contacts' => [['id' => 'contact2', 'email' => $buyer->email]]]]);
+
+    app(InvoiceNinjaBilling::class)->provision($buyer);
+
+    expect(InvoiceNinjaBilling::linked($buyer))->toBeTrue();
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'POST');
+});
+
+it('lets an owner who never bought delete their account, but not a subscriber', function () {
+    fakeProvisioning();
+    $buyer = User::factory()->create();
+    app(InvoiceNinjaBilling::class)->provision($buyer);
+
+    $this->actingAs($this->owner)->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasErrors('password');
+    $this->actingAs($buyer)->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasNoErrors();
+
+    expect(User::query()->whereKey($buyer->id)->exists())->toBeFalse()
+        ->and(User::query()->whereKey($this->owner->id)->exists())->toBeTrue();
+});

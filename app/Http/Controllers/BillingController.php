@@ -7,10 +7,12 @@ use App\Billing\AiAllowance;
 use App\Billing\Billing;
 use App\Billing\InvoiceNinja\InvoiceNinjaBilling;
 use App\Billing\InvoiceNinja\InvoiceNinjaException;
+use App\Billing\SiteLimitGrace;
 use App\Jobs\ReconcileNinjaAccount;
 use App\Models\NinjaBillingAccount;
 use App\Models\Site;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
@@ -38,10 +40,10 @@ class BillingController extends Controller
                 'plan' => AccountPlan::for($user),
                 'siteLimit' => AccountPlan::siteLimit($user),
                 'activeSites' => AccountPlan::activeSites($user),
+                'overLimit' => $this->overLimit($user),
                 'endsAt' => InvoiceNinjaBilling::selected() ? $subscription?->paid_until?->toIso8601String() : $user->account_plan_ends_at?->toIso8601String(),
-                'linked' => $linked,
                 'canManage' => $linked && InvoiceNinjaBilling::configured(),
-                'intervals' => $linked && InvoiceNinjaBilling::acceptingOrders() && AccountPlan::for($user) === 'free'
+                'intervals' => InvoiceNinjaBilling::acceptingOrders() && AccountPlan::for($user) === 'free'
                     && ($subscription === null || $subscription->status === 'cancelled') ? array_keys(InvoiceNinjaBilling::planIds()) : [],
                 'status' => $subscription?->status,
                 'checkoutEnabled' => InvoiceNinjaBilling::acceptingOrders(),
@@ -85,6 +87,39 @@ class BillingController extends Controller
         ]);
     }
 
+    /** Which website stays online if the grace period ends while over the limit. */
+    public function keepSite(Request $request): RedirectResponse
+    {
+        abort_unless(AccountPlan::enabled(), 404);
+        $user = $request->user();
+        $id = $request->validate([
+            'site' => ['required', 'integer', Rule::exists('sites', 'id')->where('user_id', $user->id)->whereNull('archived_at')],
+        ])['site'];
+
+        $user->forceFill(['keep_site_id' => (int) $id])->save();
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Your choice is saved.']);
+
+        return to_route('billing.edit');
+    }
+
+    /** @return array{deadline: ?string, keptSiteId: int, websites: list<array{id: int, name: string}>}|null */
+    private function overLimit(User $user): ?array
+    {
+        if ($user->is_admin || AccountPlan::activeSites($user) <= AccountPlan::siteLimit($user)) {
+            return null;
+        }
+        $ranked = SiteLimitGrace::ranked($user);
+
+        return [
+            'deadline' => $user->site_limit_deadline?->toIso8601String(),
+            'keptSiteId' => (int) $ranked->firstOrFail()->getKey(),
+            'websites' => array_values($ranked->sortBy('id')->map(fn (Site $site): array => [
+                'id' => (int) $site->getKey(),
+                'name' => (string) $site->getAttribute('name'),
+            ])->all()),
+        ];
+    }
+
     public function checkout(Request $request, Site $site): HttpResponse
     {
         Gate::authorize('update', $site);
@@ -116,13 +151,23 @@ class BillingController extends Controller
         $interval = $request->validate(['interval' => ['required', Rule::in(array_keys(InvoiceNinjaBilling::planIds()))]])['interval'];
         try {
             if (InvoiceNinjaBilling::ssoEnabled()) {
-                $handoff = Cache::lock('billing-user-'.$user->id, 300)->block(5, fn (): array => app(InvoiceNinjaBilling::class)->ssoHandoff($user, $interval));
+                $handoff = Cache::lock('billing-user-'.$user->id, 300)->block(5, function () use ($user, $interval): array {
+                    $billing = app(InvoiceNinjaBilling::class);
+                    $billing->provision($user);
+
+                    return $billing->ssoHandoff($user, $interval);
+                });
                 $this->markCheckoutStarted($user->id);
 
                 return $this->handoff($request, $handoff);
             }
 
-            $url = Cache::lock('billing-user-'.$user->id, 300)->block(5, fn (): string => app(InvoiceNinjaBilling::class)->checkout($user, $interval));
+            $url = Cache::lock('billing-user-'.$user->id, 300)->block(5, function () use ($user, $interval): string {
+                $billing = app(InvoiceNinjaBilling::class);
+                $billing->provision($user);
+
+                return $billing->checkout($user, $interval);
+            });
         } catch (InvoiceNinjaException $exception) {
             throw ValidationException::withMessages(['billing' => $this->billingError($exception)]);
         }

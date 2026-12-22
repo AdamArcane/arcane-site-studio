@@ -33,6 +33,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('settings/billing/sso-handoff', [BillingController::class, 'ssoHandoff'])
         ->middleware('throttle:10,1')
         ->name('billing.sso-handoff');
+    Route::put('settings/billing/kept-website', [BillingController::class, 'keepSite'])
+        ->name('billing.keep-site');
     Route::post('settings/billing/portal', [BillingController::class, 'portal'])
         ->middleware('throttle:10,1')
         ->name('billing.portal');
