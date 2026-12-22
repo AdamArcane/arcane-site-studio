@@ -44,6 +44,12 @@ A block may store optional `presentation` props. **Block Style** controls the wh
 
 Puck renders **Content**, **Style**, **Block Style**, and **Settings** as native field tabs. The controls use the existing block props and share Puck’s editing history.
 
+### Querystring variables
+
+Copy and links can show a value from the visitor's address. Write `{{query.name}}` for `?name=Sam`, or `{{query.name|there}}` to use a fallback when the value is missing. Names use letters, numbers, `_` and `-` (up to 40). A missing value with no fallback shows nothing.
+
+Published pages are rendered on the server and cached, so the server HTML always shows the fallbacks. The browser fills in the visitor's values after the page loads, using only the first value for each name, trimmed to 200 characters. Values are set as text, escaped in formatted text, and percent-encoded in links, so a value cannot add markup or change where a link goes. Links accept placeholders after the host (`https://example.com/join?ref={{query.ref}}`), never in the scheme or host. Placeholders work in block text, including formatted bodies, and in block links. They are not resolved in the header and footer, the page title, or SEO fields, and the editor and private previews show them as written. They need no migration: the stored document keeps the placeholder text.
+
 ### Custom CSS hooks
 
 Owners' custom CSS depends on these names, so treat them as a stored contract: never rename or remove one.

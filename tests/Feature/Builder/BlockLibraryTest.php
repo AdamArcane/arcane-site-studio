@@ -212,6 +212,20 @@ it('rejects unknown fields, unsafe embeds, duplicate nested IDs and foreign imag
     expect($this->home->refresh()->draft_version)->toBe(1);
 });
 
+it('accepts querystring placeholders in copy and after a link host, never in the host', function () {
+    $document = libraryDocument($this->image->id);
+    $document['content'][0]['props']['items'][0]['title'] = 'Hello {{query.name|there}}';
+    $document['content'][10]['props']['items'][0]['url'] = 'https://example.com/join?ref={{query.ref}}#{{query.a|x y}}';
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
+
+    foreach (['https://{{query.host}}.example.com/', 'https://example.com{{query.p}}', '{{query.url}}', 'https://example.com/{{query.a|<b>}}'] as $url) {
+        $invalid = $document;
+        $invalid['content'][10]['props']['items'][0]['url'] = $url;
+        $this->putJson($this->draft, ['version' => 2, 'document' => $invalid])
+            ->assertUnprocessable()->assertJsonValidationErrors('document');
+    }
+});
+
 it('restricts header and footer settings to the owner and validates logo ownership', function () {
     $input = [
         'logoId' => '36cc42cf-8876-44fb-8e1f-69b9df787594', 'logoAlt' => null, 'showNavigation' => false,
