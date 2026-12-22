@@ -44,6 +44,8 @@ A block may store optional `presentation` props. **Block Style** controls the wh
 
 Puck renders **Content**, **Style**, **Block Style**, and **Settings** as native field tabs. The controls use the existing block props and share Puck’s editing history.
 
+Rich text can have no heading. The heading is optional for this block only: published pages and previews omit the empty `<h2>`, and the editor keeps a "Rich text heading (optional)" field on the canvas. Every other block still requires one. Links are not supported in rich text bodies: the validator allows only paragraphs, bold, italic, underline, strike, lists, and line breaks.
+
 ### Querystring variables
 
 Copy and links can show a value from the visitor's address. Write `{{query.name}}` for `?name=Sam`, or `{{query.name|there}}` to use a fallback when the value is missing. Names use letters, numbers, `_` and `-` (up to 40). A missing value with no fallback shows nothing.

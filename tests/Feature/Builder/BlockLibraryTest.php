@@ -212,6 +212,17 @@ it('rejects unknown fields, unsafe embeds, duplicate nested IDs and foreign imag
     expect($this->home->refresh()->draft_version)->toBe(1);
 });
 
+it('lets rich text have no heading while other blocks still need one', function () {
+    $document = libraryDocument($this->image->id);
+    $document['content'][] = ['type' => 'Text', 'props' => ['id' => 'plain', 'heading' => '', 'body' => 'Just words']];
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
+
+    $invalid = libraryDocument($this->image->id);
+    $invalid['content'][] = ['type' => 'ImageText', 'props' => ['id' => 'headless', 'heading' => '', 'body' => 'Words', 'assetId' => null, 'alt' => null]];
+    $this->putJson($this->draft, ['version' => 1, 'document' => $invalid])
+        ->assertUnprocessable()->assertJsonValidationErrors('document');
+});
+
 it('accepts querystring placeholders in copy and after a link host, never in the host', function () {
     $document = libraryDocument($this->image->id);
     $document['content'][0]['props']['items'][0]['title'] = 'Hello {{query.name|there}}';

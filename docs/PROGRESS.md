@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-22 – optional rich text heading
+
+- The Rich text block no longer requires a heading. `BlockSchema` accepts an empty or null heading for `Text` only, and the renderer omits the `<h2>` when empty outside the editor (the canvas keeps an optional heading field). No migration. Verified in DDEV: 398 Pest tests (1 new), 44 Vitest (1 new), `tsc`, `vp check`, PHPStan, Pint. Not verified in a browser, including the empty heading's spacing against the block above. Not changed: AI generation still writes headings, and the readiness check does not flag a missing one. Links in rich text bodies are not supported yet; that needs the editor link option, validator rules for `<a href>`, and a render-time URL check.
+
 ## 2026-12-22 – querystring variables in content
 
 - Copy and links can use `{{query.name}}` or `{{query.name|fallback}}`. The server render and cache keep the fallbacks; `PublishedPage` fills in the visitor's values after hydration, through `resolveQueryDocument` in `query-values.ts`. Values are escaped for formatted bodies and percent-encoded in links, and `BlockLinks::link()` accepts placeholders only after an HTTPS link's host. No migration; the stored document keeps the placeholder text. See [Components](COMPONENTS.md#querystring-variables). Verified in DDEV: 397 Pest tests (1 new), 43 Vitest (4 new), `tsc`, `vp check`, PHPStan, Pint. Not verified: a published page in a browser at desktop and phone width, hydration without a console warning, or the Node server render with a placeholder. Not covered: header and footer, titles, SEO fields, whole-querystring pass-through, editor hints, and AI generation awareness of the syntax. Next: publish a test page and open it with and without `?name=`, then decide on editor hints and chrome support.

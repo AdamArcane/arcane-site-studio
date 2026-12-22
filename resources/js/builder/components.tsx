@@ -514,15 +514,17 @@ export function builderConfig(
                         }
                     >
                         <div className="site-section-inner">
-                            <h2 data-part="heading">
-                                <CanvasText
-                                    blockId={id}
-                                    path="heading"
-                                    value={heading}
-                                    editing={puck.isEditing}
-                                    label="Rich text heading"
-                                />
-                            </h2>
+                            {(heading || puck.isEditing) && (
+                                <h2 data-part="heading">
+                                    <CanvasText
+                                        blockId={id}
+                                        path="heading"
+                                        value={heading}
+                                        editing={puck.isEditing}
+                                        label="Rich text heading (optional)"
+                                    />
+                                </h2>
+                            )}
                             {bodyHtml ? (
                                 <div
                                     className="site-rich-text"

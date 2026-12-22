@@ -1,7 +1,10 @@
 import type { Copy } from './block-fields';
 import type { BuilderDocument } from './components';
 
-export type TextCopy = Copy & { bodyHtml?: string | null };
+export type TextCopy = Omit<Copy, 'heading'> & {
+    heading: string | null;
+    bodyHtml?: string | null;
+};
 type TextBody = Pick<TextCopy, 'body' | 'bodyHtml'>;
 
 const emptyBody = '<p></p>';
