@@ -33,6 +33,11 @@ export function queryValues(search: string): QueryValues {
     return values;
 }
 
+/** The text with each placeholder replaced, for checking what is around them. */
+export function maskQueryPlaceholders(text: string, mask = 'x'): string {
+    return text.replace(PLACEHOLDER, mask);
+}
+
 export function hasQueryPlaceholder(text: string): boolean {
     return text.includes('{{') && new RegExp(PLACEHOLDER).test(text);
 }
@@ -68,6 +73,32 @@ export function resolveQueryText(
     );
 }
 
+const ENTITIES: Record<string, string> = {
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#39;': "'",
+};
+
+/**
+ * A link in formatted text is a URL, so its placeholders are encoded as one.
+ * The editor stores the link's own text HTML-escaped, which is undone first.
+ */
+function resolveLinkTargets(html: string, values: QueryValues): string {
+    return html.replace(
+        /(<a href=")([^"<>]*)(")/g,
+        (_match, open: string, href: string, close: string) =>
+            open +
+            resolveQueryText(
+                href.replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e]),
+                values,
+                'url',
+            ).replaceAll('&', '&amp;') +
+            close,
+    );
+}
+
 /** Resolves placeholders in every string of a page, leaving other values as they are. */
 export function resolveQueryDocument<T>(
     node: T,
@@ -78,12 +109,14 @@ export function resolveQueryDocument<T>(
         if (!hasQueryPlaceholder(node)) {
             return node;
         }
-        const mode: Mode =
-            key === 'bodyHtml'
-                ? 'html'
-                : key && URL_KEYS.has(key)
-                  ? 'url'
-                  : 'text';
+        if (key === 'bodyHtml') {
+            return resolveQueryText(
+                resolveLinkTargets(node, values),
+                values,
+                'html',
+            ) as T;
+        }
+        const mode: Mode = key && URL_KEYS.has(key) ? 'url' : 'text';
 
         return resolveQueryText(node, values, mode) as T;
     }

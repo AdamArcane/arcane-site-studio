@@ -69,4 +69,18 @@ describe('query values', () => {
         });
         expect(document.content[0].props.title).toContain('{{query.name');
     });
+
+    it('encodes placeholders in links inside formatted text', () => {
+        const html =
+            '<p><a href="https://example.com/?a=1&amp;r={{query.r|a &amp; b}}">Go {{query.r}}</a></p>';
+        const resolve = (values: Record<string, string>) =>
+            resolveQueryDocument({ bodyHtml: html }, values).bodyHtml;
+
+        expect(resolve({ r: 'x"><b>&y' })).toBe(
+            '<p><a href="https://example.com/?a=1&amp;r=x%22%3E%3Cb%3E%26y">Go x&quot;&gt;&lt;b&gt;&amp;y</a></p>',
+        );
+        expect(resolve({})).toBe(
+            '<p><a href="https://example.com/?a=1&amp;r=a%20%26%20b">Go </a></p>',
+        );
+    });
 });

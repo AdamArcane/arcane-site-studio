@@ -223,6 +223,31 @@ it('lets rich text have no heading while other blocks still need one', function 
         ->assertUnprocessable()->assertJsonValidationErrors('document');
 });
 
+it('allows safe links in rich text and rejects everything else', function () {
+    $document = libraryDocument($this->image->id);
+    $save = function (string $html, int $version = 1) use ($document) {
+        $document['content'][] = ['type' => 'Text', 'props' => ['id' => 'linked', 'heading' => 'Links', 'body' => null, 'bodyHtml' => $html]];
+
+        return $this->putJson($this->draft, ['version' => $version, 'document' => $document]);
+    };
+
+    $save('<p>See <a href="https://example.com/a?x=1&amp;y=2">our guide</a>, <a href="/about">about</a>, <a href="#section-faq">FAQ</a> or <a href="https://example.com/join?ref={{query.ref|home}}">join</a>.</p>')->assertOk();
+
+    foreach ([
+        '<p><a href="javascript:alert(1)">x</a></p>',
+        '<p><a href="&#106;avascript:alert(1)">x</a></p>',
+        '<p><a href="ja&Tab;vascript:alert(1)">x</a></p>',
+        '<p><a href="http://example.com/">x</a></p>',
+        '<p><a href="//outside.test">x</a></p>',
+        '<p><a href="https://{{query.host}}.example.com/">x</a></p>',
+        '<p><a href="https://example.com/" onclick="x()">x</a></p>',
+        '<p><a href="https://example.com/" target="_blank">x</a></p>',
+        '<p><a href="https://example.com/"><img src=x></a></p>',
+    ] as $html) {
+        $save($html, 2)->assertUnprocessable()->assertJsonValidationErrors('document');
+    }
+});
+
 it('accepts querystring placeholders in copy and after a link host, never in the host', function () {
     $document = libraryDocument($this->image->id);
     $document['content'][0]['props']['items'][0]['title'] = 'Hello {{query.name|there}}';

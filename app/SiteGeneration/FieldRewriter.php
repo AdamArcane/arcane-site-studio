@@ -60,7 +60,7 @@ class FieldRewriter
         $limit = self::FIELDS[$block][$field];
         $formatted = $field === self::FORMATTED;
         $format = $formatted
-            ? 'The text is HTML. Return HTML using only p, br, strong, em, u, s, ul, ol, and li tags without attributes. Keep the paragraphs, lists, and emphasis unless the task needs otherwise. max_characters counts visible text.'
+            ? 'The text is HTML. Return HTML using only p, br, strong, em, u, s, ul, ol, li, and a tags. Only a has an attribute, href. Keep every existing link with its exact href and add no new links. Keep the paragraphs, lists, and emphasis unless the task needs otherwise. max_characters counts visible text.'
             : 'Return plain text without markup or surrounding quotes, no longer than max_characters.';
 
         $result = $this->provider->request(
@@ -92,7 +92,10 @@ class FieldRewriter
         }
 
         $unusable = $formatted
-            ? self::visibleText($suggestion) === '' || Validator::make(['body' => $suggestion], ['body' => new RichTextBody])->fails()
+            ? self::visibleText($suggestion) === ''
+                || Validator::make(['body' => $suggestion], ['body' => new RichTextBody])->fails()
+                // The model may keep a link but never invent one.
+                || array_diff(RichTextBody::links($suggestion), RichTextBody::links($text)) !== []
             : $suggestion === '' || mb_strlen($suggestion) > $limit;
 
         if ($unusable) {

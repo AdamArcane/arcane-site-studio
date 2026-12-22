@@ -21,16 +21,17 @@ class BlockLinks
     public static function link(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
-            if (is_string($value) && (
-                preg_match('~^/(?:[a-z0-9]+(?:-[a-z0-9]+)*)?(?:#section-[a-z0-9]+(?:-[a-z0-9]+)*)?$~D', $value)
-                || preg_match('~^#section-[a-z0-9]+(?:-[a-z0-9]+)*$~D', $value)
-                || self::isHttpsLink($value)
-            )) {
-                return;
+            if (! is_string($value) || ! self::isLink($value)) {
+                $fail('Use an HTTPS link, a page path such as /about, or an anchor such as #section-faq. Query values such as {{query.ref}} can follow the host.');
             }
-
-            $fail('Use an HTTPS link, a page path such as /about, or an anchor such as #section-faq. Query values such as {{query.ref}} can follow the host.');
         };
+    }
+
+    public static function isLink(string $value): bool
+    {
+        return (bool) preg_match('~^/(?:[a-z0-9]+(?:-[a-z0-9]+)*)?(?:#section-[a-z0-9]+(?:-[a-z0-9]+)*)?$~D', $value)
+            || (bool) preg_match('~^#section-[a-z0-9]+(?:-[a-z0-9]+)*$~D', $value)
+            || self::isHttpsLink($value);
     }
 
     /** Placeholders may sit in the path, query, or fragment, never in the scheme or host. */
