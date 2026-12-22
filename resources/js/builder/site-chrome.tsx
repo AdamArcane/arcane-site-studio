@@ -17,6 +17,10 @@ export type ChromeSettings = {
     headerLayout?: 'split' | 'centered' | 'middle';
     headerTone?: Tone;
     headerSticky?: boolean;
+    /** Leaves the header out of every page. */
+    headerHidden?: boolean;
+    /** Shows only the logo; the name stays available to screen readers. */
+    headerTitleHidden?: boolean;
     headerButton?: LinkItem | null;
     footerLayout?: 'simple' | 'centered' | 'columns';
     footerTone?: Tone;
@@ -43,23 +47,32 @@ function Brand({
     chrome,
     design,
     editing,
+    hideTitle = false,
 }: {
     chrome: ChromeDesign;
     design: RenderDesign;
     editing: boolean;
+    hideTitle?: boolean;
 }) {
     const settings = chrome.settings;
     const home = pageLink('/', design);
+    // Without a logo the title is all there is, so it is never hidden.
+    const titleHidden = hideTitle && Boolean(settings?.logoId);
     const content = (
         <>
             {settings?.logoId && (
                 <SitePicture
                     assetId={settings.logoId}
-                    alt={settings.logoAlt}
+                    // The hidden title already names the link.
+                    alt={titleHidden ? '' : settings.logoAlt}
                     design={design}
                 />
             )}
-            {chrome.name}
+            {titleHidden ? (
+                <span className="published-visually-hidden">{chrome.name}</span>
+            ) : (
+                chrome.name
+            )}
         </>
     );
 
@@ -102,6 +115,11 @@ export function SiteHeader({
     editing: boolean;
 }) {
     const settings = chrome.settings;
+
+    if (settings?.headerHidden) {
+        return null;
+    }
+
     const layout = settings?.headerLayout ?? 'split';
     const currentUrl = chrome.navigation.find((item) => item.current)?.url;
     const links = !(settings?.showNavigation ?? true)
@@ -134,7 +152,12 @@ export function SiteHeader({
             onKeyDown={closeOnEscape}
             onClick={closeOnFollow}
         >
-            <Brand chrome={chrome} design={design} editing={editing} />
+            <Brand
+                chrome={chrome}
+                design={design}
+                editing={editing}
+                hideTitle={settings?.headerTitleHidden}
+            />
             {links.length > 0 && (
                 <details className="published-menu">
                     <summary aria-label="Menu">

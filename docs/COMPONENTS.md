@@ -86,6 +86,11 @@ The website’s **Header and footer** tool controls its logo, navigation, header
 
 Below 40rem of header width the links and button move into a menu built on `<details>`, so it works before JavaScript loads. The header can also stay visible while scrolling. The `published-header`, `published-brand`, and `site-shared-footer` class names are targets for custom CSS; keep them stable.
 
+Two header options keep a site's look unchanged until chosen (`headerHidden` and `headerTitleHidden`, both missing or `false` by default):
+
+- **Hide the header** leaves the whole header out of the editor canvas, private previews, and published pages: no brand, menu, phone menu button, or header button, and no sticky bar to leave room for. The footer is unaffected, and its links, social profiles, and (in the columns layout) brand still show. The settings form warns when the header currently holds navigation links, since visitors would have no menu, and it hides the other header controls while the header is off. The Page settings menu note then says the header menu is off.
+- **Hide the website title in the header** shows only the logo. It needs a logo: the form disables it without one, the server rejects saving it with no logo (unless the whole header is hidden), and the renderer shows the title anyway if no logo is set. The title stays in the page as visually hidden text that names the brand link for screen readers, and the logo's own description is then not repeated. The footer's columns layout still shows the title.
+
 Each page’s settings choose **Show in header menu** (on by default) and **Show in footer** (off). These shape the automatic lists. A custom navigation list replaces the header choice, and a custom footer link list replaces the footer choice. Like other page settings, they go live when the page is published.
 
 **Guided setup** (`app/SiteDesign/GuidedSetup.php`) builds ordinary validated documents from the page templates and the owner’s answers; it adds no block types or props. **Publish checks** (`app/Publishing/PageReadiness.php`) read published-visible blocks only. Template guidance is detected by exact text from `PageTemplates::guidance()`, so new placeholder copy belongs in `PageTemplates`.

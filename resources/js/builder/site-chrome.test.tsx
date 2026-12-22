@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { PublishedPage } from '@/published-page';
 import { SiteFooter, SiteHeader } from './site-chrome';
 import type { ChromeDesign, ChromeSettings } from './site-chrome';
 import type { RenderDesign } from './theme';
@@ -89,6 +90,109 @@ describe('website header', () => {
     });
 });
 
+describe('header visibility', () => {
+    const logo = { logoId: 'logo-1', logoAlt: 'Studio North logo' };
+    const withLogo: RenderDesign = {
+        ...design,
+        images: [
+            {
+                id: 'logo-1',
+                name: 'logo.png',
+                archived: false,
+                url: '/logo.png',
+            },
+        ] as RenderDesign['images'],
+    };
+    const render = (
+        settings: Partial<ChromeSettings>,
+        editing = false,
+        pageDesign = withLogo,
+    ) =>
+        renderToStaticMarkup(
+            <SiteHeader
+                chrome={chrome(settings)}
+                design={pageDesign}
+                editing={editing}
+            />,
+        );
+
+    it('shows the header unless it is hidden', () => {
+        expect(header()).toContain('<header');
+        expect(header({ headerHidden: false })).toContain('<header');
+    });
+
+    it('leaves out the whole header, menu and button included', () => {
+        const settings = {
+            headerHidden: true,
+            headerSticky: true,
+            headerButton: { label: 'Book now', url: '/about' },
+        };
+
+        expect(header(settings)).toBe('');
+        expect(render(settings, true)).toBe('');
+    });
+
+    it('keeps the footer when the header is hidden', () => {
+        expect(footer({ headerHidden: true, footerCopyright: true })).toContain(
+            'Studio North',
+        );
+    });
+
+    it('shows the logo alone, naming the link for screen readers', () => {
+        const html = render({ ...logo, headerTitleHidden: true });
+
+        expect(html).toContain('src="/logo.png"');
+        expect(html).toContain('alt=""');
+        expect(html).not.toContain('Studio North logo');
+        expect(html).toContain(
+            '<span class="published-visually-hidden">Studio North</span>',
+        );
+        expect(html).toContain('<a href="/" class="published-brand">');
+    });
+
+    it('names the brand in the editor too, where it is not a link', () => {
+        const html = render({ ...logo, headerTitleHidden: true }, true);
+
+        expect(html).toContain('<span class="published-brand">');
+        expect(html).toContain('published-visually-hidden">Studio North<');
+    });
+
+    it('keeps the title when there is no logo to stand in for it', () => {
+        const html = header({ headerTitleHidden: true });
+
+        expect(html).toContain('published-brand">Studio North</a>');
+        expect(html).not.toContain('published-visually-hidden');
+    });
+
+    it('keeps the title in the footer columns', () => {
+        const html = renderToStaticMarkup(
+            <SiteFooter
+                chrome={chrome({
+                    ...logo,
+                    headerTitleHidden: true,
+                    footerLayout: 'columns',
+                })}
+                design={withLogo}
+                editing={false}
+            />,
+        );
+
+        expect(html).toContain('Studio North');
+        expect(html).not.toContain('published-visually-hidden');
+    });
+
+    it('still lists links and the button beside a logo-only brand', () => {
+        const html = render({
+            ...logo,
+            headerTitleHidden: true,
+            headerButton: { label: 'Book now', url: '/about' },
+        });
+
+        expect(html).toContain('<summary aria-label="Menu">');
+        expect(html).toContain('Book now');
+    });
+});
+
 describe('website footer', () => {
     it('stays hidden until it has something to show', () => {
         expect(footer()).toBe('');
@@ -151,5 +255,24 @@ describe('page menu settings', () => {
 
         expect(html).toContain('Privacy');
         expect(html).not.toContain('Thanks');
+    });
+});
+
+describe('published page header', () => {
+    const page = (settings: Partial<ChromeSettings>) =>
+        renderToStaticMarkup(
+            <PublishedPage
+                page={{
+                    document: { root: { props: {} }, content: [] },
+                    design: { ...design, chrome: chrome(settings) },
+                    badge: null,
+                    source: null,
+                }}
+            />,
+        );
+
+    it('renders the header, or omits it when the owner hides it', () => {
+        expect(page({})).toContain('published-header');
+        expect(page({ headerHidden: true })).not.toContain('published-header');
     });
 });
