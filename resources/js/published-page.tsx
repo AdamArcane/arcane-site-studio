@@ -1,7 +1,10 @@
 import { Render } from '@puckeditor/core';
+import { useEffect, useMemo, useState } from 'react';
 import { builderConfig } from '@/builder/components';
 import type { BuilderDocument } from '@/builder/components';
 import { SiteFooter, SiteHeader } from '@/builder/site-chrome';
+import { queryValues, resolveQueryDocument } from '@/builder/query-values';
+import type { QueryValues } from '@/builder/query-values';
 import { themeStyle } from '@/builder/theme';
 import type { RenderDesign } from '@/builder/theme';
 
@@ -15,6 +18,13 @@ export type PublishedPageData = {
 /** Rendered by the server bundle and again in the browser, which must match. */
 export function PublishedPage({ page }: { page: PublishedPageData }) {
     const { chrome, ...blocks } = page.design;
+    // The server render and first browser render show each fallback, so they match.
+    const [values, setValues] = useState<QueryValues>({});
+    useEffect(() => setValues(queryValues(window.location.search)), []);
+    const document = useMemo(
+        () => resolveQueryDocument(page.document, values),
+        [page.document, values],
+    );
 
     return (
         <div
@@ -30,8 +40,8 @@ export function PublishedPage({ page }: { page: PublishedPageData }) {
             )}
             <main>
                 <Render
-                    config={builderConfig(blocks, page.document)}
-                    data={page.document}
+                    config={builderConfig(blocks, document)}
+                    data={document}
                 />
             </main>
             {chrome && (

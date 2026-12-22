@@ -212,6 +212,56 @@ it('rejects unknown fields, unsafe embeds, duplicate nested IDs and foreign imag
     expect($this->home->refresh()->draft_version)->toBe(1);
 });
 
+it('lets rich text have no heading while other blocks still need one', function () {
+    $document = libraryDocument($this->image->id);
+    $document['content'][] = ['type' => 'Text', 'props' => ['id' => 'plain', 'heading' => '', 'body' => 'Just words']];
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
+
+    $invalid = libraryDocument($this->image->id);
+    $invalid['content'][] = ['type' => 'ImageText', 'props' => ['id' => 'headless', 'heading' => '', 'body' => 'Words', 'assetId' => null, 'alt' => null]];
+    $this->putJson($this->draft, ['version' => 1, 'document' => $invalid])
+        ->assertUnprocessable()->assertJsonValidationErrors('document');
+});
+
+it('allows safe links in rich text and rejects everything else', function () {
+    $document = libraryDocument($this->image->id);
+    $save = function (string $html, int $version = 1) use ($document) {
+        $document['content'][] = ['type' => 'Text', 'props' => ['id' => 'linked', 'heading' => 'Links', 'body' => null, 'bodyHtml' => $html]];
+
+        return $this->putJson($this->draft, ['version' => $version, 'document' => $document]);
+    };
+
+    $save('<p>See <a href="https://example.com/a?x=1&amp;y=2">our guide</a>, <a href="/about">about</a>, <a href="#section-faq">FAQ</a> or <a href="https://example.com/join?ref={{query.ref|home}}">join</a>.</p>')->assertOk();
+
+    foreach ([
+        '<p><a href="javascript:alert(1)">x</a></p>',
+        '<p><a href="&#106;avascript:alert(1)">x</a></p>',
+        '<p><a href="ja&Tab;vascript:alert(1)">x</a></p>',
+        '<p><a href="http://example.com/">x</a></p>',
+        '<p><a href="//outside.test">x</a></p>',
+        '<p><a href="https://{{query.host}}.example.com/">x</a></p>',
+        '<p><a href="https://example.com/" onclick="x()">x</a></p>',
+        '<p><a href="https://example.com/" target="_blank">x</a></p>',
+        '<p><a href="https://example.com/"><img src=x></a></p>',
+    ] as $html) {
+        $save($html, 2)->assertUnprocessable()->assertJsonValidationErrors('document');
+    }
+});
+
+it('accepts querystring placeholders in copy and after a link host, never in the host', function () {
+    $document = libraryDocument($this->image->id);
+    $document['content'][0]['props']['items'][0]['title'] = 'Hello {{query.name|there}}';
+    $document['content'][10]['props']['items'][0]['url'] = 'https://example.com/join?ref={{query.ref}}#{{query.a|x y}}';
+    $this->putJson($this->draft, ['version' => 1, 'document' => $document])->assertOk();
+
+    foreach (['https://{{query.host}}.example.com/', 'https://example.com{{query.p}}', '{{query.url}}', 'https://example.com/{{query.a|<b>}}'] as $url) {
+        $invalid = $document;
+        $invalid['content'][10]['props']['items'][0]['url'] = $url;
+        $this->putJson($this->draft, ['version' => 2, 'document' => $invalid])
+            ->assertUnprocessable()->assertJsonValidationErrors('document');
+    }
+});
+
 it('restricts header and footer settings to the owner and validates logo ownership', function () {
     $input = [
         'logoId' => '36cc42cf-8876-44fb-8e1f-69b9df787594', 'logoAlt' => null, 'showNavigation' => false,

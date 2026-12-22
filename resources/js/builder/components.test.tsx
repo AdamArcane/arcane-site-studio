@@ -126,6 +126,27 @@ describe('website rendering', () => {
         );
     });
 
+    it('omits the rich text heading when it is empty', () => {
+        const text = (heading: string | null) => ({
+            root: { props: {} },
+            content: [
+                {
+                    type: 'Text' as const,
+                    props: { id: 'text', heading, body: 'Just words' },
+                },
+            ],
+        });
+        const html = (heading: string | null) =>
+            renderToStaticMarkup(
+                <Render config={builderConfig()} data={text(heading)} />,
+            );
+
+        expect(html('')).not.toContain('<h2');
+        expect(html(null)).not.toContain('<h2');
+        expect(html('')).toContain('Just words');
+        expect(html('About')).toContain('<h2');
+    });
+
     it('renders an HTTPS button and omits unsafe link targets', () => {
         const section = {
             type: 'CallToAction' as const,

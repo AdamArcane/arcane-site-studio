@@ -44,6 +44,16 @@ A block may store optional `presentation` props. **Block Style** controls the wh
 
 Puck renders **Content**, **Style**, **Block Style**, and **Settings** as native field tabs. The controls use the existing block props and share Puck’s editing history.
 
+Rich text can have no heading. The heading is optional for this block only: published pages and previews omit the empty `<h2>`, and the editor keeps a "Rich text heading (optional)" field on the canvas. Every other block still requires one.
+
+Rich text bodies can contain links. In the Body field, select text and use the link button in the toolbar: type an HTTPS link (a bare domain such as `example.com` is treated as HTTPS), a page path such as `/about`, or a section such as `#section-faq`. The link is stored as `<a href="…">` with no other attribute, so links open in the same tab like buttons do. The server accepts only those targets, with the same rule as button links (`BlockLinks::isLink`), and refuses any other tag or attribute. Puck renders stored HTML as written, so this validation is the only protection and must not be loosened. Querystring variables work after the host of a link. Links are added from the Body field in the inspector; the toolbar that floats over the canvas does not have the button, and typed or pasted URLs are never turned into links automatically. The AI text rewrite keeps existing links and is rejected if it adds or changes one. Links are underlined in the text's own colour so they keep their contrast on any theme.
+
+### Querystring variables
+
+Copy and links can show a value from the visitor's address. Write `{{query.name}}` for `?name=Sam`, or `{{query.name|there}}` to use a fallback when the value is missing. Names use letters, numbers, `_` and `-` (up to 40). A missing value with no fallback shows nothing.
+
+Published pages are rendered on the server and cached, so the server HTML always shows the fallbacks. The browser fills in the visitor's values after the page loads, using only the first value for each name, trimmed to 200 characters. Values are set as text, escaped in formatted text, and percent-encoded in links, so a value cannot add markup or change where a link goes. Links accept placeholders after the host (`https://example.com/join?ref={{query.ref}}`), never in the scheme or host. Placeholders work in block text, including formatted bodies, and in block links, including links inside formatted text (where the value is encoded as a URL). They are not resolved in the header and footer, the page title, or SEO fields, and the editor and private previews show them as written. They need no migration: the stored document keeps the placeholder text.
+
 ### Custom CSS hooks
 
 Owners' custom CSS depends on these names, so treat them as a stored contract: never rename or remove one.

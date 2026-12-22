@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { CanvasAction, CanvasText, showCanvasCopy } from './canvas-content';
 import { useSiteImage } from './site-media';
 import { BlockPlaceholder } from './block-placeholder';
+import { RichTextBodyMenu, richTextLinkSelector } from './rich-text-link';
+import { isLinkTarget } from './rich-text-links';
 import {
     copyFields,
     pageLink,
@@ -480,14 +482,29 @@ export function builderConfig(
                         type: 'richtext',
                         label: 'Body',
                         contentEditable: true,
+                        // Leaves room for the link form under the toolbar.
+                        initialHeight: 260,
                         renderInlineMenu: InlineTextBodyMenu,
+                        renderMenu: RichTextBodyMenu,
+                        tiptap: { selector: richTextLinkSelector },
                         options: {
                             blockquote: false,
                             code: false,
                             codeBlock: false,
                             heading: false,
                             horizontalRule: false,
-                            link: false,
+                            // Links keep only an href, checked by the same rule the server applies.
+                            link: {
+                                autolink: false,
+                                linkOnPaste: false,
+                                openOnClick: false,
+                                HTMLAttributes: {
+                                    target: null,
+                                    rel: null,
+                                    class: null,
+                                },
+                                isAllowedUri: (url) => isLinkTarget(url),
+                            },
                             textAlign: false,
                         },
                     },
@@ -514,15 +531,17 @@ export function builderConfig(
                         }
                     >
                         <div className="site-section-inner">
-                            <h2 data-part="heading">
-                                <CanvasText
-                                    blockId={id}
-                                    path="heading"
-                                    value={heading}
-                                    editing={puck.isEditing}
-                                    label="Rich text heading"
-                                />
-                            </h2>
+                            {(heading || puck.isEditing) && (
+                                <h2 data-part="heading">
+                                    <CanvasText
+                                        blockId={id}
+                                        path="heading"
+                                        value={heading}
+                                        editing={puck.isEditing}
+                                        label="Rich text heading (optional)"
+                                    />
+                                </h2>
+                            )}
                             {bodyHtml ? (
                                 <div
                                     className="site-rich-text"
