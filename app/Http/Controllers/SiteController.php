@@ -59,6 +59,7 @@ class SiteController extends Controller
                 'name' => AccountPlan::for($user),
                 'limit' => AccountPlan::siteLimit($user),
                 'used' => AccountPlan::activeSites($user),
+                'deadline' => $user->site_limit_deadline?->toIso8601String(),
             ] : null,
             'archived' => $archived,
             'archivedCount' => $user->sites()->whereNotNull('archived_at')->count(),

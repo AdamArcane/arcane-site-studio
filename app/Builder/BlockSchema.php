@@ -107,7 +107,8 @@ class BlockSchema
                 'confirmationMessage' => self::optional(1000),
                 'confirmationSignOff' => self::optional(200),
             ],
-            'Text' => $copy + $legacyImage + [
+            // A rich text block can have no heading; the page then shows none.
+            'Text' => ['heading' => self::optional(160)] + $copy + $legacyImage + [
                 'layout' => ['sometimes', 'in:default,centered,columns'],
                 'bodyHtml' => ['bail', 'sometimes', 'nullable', 'string', 'max:32000', 'prohibits:props.body', new RichTextBody],
             ],

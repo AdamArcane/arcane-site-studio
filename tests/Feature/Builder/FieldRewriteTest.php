@@ -151,3 +151,22 @@ it('refuses unsafe or empty formatted text in either direction', function () {
     $this->postJson($this->url, [...$input, 'text' => '<p></p>'])->assertJsonValidationErrors('text');
     $this->postJson($this->url, [...$input, 'text' => '<p>Clay</p>'])->assertStatus(502);
 });
+
+$linkedText = ['block_type' => 'Text', 'field' => 'bodyHtml', 'text' => '<p>Read <a href="https://example.com/guide">our guide</a>.</p>'];
+
+it('keeps existing links when rewriting formatted text', function () use ($linkedText) {
+    fakeRewrite('<p>See <a href="https://example.com/guide">the guide</a>.</p>');
+
+    $this->postJson($this->url, [...$this->input, ...$linkedText])->assertOk()
+        ->assertJsonPath('suggestion', '<p>See <a href="https://example.com/guide">the guide</a>.</p>');
+});
+
+it('refuses a rewrite that adds or changes a link', function (string $suggestion) use ($linkedText) {
+    fakeRewrite($suggestion);
+
+    $this->postJson($this->url, [...$this->input, ...$linkedText])->assertStatus(502);
+})->with([
+    'a new link' => '<p>See <a href="https://evil.example/">the guide</a>.</p>',
+    'a script link' => '<p>See <a href="javascript:alert(1)">the guide</a>.</p>',
+    'an extra link' => '<p><a href="https://example.com/guide">A</a> <a href="https://example.com/other">B</a></p>',
+]);

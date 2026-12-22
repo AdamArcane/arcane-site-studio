@@ -277,6 +277,23 @@
     list-style: decimal;
 }
 
+/* With no heading above it, the body needs no gap. */
+.site-section-inner > .site-rich-text:first-child {
+    margin-top: 0;
+}
+
+/* Underlined in the text's own colour, so it keeps its contrast on any theme or tinted block. */
+.site-rich-text .rich-text a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.18em;
+}
+
+.site-rich-text .rich-text a:is(:hover, :focus-visible) {
+    text-decoration-thickness: 0.14em;
+}
+
 .site-rich-text
     .rich-text
     [contenteditable='true']:not(:focus)

@@ -39,7 +39,12 @@ type Props = {
     upgradeToAdd: { name: string; count: number } | null;
     archived: boolean;
     archivedCount: number;
-    accountPlan: { name: 'free' | 'plus'; limit: number; used: number } | null;
+    accountPlan: {
+        name: 'free' | 'plus';
+        limit: number;
+        used: number;
+        deadline: string | null;
+    } | null;
 };
 
 function SiteActions({ site }: { site: DashboardSite }) {
@@ -160,12 +165,16 @@ export default function Dashboard({
     const slotUsage = accountPlan
         ? `${planName} plan · ${accountPlan.used} of ${accountPlan.limit} active websites`
         : null;
-    const billingLabel =
-        accountPlan?.name === 'plus' ? 'Manage plan' : 'See Plus';
-    const accountLimitMessage =
-        accountPlan?.name === 'plus'
-            ? 'You have reached your website limit. Archive a website to make room for another.'
-            : 'Upgrade your account to Plus for up to three active websites.';
+    const billingLabel = accountPlan?.deadline
+        ? 'Choose a website'
+        : accountPlan?.name === 'plus'
+          ? 'Manage plan'
+          : 'See Plus';
+    const accountLimitMessage = accountPlan?.deadline
+        ? `You have more websites than your plan includes. Choose one to keep before ${new Date(accountPlan.deadline).toLocaleDateString()}.`
+        : accountPlan?.name === 'plus'
+          ? 'You have reached your website limit. Archive a website to make room for another.'
+          : 'Upgrade your account to Plus for up to three active websites.';
 
     return (
         <WorkspacePage>

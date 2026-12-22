@@ -24,6 +24,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $suspended_at
  * @property string $account_plan
  * @property Carbon|null $account_plan_ends_at
+ * @property Carbon|null $site_limit_deadline
+ * @property int|null $keep_site_id
  * @property string|null $stripe_id
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -68,6 +70,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'is_admin' => 'boolean',
             'password' => 'hashed',
+            'site_limit_deadline' => 'datetime',
             'suspended_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];

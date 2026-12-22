@@ -1,6 +1,6 @@
 # Terms of Service
 
-Effective December 14, 2026
+Effective December 21, 2026
 
 These terms are an agreement between you and Arcane Technology Solutions, LLC (“Arcane Tech”, “we”, “us”), a Connecticut limited liability company. They cover Arcane Sites, our hosted service for building and publishing websites. By creating an account or using the service, you agree to them. If you use the service for a business or organization, you confirm that you may agree to them on its behalf.
 
@@ -50,15 +50,21 @@ The service can draft pages and suggest edits using a third-party AI provider. A
 
 We may suspend an account or a website, or remove content, if we reasonably believe it breaks these terms or the law, puts people or the service at risk, or if we are required to. A suspended website is taken offline. A suspended account cannot be signed in to, and its websites are taken offline. When it is reasonable and lawful, we will tell you why. To ask us to review a suspension, write to us at the address below.
 
-You can stop using the service and delete your account at any time from your account settings. Deleting it removes your websites and their content, as described in the Privacy Policy. Keep your own copies of anything you need.
+You can stop using the service at any time and delete your account from your account settings, subject to the billing step under Fees. Deleting it removes your websites and their content, as described in the Privacy Policy. Keep your own copies of anything you need.
 
 ## Fees
 
-Some of the service is free. An account can have one website without Plus, so you need Plus on it before you can add another. Plus is a paid subscription for one website, billed monthly or yearly through Stripe at the price shown before you pay. We will not charge you without your agreement.
+Some of the service is free. A Free account includes one active website. Plus is a paid subscription for your account that includes up to three active websites. It costs US$20 a month or US$192 a year, plus any tax shown before you pay. We will not charge you without your agreement.
 
 - Plus renews automatically at the end of each billing period until you cancel it.
-- You can cancel at any time from **Plan and billing** in your settings. The website keeps Plus until the end of the period you have paid for.
-- Deleting the website or your account ends the subscription immediately, without a credit for the unused time.
+- You can cancel at any time from **Plan and billing** in your settings. You keep Plus until the end of the period you have paid for.
+- Payments are not refundable, including for unused time, except where the law requires a refund.
+- Archiving or deleting a website does not cancel your subscription. To delete your account after buying Plus, cancel your subscription, then write to us so we can close your billing account.
+- If we change the price, we will tell you before the change applies to you.
+
+### When Plus ends
+
+Features that need Plus, such as custom domains, stop working when Plus ends. If you then have more than one active website, all of them stay online for 30 days, and we email you. During that time you can choose which one to keep or buy Plus again. After 30 days we archive the others. If you have not chosen, we keep a website that is not suspended, preferring the one published most recently. Archived websites are offline and are not deleted.
 
 ## Changes and availability
 
