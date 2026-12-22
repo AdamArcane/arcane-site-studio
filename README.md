@@ -1,6 +1,6 @@
-# Arcane Sites
+# Arcane Site Studio
 
-Arcane Sites is Arcane Tech’s website builder for solo operators, hobbyists, families, and other individuals and small groups. Create and manage websites, add pages from a template, with AI, or from scratch, ask an editor assistant for help and changes, preview private drafts, publish approved versions, and receive contact messages. The app uses Laravel, React/Inertia, and Puck.
+Site Studio is Arcane Tech’s website builder for solo operators, hobbyists, families, and other individuals and small groups. Create and manage websites, add pages from a template, with AI, or from scratch, ask an editor assistant for help and changes, preview private drafts, publish approved versions, and receive contact messages. The app uses Laravel, React/Inertia, and Puck.
 
 The long-term plan is to release Arcane Sites as open-source software that people can self-host and to offer a paid hosted service operated by Arcane Tech. See the [product direction](docs/PRODUCT.md#product-direction).
 
@@ -146,4 +146,4 @@ The application is based on the [official Laravel React starter kit](https://git
 
 ## License
 
-Arcane Sites is licensed under the [GNU Affero General Public License, version 3 or later](LICENSE). If you modify it and let others use it over a network, the license requires you to offer them your modified source. The Laravel starter kit it began from is MIT licensed.
+Arcane Site Studio is licensed under the [GNU Affero General Public License, version 3 or later](LICENSE). If you modify it and let others use it over a network, the license requires you to offer them your modified source. The Laravel starter kit it began from is MIT licensed.
