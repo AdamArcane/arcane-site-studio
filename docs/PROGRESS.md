@@ -1,9 +1,17 @@
 # Progress
 
+## 2026-12-24 – optional Umami tracking for sign-up
+
+- With `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID` set, the sign-up and login pages report a view and a completed registration sends `signup-completed`. Off by default. See [Operator analytics](ARCHITECTURE.md#operator-analytics).
+- Verified in DDEV: the build, 421 Pest, 59 Vitest, `vp check`, `tsc`, PHPStan, Pint, and headless Chromium with the real Umami script and intercepted requests: one view each for sign-up and login, one `signup-completed` after registering, nothing from a signed-in page. Not checked: delivery into the Umami dashboard.
+- Drafted analytics wording in `legal/arcanetech/privacy.md`, pending review.
+- Next: review that wording, set the two variables on the hosted app, then create the funnel and goals in Umami.
+
 ## 2026-12-22 – hide the header or its title
 
 - Added **Hide the header** and **Hide the website title in the header** to Header and footer. Both are optional booleans in `sites.chrome` (`headerHidden`, `headerTitleHidden`) that default to off, so existing sites and snapshots look the same and no migration is needed. Hiding the title needs a logo: the form disables it without one, the server rejects it, and the renderer falls back to the title. The visually hidden title keeps the home link's accessible name. The form warns before hiding a header that holds navigation links. The footer and its links are untouched. Applies to published pages, private previews, the editor canvas, and the settings preview through `SiteHeader`.
 - Verified: `composer ci:check` (398 Pest, 48 Vitest), the build, and Chromium on DDEV at 1280px and 390px for the settings form (logo upload, disabled and enabled title option, the navigation warning, hidden-header preview), the private preview, and the editor canvas, in the default, title-hidden, and header-hidden states, with no horizontal overflow. Not checked: a published page in the browser (the throwaway site stopped at publish checks and the public host is not reachable from DDEV; the renderer is covered by a Vitest `PublishedPage` test and a Pest test of the published payload), screen reader output, Safari or Firefox, a sticky header combined with a hidden title, or custom CSS. Next: none open.
+
 ## 2026-12-22 – links in rich text
 
 - Rich text bodies accept links. The Body field's toolbar gains a Link button (Puck has none, so `rich-text-link.tsx` adds it, with an inline form and an error for rejected targets). Targets are HTTPS links, page paths, and `#section-` anchors, optionally with `{{query.*}}` after the host; `RichTextBody` now allows `<a href="…">` and checks each href with `BlockLinks::isLink`, and `rich-text-links.ts` mirrors it for the editor. Puck renders stored HTML unsanitised, so the validator is the only barrier (tests cover `javascript:`, entity-encoded and tab-split schemes, `http:`, `//`, extra attributes, nested tags, and placeholders in the host). The AI rewrite keeps links and is refused if it adds or changes one. Query values in a link are percent-encoded. No migration. Verified in DDEV: 403 Pest, 48 Vitest, `tsc`, `vp check`, PHPStan, Pint, and headless Chromium on the editor and a published page (link added, `javascript:` refused, draft saved, no empty heading, `?ref=` resolved with fallback, injection encoded, no console errors). Not verified: the phone layout of the link form, keyboard use beyond Enter and Escape, a screen reader, Safari and Firefox. Not done: a link button on the canvas toolbar, `mailto:` and `tel:` links, opening in a new tab, and the assistant's own edits to linked text.
@@ -15,6 +23,7 @@
 ## 2026-12-22 – querystring variables in content
 
 - Copy and links can use `{{query.name}}` or `{{query.name|fallback}}`. The server render and cache keep the fallbacks; `PublishedPage` fills in the visitor's values after hydration, through `resolveQueryDocument` in `query-values.ts`. Values are escaped for formatted bodies and percent-encoded in links, and `BlockLinks::link()` accepts placeholders only after an HTTPS link's host. No migration; the stored document keeps the placeholder text. See [Components](COMPONENTS.md#querystring-variables). Verified in DDEV: 397 Pest tests (1 new), 43 Vitest (4 new), `tsc`, `vp check`, PHPStan, Pint. Not verified: a published page in a browser at desktop and phone width, hydration without a console warning, or the Node server render with a placeholder. Not covered: header and footer, titles, SEO fields, whole-querystring pass-through, editor hints, and AI generation awareness of the syntax. Next: publish a test page and open it with and without `?name=`, then decide on editor hints and chrome support.
+
 ## 2026-12-21 – first purchase no longer needs an operator
 
 - Buying Plus now creates and links the Invoice Ninja client on first checkout; an email that already has a client still goes to manual linking. Accounts that never bought can delete themselves. See [Invoice Ninja billing](INVOICE-NINJA-BILLING.md#sandbox-setup).

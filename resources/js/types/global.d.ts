@@ -7,6 +7,18 @@ export type PlanStatusProps = {
     canUpgrade: boolean;
 };
 
+declare global {
+    interface Window {
+        umami?: {
+            track: (
+                payload: (
+                    defaults: Record<string, unknown>,
+                ) => Record<string, unknown>,
+            ) => void;
+        };
+    }
+}
+
 declare module 'react' {
     interface InputHTMLAttributes<T> {
         passwordrules?: string;
@@ -23,6 +35,7 @@ declare module '@inertiajs/core' {
             legalPages: boolean;
             billing: boolean;
             planStatus: PlanStatusProps | null;
+            umami: { scriptUrl: string; websiteId: string } | null;
             [key: string]: unknown;
         };
     }

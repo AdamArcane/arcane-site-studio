@@ -13,4 +13,11 @@ return [
     // carries the visitor's address, such as CF-Connecting-IP. The address is
     // only hashed to tell one day's visitors apart and is never stored.
     'ip_header' => env('ANALYTICS_IP_HEADER'),
+
+    // Optional Umami tracking of the sign-up and login pages, for the operator of
+    // this installation. Off unless both are set. Separate from visit counts.
+    'umami' => [
+        'script_url' => env('UMAMI_SCRIPT_URL'),
+        'website_id' => env('UMAMI_WEBSITE_ID'),
+    ],
 ];
