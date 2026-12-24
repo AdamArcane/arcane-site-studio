@@ -1,8 +1,8 @@
 # Privacy Policy
 
-Effective December 21, 2026
+Effective December 24, 2026
 
-This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, “we”, “us”) handles personal information in Arcane Sites, our hosted service for building and publishing websites. It covers the Arcane Sites app and the websites published through it.
+This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, “we”, “us”) handles personal information in Arcane Sites, our hosted service for building and publishing websites. It covers our marketing website at arcanesitestudio.com, the Arcane Sites app, and the websites published through it.
 
 ## Two kinds of people
 
@@ -22,6 +22,8 @@ This policy explains how Arcane Technology Solutions, LLC (“Arcane Tech”, �
 **Technical information:** IP address, browser type, and times of requests, used to keep you signed in, limit abuse, and diagnose problems.
 
 **Website visit counts:** when someone opens a published website we add to daily totals for that website: page views, the page opened, and the website the visitor came from. To count visitors once a day, we turn the visitor’s IP address and browser details into a scrambled (hashed) code that we cannot reverse. We keep the code for one day, never store the address or browser details with the counts, and set no cookies. The website’s owner sees the totals.
+
+**Our own analytics:** to learn how people find Arcane Sites and whether they sign up, we use Umami, an analytics tool we run ourselves. On our marketing website it records the pages viewed and clicks on the sign-up links. In the app it records views of the sign-up and login pages and that an account was created. With each it may record the page address and title, campaign tags in the address, the referring website, your browser, operating system, device type, screen size, language, and approximate location worked out from your IP address. It sets no cookies and does not store your IP address. We do not send it your name, email address, password, or anything you type. It does not run on signed-in pages or on websites our account holders publish.
 
 **Payments:** when you start to buy a paid plan, we create a record for you in our billing system with your name and email address, even if you do not finish. You enter your payment details on pages run by our billing system, which uses Stripe to process cards. Arcane Sites does not receive or store your full card number. We keep your billing customer reference and the plan, status, and paid-through date of your subscription. Our billing system also keeps your invoices.
 
@@ -53,7 +55,7 @@ Website owners can embed YouTube, Vimeo, Calendly, or Google Maps. That content 
 
 ## Cookies
 
-We use cookies to keep you signed in, protect forms from forgery, and remember display choices such as light or dark mode and the sidebar. Staying signed in with “Remember me” uses a longer-lived cookie. We do not use advertising or analytics cookies in Arcane Sites, and published websites set no cookies for visit counts. Our delivery provider may set cookies needed for security.
+We use cookies to keep you signed in, protect forms from forgery, and remember display choices such as light or dark mode and the sidebar. Staying signed in with “Remember me” uses a longer-lived cookie. We do not use advertising or analytics cookies, including for our own analytics, and published websites set no cookies for visit counts. Our delivery provider may set cookies needed for security.
 
 ## How long we keep it
 

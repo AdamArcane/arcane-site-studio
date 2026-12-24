@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login, privacy, terms } from '@/routes';
+import { trackSignUp, useUmamiPageView } from '@/hooks/use-umami-page-view';
 import { store } from '@/routes/register';
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 
 export default function Register({ passwordRules }: Props) {
     const { registrationEnabled, legalPages } = usePage().props;
+    useUmamiPageView('/register');
 
     if (!registrationEnabled) {
         return (
@@ -34,6 +36,7 @@ export default function Register({ passwordRules }: Props) {
             <Head title="Register" />
             <Form
                 {...store.form()}
+                onSuccess={trackSignUp}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
                 className="flex flex-col gap-6"

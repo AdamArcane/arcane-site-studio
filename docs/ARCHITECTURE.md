@@ -135,6 +135,10 @@ Behind a proxy such as Cloudflare without trusted proxies, every address would b
 
 The **Analytics** screen (`sites/{site}/analytics`, owner only like other site tools) shows views, visitors, a daily or, past 90 days, weekly bar chart, top pages, and referrers with direct visits as the remainder. Free sees 30 days (`ANALYTICS_FREE_DAYS`) and Plus 12 months (`ANALYTICS_PLUS_DAYS`). Both are kept for the longer period, so a website that upgrades sees its earlier days. An installation that does not sell Plus holds nothing back. `ANALYTICS_ENABLED=false` turns counting and the screen off. The owner's own visits count, because the dashboard and the site are on different origins.
 
+### Operator analytics
+
+An operator can set `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID` to report to their own Umami. It is off otherwise, and separate from the visit counts above. Only the sign-up and login pages report a view, and a completed registration sends a `signup-completed` event. Automatic tracking is disabled because the script stays loaded after Inertia moves to signed-in pages. The reported address is the fixed path plus `utm_*` tags, and the referrer is another site's origin or nothing, so reset tokens, signed links and email addresses are not sent. A new tracked page or event must keep those limits.
+
 ### Custom CSS
 
 `sites.custom_css` holds one site-wide stylesheet of up to 20,000 characters, edited from **Website settings → Custom CSS**. Publications copy it as `snapshot.css`, so it goes live with **Publish site settings** (or a first or full publish) and rolls back with the publication. Publishing a single page keeps the live CSS.

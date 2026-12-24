@@ -56,6 +56,7 @@ class HandleInertiaRequests extends Middleware
             'legalPages' => fn (): bool => LegalDocuments::available(),
             'billing' => fn (): bool => $request->user() !== null && Billing::visibleTo($request->user()),
             'planStatus' => fn (): ?array => $this->planStatus($request->user()),
+            'umami' => fn (): ?array => $this->umami(),
             'sitePublication' => Inertia::always(function () use ($request): ?array {
                 $site = $request->route('site');
                 if (! $site instanceof Site || Gate::denies('view', $site)) {
@@ -73,6 +74,19 @@ class HandleInertiaRequests extends Middleware
                 ];
             }),
         ];
+    }
+
+    /**
+     * Where the sign-up and login pages report their views, if the operator set it up.
+     *
+     * @return array{scriptUrl: string, websiteId: string}|null
+     */
+    private function umami(): ?array
+    {
+        $scriptUrl = config('analytics.umami.script_url');
+        $websiteId = config('analytics.umami.website_id');
+
+        return $scriptUrl && $websiteId ? ['scriptUrl' => $scriptUrl, 'websiteId' => $websiteId] : null;
     }
 
     /**
